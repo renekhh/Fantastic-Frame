@@ -86,6 +86,14 @@ Ehrlich gesagt: Mit dem Pi ist **Akkubetrieb nur kurzzeitig sinnvoll**, nämlich
 - **Vorübergehend** reicht eine Powerbank mit Pass-Through, die sich unauffällig hinter dem Rahmen platzieren lässt. Ein Umbau ist nicht nötig, du steckst nur das Kabel um.
 - **Echter Akku über Wochen** geht nur mit der ESP32-Variante. Das klären wir in Etappe 4.
 
+### Nachtsicht – später nachrüstbar
+Entscheidung (01.12.2026): **erst einmal nur Tagbetrieb** mit der normalen Camera Module 3 Wide.
+Für Nachtsicht später:
+1. Kamera gegen **„Camera Module 3 Wide NoIR“** tauschen (gleiche Maße, gleiche Halterung).
+2. **2 × Waveshare „Infrared LED Board (B)“** (850 nm, Lichtsensor) ergänzen.
+3. Halterung und Druckvorlage um IR-Fenster mit Abschirmung erweitern.
+4. Stromversorgung der IR-Platinen klären; nicht direkt am 3,3-V-Pin des Pi.
+
 ## 4. Verbindungsplan (nur Stecken, außer LED-Ring)
 
 ```
