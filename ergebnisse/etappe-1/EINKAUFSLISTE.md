@@ -15,7 +15,8 @@ Die Preise sind grobe Schätzungen (Stand Nov. 2026, nicht tagesaktuell geprüft
 | 4 | Offizielles Raspberry-Pi-Netzteil **Micro-USB 5,1 V / 2,5 A**, 1,5 m | „Raspberry Pi Netzteil micro USB 2,5A“ | 1 | 8–10 | wie oben | Strom |
 | 5 | microSD **32 GB „High Endurance“** | „SanDisk High Endurance 32GB“ | 1 | 10–12 | Amazon, MediaMarkt, Berrybase | Betriebssystem + Aufnahmen (für Dauerbetrieb gemacht) |
 | 6 | **HLK-LD2410C** Radarsensor **mit Stiftleiste** („pre-soldered“) | „LD2410C Stiftleiste“ | 1 | 5–10 | Amazon, eBay, Berrybase, Pi Hut | Bewegung/Anwesenheit erkennen, durch das Bild hindurch |
-| 7 | **LED-Ring 16 × WS2812B, Ø 44,5 mm** | „WS2812B 16 LED Ring“ / „NeoPixel Ring 16“ | 1 | 5–12 | Berrybase, Eckstein, AZ-Delivery | leuchtender Ring um die Pupille = Aufnahme-Anzeige |
+| 7 | **LED-Ring 16 × WS2812B mit angelötetem Kabel (JST-SM)**, Ø 48 / 31,1 mm | „TOPXCDZ WS2812B Ring 16 LEDs“ (Amazon ASIN B0DZD9XC6V) | 1 | 9 | Amazon | leuchtender Ring um die Pupille = Aufnahme-Anzeige |
+| 7b | **WAGO 221-412** Hebelklemmen | „WAGO 221-412“ | 3 | 2–3 | Baumarkt, Amazon | LED-Ring-Kabel mit Jumper-Kabeln verbinden – **ohne Löten** |
 | 8 | Jumper-Kabel **Buchse–Buchse, 30 cm** (40er-Pack) | „Jumper Kabel female female 30cm“ | 1 | 4–6 | überall | Radar + LED-Ring → Pi (stecken) |
 | 9 | Kühlkörper für Pi Zero (selbstklebend) | „Kühlkörper Raspberry Pi Zero“ | 1 | 2–4 | Berrybase, Amazon | der Rahmen ist geschlossen, der Pi wird warm |
 | 10 | Schrauben **M2 × 6** und **M2,5 × 8** (Zylinderkopf, Edelstahl), am einfachsten als Sortiment | „Schrauben Sortiment M2 M2,5“ | je 4 + 3 | 8–10 | Amazon, Baumarkt | Kamera (M2), Pi + Kamera-Kopf (M2,5); sie schneiden ihr Gewinde selbst in den Druck |

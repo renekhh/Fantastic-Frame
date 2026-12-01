@@ -49,7 +49,8 @@ CAM_STANDOFF = 3.0            # room for the FPC connector on the back side
 LENS_GAP = 1.5                # lens front -> acrylic back, bridged by a foam ring
 
 # ---------------------------------------------------------------- LED ring (WS2812/WS2813, 16 LED)
-RING_OD, RING_ID = 44.5, 31.75   # 16x WS2812B ring, "NeoPixel Ring 16" size - measure yours!
+RING_OD, RING_ID = 48.0, 31.1     # TOPXCDZ 16-LED ring (Amazon B0DZD9XC6V): 48 / 31.1 mm, PCB 7.5 mm (listing)
+                                 # measure yours and re-run if different!
 #   Alternative without soldering: Seeed Grove RGB LED Ring 16x WS2813 Mini (104020171),
 #   outer diameter 58 mm (inner: measure) -> change RING_OD/RING_ID and re-run this script.
 RING_THK = 3.2                   # PCB + LEDs

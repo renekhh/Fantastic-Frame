@@ -7,12 +7,12 @@
 <text x="116.2" y="34.2" font-size="7" text-anchor="middle" font-family="sans-serif">PLATZHALTER - eigenes Motiv hier einsetzen</text>
 </g>
 <g inkscape:groupmode="layer" id="weiss" inkscape:label="WEISS (Spot-Farbe White)" style="display:none">
-<path fill="#d0d0d0" fill-rule="evenodd" d="M 0 0 H 232.4 V 232.4 H 0 Z M 122.2 116.2 A 6.0 6.0 0 1 0 110.2 116.2 A 6.0 6.0 0 1 0 122.2 116.2 Z M 139.45 116.2 A 23.25 23.25 0 1 0 92.95 116.2 A 23.25 23.25 0 1 0 139.45 116.2 Z M 131.075 116.2 A 14.875 14.875 0 1 1 101.325 116.2 A 14.875 14.875 0 1 1 131.075 116.2 Z"/>
+<path fill="#d0d0d0" fill-rule="evenodd" d="M 0 0 H 232.4 V 232.4 H 0 Z M 122.2 116.2 A 6.0 6.0 0 1 0 110.2 116.2 A 6.0 6.0 0 1 0 122.2 116.2 Z M 141.2 116.2 A 25.0 25.0 0 1 0 91.2 116.2 A 25.0 25.0 0 1 0 141.2 116.2 Z M 130.75 116.2 A 14.55 14.55 0 1 1 101.65 116.2 A 14.55 14.55 0 1 1 130.75 116.2 Z"/>
 </g>
 <g inkscape:groupmode="layer" id="zonen" inkscape:label="ZONEN - nicht drucken">
 <circle cx="116.2" cy="116.2" r="6.0" fill="none" stroke="#00aa00" stroke-width="0.4"/>
-<path d="M 139.45 116.2 A 23.25 23.25 0 1 0 92.95 116.2 A 23.25 23.25 0 1 0 139.45 116.2 Z M 131.075 116.2 A 14.875 14.875 0 1 1 101.325 116.2 A 14.875 14.875 0 1 1 131.075 116.2 Z" fill="#ff0000" fill-opacity="0.25" fill-rule="evenodd" stroke="#ff0000" stroke-width="0.2"/>
-<text x="116.2" y="91.45" font-size="3" text-anchor="middle" font-family="sans-serif" fill="#cc0000">LED-Zone: Farbe ohne Weiß (leuchtet durch)</text>
+<path d="M 141.2 116.2 A 25.0 25.0 0 1 0 91.2 116.2 A 25.0 25.0 0 1 0 141.2 116.2 Z M 130.75 116.2 A 14.55 14.55 0 1 1 101.65 116.2 A 14.55 14.55 0 1 1 130.75 116.2 Z" fill="#ff0000" fill-opacity="0.25" fill-rule="evenodd" stroke="#ff0000" stroke-width="0.2"/>
+<text x="116.2" y="89.7" font-size="3" text-anchor="middle" font-family="sans-serif" fill="#cc0000">LED-Zone: Farbe ohne Weiß (leuchtet durch)</text>
 <text x="116.2" y="125.7" font-size="2.6" text-anchor="middle" font-family="sans-serif" fill="#00aa00">Kamera-Fenster Ø 12: KEINE Farbe</text>
 </g>
 <g inkscape:groupmode="layer" id="hilfe" inkscape:label="HILFSLINIEN - nicht drucken">

@@ -49,7 +49,8 @@ Die Preise sind grobe Schätzungen (Stand Nov. 2026, nicht tagesaktuell geprüft
 | 4 | Offizielles Raspberry-Pi-Netzteil **Micro-USB 5,1 V / 2,5 A**, 1,5 m | „Raspberry Pi Netzteil micro USB 2,5A“ | 1 | 8–10 | wie oben | Strom |
 | 5 | microSD **32 GB „High Endurance“** | „SanDisk High Endurance 32GB“ | 1 | 10–12 | Amazon, MediaMarkt, Berrybase | Betriebssystem + Aufnahmen (für Dauerbetrieb gemacht) |
 | 6 | **HLK-LD2410C** Radarsensor **mit Stiftleiste** („pre-soldered“) | „LD2410C Stiftleiste“ | 1 | 5–10 | Amazon, eBay, Berrybase, Pi Hut | Bewegung/Anwesenheit erkennen, durch das Bild hindurch |
-| 7 | **LED-Ring 16 × WS2812B, Ø 44,5 mm** | „WS2812B 16 LED Ring“ / „NeoPixel Ring 16“ | 1 | 5–12 | Berrybase, Eckstein, AZ-Delivery | leuchtender Ring um die Pupille = Aufnahme-Anzeige |
+| 7 | **LED-Ring 16 × WS2812B mit angelötetem Kabel (JST-SM)**, Ø 48 / 31,1 mm | „TOPXCDZ WS2812B Ring 16 LEDs“ (Amazon ASIN B0DZD9XC6V) | 1 | 9 | Amazon | leuchtender Ring um die Pupille = Aufnahme-Anzeige |
+| 7b | **WAGO 221-412** Hebelklemmen | „WAGO 221-412“ | 3 | 2–3 | Baumarkt, Amazon | LED-Ring-Kabel mit Jumper-Kabeln verbinden – **ohne Löten** |
 | 8 | Jumper-Kabel **Buchse–Buchse, 30 cm** (40er-Pack) | „Jumper Kabel female female 30cm“ | 1 | 4–6 | überall | Radar + LED-Ring → Pi (stecken) |
 | 9 | Kühlkörper für Pi Zero (selbstklebend) | „Kühlkörper Raspberry Pi Zero“ | 1 | 2–4 | Berrybase, Amazon | der Rahmen ist geschlossen, der Pi wird warm |
 | 10 | Schrauben **M2 × 6** und **M2,5 × 8** (Zylinderkopf, Edelstahl), am einfachsten als Sortiment | „Schrauben Sortiment M2 M2,5“ | je 4 + 3 | 8–10 | Amazon, Baumarkt | Kamera (M2), Pi + Kamera-Kopf (M2,5); sie schneiden ihr Gewinde selbst in den Druck |
@@ -70,15 +71,7 @@ Die Preise sind grobe Schätzungen (Stand Nov. 2026, nicht tagesaktuell geprüft
 | microSD-Kartenleser für den PC | ca. 8 €, falls dein PC keinen hat |
 | **Lötkolben** | **nur für den LED-Ring: 3 Lötstellen** (siehe unten) |
 
-**Löten: nur 3 Lötstellen, und es gibt eine lötfreie Alternative.**
-- **Mit Löten:** Der WS2812B-Ring (Nr. 7) hat Lötpunkte statt Steckern. Du lötest 3 Jumper-Kabel an: 5V, GND und DIN.
-  - Einsteiger-Lötstation (z. B. „Lötstation 60 W mit Temperaturregelung“, ca. 25–35 €)
-  - bleifreies Lötzinn 0,8 mm
-  - kurze Anleitung in Schritt 4b
-- **Ohne Löten:** **Seeed Grove RGB LED Ring 16 × WS2813 Mini** (104020171), mit Stecker.
-  - Dazu brauchst du ein „Grove auf Buchse“-Adapterkabel.
-  - Er ist aber **Ø 58 mm** groß und laut Händlern teils ausverkauft bzw. ausgelaufen.
-  - Wenn du ihn nimmst, trägst du in `fanbox_teile.py` den Durchmesser ein und erzeugst die Teile neu (siehe Abschnitt 5).
+**Löten: keins!** Der LED-Ring (Nr. 7) hat ein angelötetes Kabel. Seine 3 Adern verbindest du mit **WAGO-Hebelklemmen** (Nr. 7b) mit 3 Jumper-Kabeln (siehe 4b).
 
 ### Phase 2 (Akku) – nicht jetzt kaufen
 
@@ -135,13 +128,15 @@ Für Nachtsicht später:
 3. **LED-Ring an DOUT statt DIN:** Dann bleibt der Ring dunkel. Umstecken bzw. umlöten.
 4. **Schwaches Handy-Netzteil:** Das führt zu zufälligen Abstürzen. Das offizielle Netzteil verwenden.
 
-### 4b. LED-Ring anlöten (3 Lötstellen, nur bei Ring Nr. 7)
+### 4b. LED-Ring anschließen (ohne Löten)
+1. Am Ring gibt es **zwei Kabel**: Eingang (**DI/DIN**, steht auf der Platine) und Ausgang (DO/DOUT). Nur der **Eingang** wird benutzt; das Ausgangs-Kabel kurz abschneiden und das Ende mit Isolierband abkleben.
+2. Am Eingangs-Kabel den Stecker abschneiden und die 3 Adern ca. 10 mm abisolieren.
+3. Von 3 Jumper-Kabeln (Buchse–Buchse) je **eine** Buchse abschneiden und ebenfalls 10 mm abisolieren.
+4. Je eine Ring-Ader und ein Jumper-Kabel in eine **WAGO 221-412** stecken (Hebel hoch → Draht rein → Hebel runter).
+5. Ring-Adern üblich: **rot = 5V → Pin 2**, **weiß = GND → Pin 6**, **grün = DIN → Pin 19** – **vorher mit der Beschriftung auf der Platine vergleichen**, die Farben sind nicht genormt.
+6. Tipp: Die weiße Ring-Platine (nicht die LEDs) mit schwarzem Permanentmarker anmalen, damit sie nicht durch die LED-Zone der Acrylplatte schimmert.
 
-1. Von 3 Jumper-Kabeln (Buchse–Buchse) jeweils **eine** Buchse abschneiden und 3 mm abisolieren.
-2. Die Lötstation auf ca. 330 °C stellen, die Spitze verzinnen.
-3. Die Lötpunkte **5V**, **GND** und **DIN** auf dem Ring kurz mit Zinn benetzen.
-4. Das Kabel auflegen, mit der Spitze 2 Sekunden erwärmen, bis das Zinn fließt, dann ruhig halten.
-5. Zur Kontrolle leicht am Kabel ziehen: Es muss fest sitzen, und die Lötstelle muss glänzen.
+**Zur Händler-Angabe „funktioniert nicht mit Linux-Computern“:** Das ist ein alter Standardtext. Der Raspberry Pi steuert diese LEDs über seine Hardware-Schnittstelle (SPI), die das Timing exakt erzeugt – das ist seit Jahren erprobt (z. B. Bibliotheken *rpi_ws281x*, *neopixel_spi*). Wird in Etappe 2 so umgesetzt.
 
 ## 5. Druckteile (3D-Druck)
 
