@@ -44,4 +44,5 @@ Die **Fantastic Frame Fanbox** ist ein Bilderrahmen. Bisher steckten darin ein L
 | Druckvorlage für die Acrylplatte (SVG/PDF) | `cad/druckvorlage/` |
 | Analyse des Rahmens (Maße, Schnittbilder) | [`cad/analyse/ANALYSE.md`](cad/analyse/ANALYSE.md) |
 | STEP-Datei des Rahmens | `cad/00_fantastic_frame-20260423.zip` |
+| **Kaminfeuer-Test** (LED-Ring flackert, ohne Kamera) | [`software/kaminfeuer/`](software/kaminfeuer/README.md) |
 | Die Prompts für alle Etappen | [`prompts/`](prompts/README.md) |
