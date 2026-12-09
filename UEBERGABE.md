@@ -59,7 +59,7 @@ Grafik: `ergebnisse/etappe-1/pinbelegung.png`
 |---|---|---|
 | 1 | Hardware, Einkaufsliste, Druckteile, Druckvorlage, Bauanleitung | ✅ fertig (`ergebnisse/etappe-1/`) |
 | – | Kaminfeuer-Test mit LED-Ring | ✅ läuft |
-| 2 | Kamera-Software auf dem Pi: Foto, Stream, Radar-Auslösung, LED-Anzeige, Push (z. B. ntfy/Telegram), **LED-Steuerung per Handy-App** (Tempo, Helligkeit, Effekte; Abschnitt „Licht-Steuerung per App“) | ⏭️ **als Nächstes** (`prompts/02-firmware.md`); LED-App kann schon vor der Kamera gebaut werden |
+| 2 | Kamera-Software auf dem Pi: Foto, Stream, Radar-Auslösung, LED-Anzeige, Push (z. B. ntfy/Telegram), **LED-Steuerung per Handy-App** (Tempo, Helligkeit, Effekte; Abschnitt „Licht-Steuerung per App“) | ⏭️ **als Nächstes** (`prompts/02-firmware.md`); LED-App kann schon vor der Kamera gebaut werden. Zielgeräte: **iPhone** (Home-Bildschirm-App, ntfy, Kurzbefehle) und Mac. Dazu **Messe-Modus** (eigener WLAN-Hotspot, Besucher-/Demo-Modus) und **stromausfallsicher** (Strom aus der Steckdose, wird auf Messen oft hart abgeschaltet) |
 | 3 | MCP-Server (auf dem Pi) + Zugriff von unterwegs (z. B. Tailscale) | offen (`prompts/03-mcp-und-cloud.md`) |
 | 4 | Kleinserie für Freunde, Weg zum Hersteller | später (`prompts/04-produkt.md`) |
 

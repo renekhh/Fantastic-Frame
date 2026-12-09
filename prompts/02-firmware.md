@@ -67,6 +67,56 @@ wiederverwenden, nicht neu schreiben.
 - Einstellungen und Presets als JSON speichern und beim Start laden; Autostart per systemd
   (ersetzt den bisherigen Kaminfeuer-Autostart).
 - Simulationsmodus ohne Hardware (wie `--vorschau`), damit die UI am PC testbar ist.
+- **Config-Datei** (z. B. `/etc/fanbox/config.json`) für alles Gerätespezifische: Anzahl LEDs,
+  Pin/SPI-Gerät, Farbfolge, Gerätename, Kanalname für Push. Nichts davon fest im Code.
+- **Gerätename im WLAN per mDNS** (Standard `fanbox.local`, aus der Config), damit später
+  mehrere Rahmen im selben Netz unterscheidbar sind und von einer App gefunden werden.
+- **Eine Oberfläche für iPhone und Mac** (responsive): auf dem iPhone einspaltig, auf dem
+  Mac mit Live-Vorschau, Effekten und Foto-Galerie nebeneinander.
+
+## iPhone (Hauptgerät) und Mac
+- **Als Home-Bildschirm-App nutzbar** (Safari → Teilen → „Zum Home-Bildschirm“):
+  Web-App-Manifest, `apple-touch-icon`, Vollbild (`display: standalone`,
+  `apple-mobile-web-app-capable`), `viewport-fit=cover` mit Safe-Area-Abständen für
+  Notch/Dynamic Island, Touch-Flächen ≥ 44 pt, kein Hover nötig.
+  Auf dem Mac genauso als Safari-Web-App im Dock nutzbar.
+- **Push über ntfy** (iOS-App „ntfy“): bei Bewegung Nachricht „Bewegung erkannt“ mit Foto
+  als Anhang. Kanalname zufällig und geheim (wirkt wie ein Passwort), in der Config.
+  Anleitung für mich: ntfy installieren, Kanal abonnieren, Test-Push aus der Web-App.
+- **Kurzbefehle/Siri:** fertige iOS-Kurzbefehle (per Link installierbar) mit „Inhalte von
+  URL abrufen“ auf die lokale API, z. B. „Kamin an“ (Kamin, 40 %), „Licht aus“ (nur Effekt
+  aus, Aufnahme-Anzeige bleibt!), „Fanbox Foto“. Als Widget und Siri-Befehl nutzbar.
+- **Von unterwegs:** Zugriff über Tailscale (iOS-/macOS-App) – Details in Etappe 3.
+
+## Messe-Modus (Betrieb ohne fremdes WLAN)
+Die Fanbox soll auf einer Messe ohne Internet und ohne Messe-WLAN laufen; Strom kommt
+aus der Steckdose (vorhandenes Netzteil 5 V / 3 A).
+- **Eigener WLAN-Hotspot:** Findet die Fanbox beim Start kein bekanntes WLAN, öffnet sie
+  automatisch ein eigenes WLAN (z. B. „Fanbox“, WPA2-Passwort aus der Config) – mit
+  NetworkManager (`nmcli`, Raspberry Pi OS Bookworm). Web-App dann unter `http://192.168.4.1`
+  und `fanbox.local`. Zusätzlich in der App manuell umschaltbar (Heim-WLAN ↔ Hotspot).
+- **Captive Portal:** Nach dem Verbinden öffnet sich die Web-App auf dem iPhone automatisch.
+- **QR-Codes** generieren (zum Ausdrucken für den Stand): einer zum WLAN-Beitritt, einer zum
+  Öffnen der App.
+- **Funkkanal wählbar** (2,4 GHz, Kanal 1/6/11), da Messen funktechnisch stark belegt sind.
+- **Besucher-Modus:** Besucher dürfen Effekte ausprobieren, aber keine Fotos sehen und nichts
+  dauerhaft verstellen. Volle Steuerung nur mit **PIN**.
+- **Demo-Modus (Datenschutz):** Kamerabild nur live in der App, **nichts speichern, nichts
+  versenden**. Aufnahme-Anzeige bleibt aktiv. Vorlage für ein Hinweisschild am Stand
+  („Hier läuft eine Kamera-Demo, es wird nichts gespeichert“) mitliefern.
+- **Ohne Internet kein ntfy:** Bewegungen dann live in der Web-App anzeigen statt per Push.
+
+## Stromausfall-sicher
+Auf Messen wird der Strom oft ohne Vorwarnung abgeschaltet. Die Fanbox muss jedes Ausstecken
+überstehen und danach von selbst wieder starten.
+- **System schreibgeschützt** (Overlay-Dateisystem, `raspi-config` → Overlay FS); Fotos,
+  Einstellungen und Presets auf einem eigenen, robusten Bereich (eigene Partition, sicher
+  schreiben: temporäre Datei + atomares Umbenennen).
+- Ein-/Ausschalten des Schreibschutzes für Updates einfach erklären (oder per Skript).
+- **„Herunterfahren“-Knopf in der App** (mit Bestätigung).
+- **Anleitung für eine Reserve-SD-Karte** mit fertigem Image (Image erstellen, auf zweite Karte
+  schreiben, im Notfall tauschen).
+- Der Akku-Energiesparmodus (Funktion 10) hat für Messe und Steckdosenbetrieb keine Priorität.
 
 ## Lieferumfang
 - Projektstruktur als Baum, danach **alle Dateien vollständig**
