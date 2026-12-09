@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Einrichtung fuer das Kaminfeuer auf dem Raspberry Pi.
 # Aufruf:  bash install.sh            (SPI einschalten + Pakete)
-#          bash install.sh autostart  (zusaetzlich: Feuer startet automatisch beim Einschalten)
+#          bash install.sh autostart kamin --tempo 0.3   (Feuer startet automatisch beim Einschalten)
 set -euo pipefail
 
 DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -29,6 +29,7 @@ sudo usermod -aG spi,gpio "$USER" || true
 
 if [ "${1:-}" = "autostart" ]; then
   MODE="${2:-kamin}"
+  EXTRA="${*:3}"   # optional further options, e.g. --tempo 0.3 --helligkeit 0.4
   echo "==> Autostart einrichten (Modus: $MODE) ..."
   sudo tee /etc/systemd/system/kaminfeuer.service >/dev/null <<EOF
 [Unit]
@@ -37,7 +38,7 @@ After=multi-user.target
 
 [Service]
 User=$USER
-ExecStart=/usr/bin/python3 $DIR/kaminfeuer.py --modus $MODE
+ExecStart=/usr/bin/python3 $DIR/kaminfeuer.py --modus $MODE $EXTRA
 Restart=on-failure
 
 [Install]
@@ -45,6 +46,7 @@ WantedBy=multi-user.target
 EOF
   sudo systemctl daemon-reload
   sudo systemctl enable kaminfeuer.service
+  sudo systemctl restart kaminfeuer.service
   echo "    Autostart aktiv. Ausschalten mit: sudo systemctl disable --now kaminfeuer"
 fi
 

@@ -95,8 +95,9 @@ Beispiel: `python3 fantastic-frame/software/kaminfeuer/kaminfeuer.py --modus ker
 
 ### Feuer automatisch beim Einschalten starten (optional)
 ```
-bash fantastic-frame/software/kaminfeuer/install.sh autostart kamin
+bash fantastic-frame/software/kaminfeuer/install.sh autostart kamin --tempo 0.3
 ```
+Die Optionen am Ende (`--tempo`, `--helligkeit` …) kannst du frei wählen.
 Ausschalten: `sudo systemctl disable --now kaminfeuer`
 
 ## Wenn etwas nicht klappt
