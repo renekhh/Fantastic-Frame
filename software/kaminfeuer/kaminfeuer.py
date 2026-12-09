@@ -130,7 +130,9 @@ class Fire:
         "glut":  (0.46, 0.14, 0.05, 0.003, 0.05, 0.06),
     }
 
-    def __init__(self, count, mode="kamin", bottom_index=None, seed=None):
+    def __init__(self, count, mode="kamin", bottom_index=None, seed=None, tempo=0.5):
+        # tempo < 1 = slower, calmer flames; 1.0 = original speed
+        self.tempo = max(0.1, min(3.0, tempo))
         self.n = count
         self.rng = random.Random(seed)
         (self.base, self.spread, self.speed, self.flare_p,
@@ -147,6 +149,7 @@ class Fire:
         ]
 
     def step(self, dt):
+        dt *= self.tempo
         self.t += dt
         # slow "breathing" + fast flicker of the whole fire
         g = (self.global_amp * math.sin(self.t * 1.7)
@@ -194,6 +197,8 @@ def main(argv=None):
     ap.add_argument("--unten", type=int, default=None,
                     help="Nummer der LED, die unten sitzt (dort brennt es heller)")
     ap.add_argument("--farbfolge", default="GRB", help="GRB (Standard) oder RGB")
+    ap.add_argument("--tempo", type=float, default=0.5,
+                    help="Geschwindigkeit: 0.2 = sehr ruhig, 0.5 = Standard, 1.0 = schnell")
     ap.add_argument("--fps", type=int, default=50)
     ap.add_argument("--test", action="store_true", help="Farbtest statt Feuer")
     ap.add_argument("--vorschau", action="store_true", help="ohne Hardware, im Terminal")
@@ -215,7 +220,7 @@ def main(argv=None):
         if a.test:
             colour_test(ring, a.leds, brightness)
             return 0
-        fire = Fire(a.leds, a.modus, a.unten)
+        fire = Fire(a.leds, a.modus, a.unten, tempo=a.tempo)
         dt = 1.0 / a.fps
         print(f"{a.modus.capitalize()} laeuft - beenden mit Strg+C")
         nxt = time.monotonic()

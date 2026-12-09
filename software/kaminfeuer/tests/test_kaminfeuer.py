@@ -47,6 +47,16 @@ def test_fire_stays_in_range():
 
 
 def test_fire_flickers():
-    f = k.Fire(16, "kamin", seed=2)
+    f = k.Fire(16, "kamin", seed=2, tempo=1.0)
     vals = [f.step(0.02)[0][0] for _ in range(500)]
     assert max(vals) - min(vals) > 0.3       # visibly alive
+
+
+def test_tempo_slows_down():
+    def change(tempo):
+        f = k.Fire(16, "kamin", seed=5, tempo=tempo)
+        prev, tot = f.step(0.02)[0][0], 0.0
+        for _ in range(1000):
+            v = f.step(0.02)[0][0]; tot += abs(v - prev); prev = v
+        return tot
+    assert change(0.3) < change(1.0)

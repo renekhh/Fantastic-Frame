@@ -87,6 +87,7 @@ Beenden mit **Strg + C**.
 |---|---|
 | `--modus kerze` | ruhige Kerze |
 | `--modus glut` | glimmende Glut |
+| `--tempo 0.3` | langsamer, ruhiger (0.2 = sehr ruhig, 0.5 = Standard, 1.0 = schnell) |
 | `--helligkeit 0.3` | dunkler; Werte von 0.05 bis 1.0, Standard ist 0.5 |
 | `--unten 4` | LED Nummer 4 sitzt unten, dort brennt das Feuer am stärksten |
 
