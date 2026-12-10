@@ -221,7 +221,7 @@ function fillStatus(s){
   $('armBtn').className=s.scharf?'acc':'';
   $('radarTxt').textContent='Radar: '+(!s.radar.verfuegbar?'nicht angeschlossen':s.radar.person?'Person erkannt':'frei');
   const rows=[['Aufnahme läuft',s.aufnahme?'ja ('+s.zuschauer+')':'nein'],['Überwachung',s.scharf?'an':'aus'],
-    ['LED-Ring',s.led_ring?'ok':'nicht gefunden'],['Radar',s.radar.verfuegbar?'ok':'nicht gefunden'],
+    ['LED-Ring',s.led_ring?'ok':'nicht gefunden'],['Radar',s.radar.verfuegbar?'ok':'nicht gefunden'+(s.radar.fehler?' ('+s.radar.fehler+')':'')],
     ['Kamera',s.kamera_fehler?'Fehler: '+s.kamera_fehler:'ok'],['Push',s.push?'eingerichtet':'aus'],
     ['Temperatur',s.temperatur_c!=null?s.temperatur_c.toFixed(1)+' °C':'–'],['WLAN',s.wlan_dbm!=null?s.wlan_dbm+' dBm':'–'],
     ['Speicher frei',s.speicher_frei_gb+' GB'],['Läuft seit',s.laufzeit_min+' min'],['Version',s.version]];

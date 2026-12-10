@@ -9,7 +9,8 @@ if [ "${1:-}" = "aus" ]; then sudo systemctl disable --now fanbox; echo "Fanbox-
 echo "==> 1/4 Pakete (einige Minuten) ..."
 sudo apt-get update -qq
 sudo apt-get install -y -qq python3-picamera2 --no-install-recommends
-sudo apt-get install -y -qq python3-spidev python3-gpiozero rpicam-apps-lite
+sudo apt-get install -y -qq python3-spidev python3-gpiozero python3-lgpio rpicam-apps-lite
+sudo usermod -aG gpio,spi,video "$USER" || true
 
 echo "==> 2/4 LED-Ring (SPI) ..."
 bash "$DIR/../kaminfeuer/install.sh" >/dev/null
@@ -26,6 +27,7 @@ Wants=network-online.target
 
 [Service]
 User=$USER
+WorkingDirectory=$HOME
 ExecStart=/usr/bin/python3 $DIR/app.py
 Restart=always
 RestartSec=3

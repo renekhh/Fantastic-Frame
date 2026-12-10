@@ -36,6 +36,9 @@ class Fanbox:
     def __init__(self, cfg, sim=False):
         self.cfg, self.sim = cfg, sim
         self.dir = C.data_dir(cfg)
+        # gpiozero/lgpio writes small helper files into the CURRENT folder - under systemd
+        # that is "/" (not writable) -> radar fails. Always work inside our data folder.
+        os.chdir(self.dir)
         self.state = C.State(self.dir / "zustand.json")
         lc, kc = cfg["led"], cfg["kamera"]
         self.led = LedService(lc["anzahl"], lc["farbfolge"], sim=sim)
@@ -129,7 +132,8 @@ class Fanbox:
             "scharf": self.state.data["scharf"],
             "aufnahme": self.cam.running, "zuschauer": self.cam.users,
             "kamera_fehler": self.cam.error,
-            "radar": {"verfuegbar": self.radar.available or self.sim, "person": self.radar.present},
+            "radar": {"verfuegbar": self.radar.available or self.sim, "person": self.radar.present,
+                      "fehler": self.radar.error},
             "led": dict(self.led.settings), "led_ring": self.led.hardware or self.sim,
             "push": bool(self.cfg["ntfy"].get("kanal")),
             "push_kanal": self.cfg["ntfy"].get("kanal", ""),

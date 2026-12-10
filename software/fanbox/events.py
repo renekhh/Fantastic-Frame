@@ -101,6 +101,7 @@ class Radar:
         self.present = False
         self.last_change = time.time()
         self.available = False
+        self.error = None
         self.dev = None
         if sim:
             return
@@ -112,7 +113,8 @@ class Radar:
             self.present = bool(self.dev.value)
             self.available = True
         except Exception as e:                # noqa: BLE001
-            print(f"Radar nicht verfuegbar ({e}) - laufe ohne Radar weiter.")
+            self.error = f"{type(e).__name__}: {e}"
+            print(f"Radar nicht verfuegbar ({self.error}) - laufe ohne Radar weiter.")
 
     def _on(self):
         self.present, self.last_change = True, time.time()
