@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Fanbox">
+<meta name="theme-color" content="#0d0f14">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<title>Fanbox</title>
+<style>
+:root{--bg:#0d0f14;--card:#171a22;--line:#262a35;--txt:#e9ecf2;--mut:#8b93a5;--acc:#ff8a3d;--rec:#ff3b3b;--ok:#3ccf7a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;
+  padding:calc(env(safe-area-inset-top) + 10px) 16px 10px;background:rgba(13,15,20,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+header h1{font-size:19px;margin:0;flex:1}
+.dot{width:10px;height:10px;border-radius:50%;background:#555}
+.dot.on{background:var(--ok)}
+.rec{display:none;background:var(--rec);color:#fff;font-weight:700;font-size:12px;padding:3px 8px;border-radius:12px;animation:pulse 1.6s infinite}
+.rec.on{display:inline-block}
+@keyframes pulse{50%{opacity:.55}}
+main{padding:14px 14px calc(env(safe-area-inset-bottom) + 90px);max-width:1200px;margin:0 auto}
+section{display:none}section.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:14px}
+.card h2{font-size:15px;margin:0 0 10px;color:var(--mut);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+button,.btn{font:inherit;color:var(--txt);background:#232835;border:1px solid var(--line);border-radius:12px;
+  min-height:46px;padding:10px 14px;cursor:pointer}
+button.acc{background:var(--acc);color:#1a0d00;border:0;font-weight:700}
+button.warn{background:#3a1d1d;border-color:#5a2a2a}
+button:active{transform:scale(.98)}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1}
+.live{width:100%;border-radius:12px;background:#000;aspect-ratio:16/9;object-fit:contain;display:block}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.tile{min-height:64px;font-weight:600}.tile.sel{outline:2px solid var(--acc);background:#2b2420}
+label{display:block;color:var(--mut);font-size:14px;margin:12px 0 4px}
+input[type=range]{width:100%;height:34px;accent-color:var(--acc)}
+input[type=color]{width:100%;height:46px;border:0;background:none}
+#ring{display:block;margin:6px auto;width:220px;height:220px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.ev{background:#0f1218;border-radius:10px;overflow:hidden;text-decoration:none;color:var(--mut);font-size:13px}
+.ev img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;background:#000}
+.ev span{display:block;padding:6px 8px}
+table{width:100%;border-collapse:collapse}td{padding:7px 0;border-bottom:1px solid var(--line)}td:last-child{text-align:right;color:var(--mut)}
+.chips{display:flex;gap:8px;flex-wrap:wrap}.chip{min-height:40px;border-radius:20px;padding:8px 14px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:rgba(13,15,20,.96);border-top:1px solid var(--line);
+  padding:6px 6px calc(env(safe-area-inset-bottom) + 6px);z-index:5}
+nav button{flex:1;background:none;border:0;color:var(--mut);font-size:12px;min-height:54px}
+nav button b{display:block;font-size:22px;line-height:1.1}
+nav button.on{color:var(--acc)}
+.hint{color:var(--mut);font-size:13px}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#333;padding:10px 16px;border-radius:20px;display:none;z-index:9}
+@media(min-width:900px){
+  nav{display:none}main{padding-bottom:30px}
+  section{display:block}#app{display:grid;grid-template-columns:1.3fr 1fr;gap:14px;align-items:start}
+  #s-events,#s-status{grid-column:span 1}
+}
+</style>
+</head>
+<body>
+<header><span class="dot" id="conn"></span><h1 id="title">Fanbox</h1><span class="rec" id="rec">● AUFNAHME</span></header>
+<main><div id="app">
+
+<section id="s-live" class="on">
+  <div class="card">
+    <h2>Live</h2>
+    <img id="live" class="live" alt="">
+    <p class="hint" id="livehint">Tippe auf „Live starten“. Kamera und rote Aufnahme-Anzeige laufen nur, solange du zuschaust.</p>
+    <div class="row">
+      <button class="acc" id="liveBtn" onclick="toggleLive()">Live starten</button>
+      <button onclick="window.open('/api/snapshot','_blank')">📷 Foto</button>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Überwachung</h2>
+    <div class="row">
+      <button id="armBtn" onclick="arm()">…</button>
+      <button onclick="post('/api/events/trigger',{type:'motion'}).then(()=>toast('Bewegung simuliert'))">Bewegung testen</button>
+    </div>
+    <p class="hint" id="radarTxt">Radar: –</p>
+  </div>
+</section>
+
+<section id="s-light">
+  <div class="card">
+    <h2>Licht</h2>
+    <canvas id="ring" width="440" height="440"></canvas>
+    <div class="tiles" id="tiles"></div>
+    <label>Helligkeit <span id="hv"></span></label>
+    <input type="range" id="hell" min="0" max="100" oninput="ledSet({helligkeit:this.value/100},'hv',this.value+' %')">
+    <label>Tempo <span id="tv"></span></label>
+    <input type="range" id="tempo" min="5" max="100" oninput="ledSet({tempo:this.value/100},'tv',this.value+' %')">
+    <label>Farbe (für „Farbe“ und „Atmen“)</label>
+    <input type="color" id="farbe" oninput="ledSet({farbe:this.value})">
+  </div>
+  <div class="card">
+    <h2>Lieblings-Einstellungen</h2>
+    <div class="chips" id="presets"></div>
+    <div class="row" style="margin-top:10px"><button onclick="savePreset()">＋ Aktuelle speichern</button></div>
+    <p class="hint">Gedrückt halten zum Löschen.</p>
+  </div>
+</section>
+
+<section id="s-events">
+  <div class="card">
+    <h2>Ereignisse</h2>
+    <div class="grid" id="events"></div>
+    <p class="hint" id="noev">Noch keine Ereignisse.</p>
+  </div>
+</section>
+
+<section id="s-status">
+  <div class="card"><h2>Status</h2><table id="stat"></table></div>
+  <div class="card">
+    <h2>Push aufs iPhone (ntfy)</h2>
+    <p class="hint" id="ntfyTxt"></p>
+    <div class="row"><button onclick="testPush()">Test-Nachricht senden</button></div>
+  </div>
+  <div class="card">
+    <h2>Einstellungen</h2>
+    <label>Zeitraffer: Foto alle … Minuten (0 = aus)</label>
+    <input type="range" id="tl" min="0" max="60" step="5" oninput="tlv.textContent=this.value" onchange="post('/api/config',{zeitraffer_minuten:+this.value})">
+    <span id="tlv"></span>
+    <label>Fotos aufheben (Tage)</label>
+    <input type="range" id="keep" min="1" max="30" oninput="kv.textContent=this.value" onchange="post('/api/config',{speicherdauer_tage:+this.value})">
+    <span id="kv"></span>
+  </div>
+  <div class="card">
+    <h2>System</h2>
+    <button class="warn" onclick="shutdown()">⏻ Herunterfahren</button>
+    <p class="hint">Danach ca. 10 Sekunden warten, dann darf der Stecker gezogen werden.</p>
+  </div>
+</section>
+
+</div></main>
+
+<nav>
+  <button class="on" data-s="live"><b>◉</b>Live</button>
+  <button data-s="light"><b>✺</b>Licht</button>
+  <button data-s="events"><b>▦</b>Ereignisse</button>
+  <button data-s="status"><b>⚙</b>Status</button>
+</nav>
+<div class="toast" id="toast"></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const NAMES={kamin:'🔥 Kamin',kerze:'🕯 Kerze',glut:'✨ Glut',farbe:'🎨 Farbe',atmen:'🌙 Atmen',aus:'○ Aus'};
+let led={},liveOn=false,sendT=null,pending={},st={};
+const toast=t=>{const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(e._t);e._t=setTimeout(()=>e.style.display='none',2200)};
+const get=u=>fetch(u).then(r=>r.json());
+const post=(u,b)=>fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b||{})}).then(r=>r.json());
+
+// --- navigation (phone); on the Mac all sections are visible side by side
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
+  document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==='s-'+b.dataset.s));
+  if(b.dataset.s!=='live'&&liveOn)toggleLive();
+  if(b.dataset.s==='events')loadEvents();
+});
+
+// --- live stream only while wanted
+function toggleLive(){
+  liveOn=!liveOn;
+  $('live').src=liveOn?'/stream.mjpg?t='+Date.now():'';
+  $('liveBtn').textContent=liveOn?'Live stoppen':'Live starten';
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&liveOn)toggleLive()});
+
+// --- light
+function renderTiles(){
+  $('tiles').innerHTML=Object.keys(NAMES).map(e=>`<button class="tile ${led.effekt===e?'sel':''}" onclick="ledSet({effekt:'${e}'});led.effekt='${e}';renderTiles()">${NAMES[e]}</button>`).join('');
+}
+function ledSet(p,lblId,lbl){
+  Object.assign(pending,p);Object.assign(led,p);
+  if(lblId)$(lblId).textContent=lbl;
+  if(!sendT)sendT=setTimeout(()=>{post('/api/led',pending);pending={};sendT=null},60);  // ~16 updates/s max
+}
+function fillLed(s){
+  led=s;$('hell').value=Math.round(s.helligkeit*100);$('hv').textContent=Math.round(s.helligkeit*100)+' %';
+  $('tempo').value=Math.round(s.tempo*100);$('tv').textContent=Math.round(s.tempo*100)+' %';
+  $('farbe').value=s.farbe;renderTiles();
+  if(s.presets)renderPresets(s.presets);
+}
+function renderPresets(p){
+  $('presets').innerHTML=Object.keys(p).map(n=>`<button class="chip" data-n="${n.replace(/"/g,'')}">${n}</button>`).join('');
+  $('presets').querySelectorAll('button').forEach(b=>{
+    let t;b.onpointerdown=()=>t=setTimeout(()=>{if(confirm('„'+b.dataset.n+'“ löschen?'))post('/api/led/presets',{name:b.dataset.n,loeschen:true}).then(renderPresets);t=null},700);
+    b.onpointerup=()=>{if(t){clearTimeout(t);const v=p[b.dataset.n];post('/api/led',v).then(()=>fillLed({...v,presets:p}))}};
+  });
+}
+function savePreset(){const n=prompt('Name für diese Einstellung:');if(n)post('/api/led/presets',{name:n}).then(p=>{renderPresets(p);toast('Gespeichert')})}
+
+// ring preview
+const cv=$('ring'),cx=cv.getContext('2d');
+function drawRing(cols){
+  cx.clearRect(0,0,440,440);
+  cols.forEach((c,i)=>{const a=2*Math.PI*i/cols.length-Math.PI/2,x=220+150*Math.cos(a),y=220+150*Math.sin(a);
+    const g=cx.createRadialGradient(x,y,0,x,y,46);g.addColorStop(0,c);g.addColorStop(1,'rgba(0,0,0,0)');
+    cx.fillStyle=g;cx.beginPath();cx.arc(x,y,46,0,7);cx.fill();cx.fillStyle=c;cx.beginPath();cx.arc(x,y,16,0,7);cx.fill()});
+  cx.fillStyle='#000';cx.beginPath();cx.arc(220,220,40,0,7);cx.fill();
+}
+
+// --- events
+function loadEvents(){
+  get('/api/events').then(evs=>{
+    $('noev').style.display=evs.length?'none':'block';
+    $('events').innerHTML=evs.map(e=>{const t=new Date(e.zeit);const lbl=(e.typ==='bewegung'?'🚶 ':'⏱ ')+t.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'})+' '+t.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
+      return e.foto?`<a class="ev" href="/api/events/${e.id}.jpg" target="_blank"><img loading="lazy" src="/api/events/${e.id}.jpg"><span>${lbl}</span></a>`:`<div class="ev"><span>${lbl} (ohne Foto)</span></div>`}).join('');
+  });
+}
+
+// --- status
+function fillStatus(s){
+  st=s;
+  $('title').textContent=s.geraet+(s.simulation?' (Simulation)':'');
+  $('rec').classList.toggle('on',s.aufnahme);
+  $('armBtn').textContent=s.scharf?'🟢 Überwachung AN – ausschalten':'⚪ Überwachung AUS – einschalten';
+  $('armBtn').className=s.scharf?'acc':'';
+  $('radarTxt').textContent='Radar: '+(!s.radar.verfuegbar?'nicht angeschlossen':s.radar.person?'Person erkannt':'frei');
+  const rows=[['Aufnahme läuft',s.aufnahme?'ja ('+s.zuschauer+')':'nein'],['Überwachung',s.scharf?'an':'aus'],
+    ['LED-Ring',s.led_ring?'ok':'nicht gefunden'],['Radar',s.radar.verfuegbar?'ok':'nicht gefunden'],
+    ['Kamera',s.kamera_fehler?'Fehler: '+s.kamera_fehler:'ok'],['Push',s.push?'eingerichtet':'aus'],
+    ['Temperatur',s.temperatur_c!=null?s.temperatur_c.toFixed(1)+' °C':'–'],['WLAN',s.wlan_dbm!=null?s.wlan_dbm+' dBm':'–'],
+    ['Speicher frei',s.speicher_frei_gb+' GB'],['Läuft seit',s.laufzeit_min+' min'],['Version',s.version]];
+  $('stat').innerHTML=rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('');
+  if(document.activeElement!==$('tl')){$('tl').value=s.zeitraffer_minuten;$('tlv').textContent=s.zeitraffer_minuten}
+  if(document.activeElement!==$('keep')){$('keep').value=s.speicherdauer_tage;$('kv').textContent=s.speicherdauer_tage}
+}
+function arm(){post(st.scharf?'/api/disarm':'/api/arm').then(()=>get('/api/status').then(fillStatus))}
+function testPush(){toast('Sende …');post('/api/notify/test').then(r=>toast(r.ok?'Gesendet – schau aufs iPhone':'Fehler: '+r.info))}
+function shutdown(){if(confirm('Fanbox wirklich herunterfahren?'))post('/api/shutdown',{bestaetigt:true}).then(()=>toast('Fährt herunter …'))}
+
+// --- live updates (Server-Sent Events, reconnects automatically)
+function connect(){
+  const es=new EventSource('/api/live');
+  es.onopen=()=>$('conn').classList.add('on');
+  es.onerror=()=>$('conn').classList.remove('on');
+  es.addEventListener('ring',e=>drawRing(JSON.parse(e.data)));
+  es.addEventListener('status',e=>fillStatus(JSON.parse(e.data)));
+  es.addEventListener('ereignis',e=>{const ev=JSON.parse(e.data);if(ev.typ==='bewegung')toast('🚶 Bewegung erkannt');loadEvents()});
+}
+get('/api/led').then(fillLed);
+get('/api/status').then(s=>{fillStatus(s);
+  $('ntfyTxt').innerHTML=s.push_kanal
+    ?'1. App <b>„ntfy“</b> aus dem App Store laden.<br>2. In ntfy auf <b>+</b> tippen und diesen Kanal abonnieren (wirkt wie ein Passwort, nicht weitergeben):<br><b style="user-select:all;color:var(--acc)">'+s.push_kanal+'</b><br>3. Unten auf „Test-Nachricht senden“ tippen.'
+    :'Kein Kanal eingetragen – Push ist aus.';});
+loadEvents();
+connect();
+</script>
+</body>
+</html>
