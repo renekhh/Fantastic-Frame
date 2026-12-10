@@ -327,6 +327,9 @@ def make_handler(box):
                 ev = box.events.add("foto", jpg)
                 box.publish("ereignis", ev)
                 return self._send(200, ev)
+            if path == "/api/events/delete":
+                ok = box.events.delete(b.get("id", ""))
+                return self._send(200 if ok else 404, {"ok": ok})
             if path == "/api/events/trigger":
                 kind = b.get("type", "motion")
                 if kind == "motion":

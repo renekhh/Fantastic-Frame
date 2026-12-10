@@ -169,3 +169,15 @@ def test_photo_is_saved_as_event(server):
     assert evs[0]["id"] == ev["id"]
     img, _ = get(f"{base}/api/events/{ev['id']}.jpg", raw=True)
     assert img[:2] == b"\xff\xd8"
+
+
+def test_delete_event(server):
+    _, base = server
+    ev = post(base + "/api/photo")
+    assert post(base + "/api/events/delete", {"id": ev["id"]})["ok"]
+    assert all(e["id"] != ev["id"] for e in get(base + "/api/events"))
+    with pytest.raises(urllib.error.HTTPError) as e:
+        post(base + "/api/events/delete", {"id": ev["id"]})
+    assert e.value.code == 404
+    with pytest.raises(urllib.error.HTTPError):
+        get(f"{base}/api/events/{ev['id']}.jpg", raw=True)

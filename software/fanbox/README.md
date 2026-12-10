@@ -36,7 +36,7 @@ Auf dem Mac geht das genauso mit Safari: Ablage → „Zum Dock hinzufügen“.
 |---|---|
 | **Live** | Livestream starten/stoppen, **Foto** (erscheint direkt im Live-Fenster und wird unter Ereignisse gespeichert), Überwachung an/aus (Knopf antippen schaltet um), Bewegung testen |
 | **Licht** | Effekt wählen, Helligkeit, Tempo, Farbe; Lieblings-Einstellungen speichern (lange drücken = löschen); Vorschau des Rings |
-| **Ereignisse** | alle Bewegungs-, Knopf- und Zeitraffer-Fotos; antippen öffnet sie groß in der App, mit „Speichern“ |
+| **Ereignisse** | alle Bewegungs-, Knopf- und Zeitraffer-Fotos; antippen öffnet sie groß in der App (Speichern / Löschen); **× oben rechts** löscht ein Foto direkt |
 | **Status** | Temperatur, WLAN, Speicher; Push einrichten und testen; Zeitraffer; Herunterfahren |
 
 ## Push aufs iPhone (ntfy)
@@ -114,6 +114,7 @@ Alle Antworten sind JSON. Ist ein `token` gesetzt: Header `X-Token: …` oder `?
 | POST | `/api/arm`, `/api/disarm` | Überwachung an/aus |
 | GET/POST | `/api/led` | `{effekt, helligkeit 0–1, tempo 0–1, farbe "#rrggbb"}` |
 | POST | `/api/led/presets` | `{name}` speichern, `{name, loeschen: true}` löschen |
+| POST | `/api/events/delete` | `{id}` – Ereignis samt Foto löschen |
 | POST | `/api/events/trigger` | `{type: motion\|recording_start}`, zum Testen |
 | POST | `/api/notify/test` | Test-Push |
 | POST | `/api/config` | `{zeitraffer_minuten, speicherdauer_tage}` |

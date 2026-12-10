@@ -45,6 +45,30 @@ class EventStore:
                 break
         return out
 
+    def delete(self, eid):
+        """Remove one event (photo + index line). Returns True if something was deleted."""
+        eid = Path(str(eid)).name
+        found = False
+        with self.lock:
+            img = self.folder / f"{eid}.jpg"
+            if img.exists():
+                img.unlink()
+                found = True
+            if self.index.exists():
+                keep = []
+                for line in self.index.read_text(encoding="utf-8").splitlines():
+                    try:
+                        if json.loads(line).get("id") == eid:
+                            found = True
+                            continue
+                    except ValueError:
+                        continue
+                    keep.append(line)
+                tmp = self.index.with_suffix(".tmp")
+                tmp.write_text("".join(x + "\n" for x in keep), encoding="utf-8")
+                tmp.replace(self.index)
+        return found
+
     def image_path(self, eid):
         p = self.folder / f"{Path(eid).name}.jpg"
         return p if p.exists() else None

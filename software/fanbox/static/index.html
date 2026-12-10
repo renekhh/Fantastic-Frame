@@ -44,6 +44,9 @@ input[type=color]{width:100%;height:46px;border:0;background:none}
 .ev{background:#0f1218;border-radius:10px;overflow:hidden;text-decoration:none;color:var(--mut);font-size:13px}
 .ev img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;background:#000}
 .ev span{display:block;padding:6px 8px}
+.ev{position:relative}
+.del{position:absolute;top:6px;right:6px;width:34px;height:34px;min-height:0;padding:0;border-radius:50%;
+  background:rgba(0,0,0,.65);border:1px solid rgba(255,255,255,.25);color:#fff;font-size:20px;line-height:30px;text-align:center}
 table{width:100%;border-collapse:collapse}td{padding:7px 0;border-bottom:1px solid var(--line)}td:last-child{text-align:right;color:var(--mut)}
 .chips{display:flex;gap:8px;flex-wrap:wrap}.chip{min-height:40px;border-radius:20px;padding:8px 14px}
 nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:rgba(13,15,20,.96);border-top:1px solid var(--line);
@@ -152,6 +155,7 @@ nav button.on{color:var(--acc)}
   <img id="boxImg" alt="">
   <div class="row" style="width:100%;max-width:900px">
     <a class="btn" id="boxDl" download style="text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center">⬇︎ Speichern</a>
+    <button class="warn" id="boxDel">🗑 Löschen</button>
     <button onclick="closeBox()">Schließen</button>
   </div>
   <p class="hint" id="boxTxt" style="margin:0"></p>
@@ -195,7 +199,12 @@ function takePhoto(){
     $('lastTxt').style.display='block';
   }).catch(()=>toast('Foto fehlgeschlagen')).finally(()=>{b.disabled=false;b.textContent='📷 Foto'});
 }
-function openBox(src,lbl){$('boxImg').src=src;$('boxDl').href=src;$('boxTxt').textContent=lbl||'';$('box').classList.add('on')}
+function openBox(src,lbl,id){$('boxImg').src=src;$('boxDl').href=src;$('boxTxt').textContent=lbl||'';
+  $('boxDel').style.display=id?'':'none';$('boxDel').onclick=()=>delEvent(id,true);$('box').classList.add('on')}
+function delEvent(id,fromBox){
+  if(!confirm('Dieses Foto löschen?'))return;
+  post('/api/events/delete',{id}).then(r=>{toast(r.ok?'Gelöscht':'Nicht gefunden');if(fromBox)closeBox();loadEvents()});
+}
 function closeBox(){$('box').classList.remove('on')}
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeBox()});
 
@@ -238,7 +247,8 @@ function loadEvents(){
   get('/api/events').then(evs=>{
     $('noev').style.display=evs.length?'none':'block';
     $('events').innerHTML=evs.map(e=>{const t=new Date(e.zeit);const lbl=({bewegung:'🚶 ',foto:'📷 '}[e.typ]||'⏱ ')+t.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'})+' '+t.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
-      return e.foto?`<a class="ev" href="#" onclick="openBox('/api/events/${e.id}.jpg','${lbl}');return false"><img loading="lazy" src="/api/events/${e.id}.jpg"><span>${lbl}</span></a>`:`<div class="ev"><span>${lbl} (ohne Foto)</span></div>`}).join('');
+      const x=`<button class="del" title="Löschen" onclick="event.stopPropagation();event.preventDefault();delEvent('${e.id}')">×</button>`;
+      return e.foto?`<a class="ev" href="#" onclick="openBox('/api/events/${e.id}.jpg','${lbl}','${e.id}');return false"><img loading="lazy" src="/api/events/${e.id}.jpg"><span>${lbl}</span>${x}</a>`:`<div class="ev"><span>${lbl} (ohne Foto)</span>${x}</div>`}).join('');
   });
 }
 
