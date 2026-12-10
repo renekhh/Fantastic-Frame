@@ -16,6 +16,7 @@ import argparse
 import html
 import http.server
 import shutil
+import socket
 import subprocess
 import sys
 import threading
@@ -154,7 +155,17 @@ def main(argv=None):
     cmd = camera_cmd()
     led = RecordingLed(a.led_helligkeit)
 
-    srv = http.server.ThreadingHTTPServer(("", a.port), make_handler(folder, a.minuten))
+    class DualStack(http.server.ThreadingHTTPServer):
+        address_family = socket.AF_INET6
+
+        def server_bind(self):
+            try:
+                self.socket.setsockopt(socket.IPPROTO_IPV6, socket.IPV6_V6ONLY, 0)
+            except OSError:
+                pass
+            super().server_bind()
+
+    srv = DualStack(("::", a.port), make_handler(folder, a.minuten))
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     print(f"Zeitraffer laeuft: alle {a.minuten:g} Minuten ein Foto -> {folder}")
     print(f"Ansehen im Browser: http://fanbox.local:{a.port}   (Beenden mit Strg+C)")
