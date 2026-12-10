@@ -197,14 +197,61 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
   if(b.dataset.s==='status')loadRadar();
 });
 
-// --- live stream only while wanted
+// --- live stream only while wanted; reads the MJPEG stream itself so it can notice
+// a stalled or broken connection and reconnect on its own
+let liveCtl=null,liveUrl=null,liveLast=0,liveWatch=null,liveRetry=null;
+function liveMsg(t){const h=$('livehint');h.textContent=t}
+async function liveConnect(){
+  if(!liveOn)return;
+  clearTimeout(liveRetry);
+  const ctl=new AbortController();liveCtl=ctl;liveLast=Date.now();
+  try{
+    const r=await fetch('/stream.mjpg?t='+Date.now(),{signal:ctl.signal,cache:'no-store'});
+    if(!r.ok)throw new Error('Kamera antwortet nicht ('+r.status+')');
+    const rd=r.body.getReader();let buf=new Uint8Array(0);
+    liveMsg('Live läuft. Die rote Anzeige am Rahmen leuchtet, solange du zuschaust.');
+    for(;;){
+      const {value,done}=await rd.read();
+      if(done)throw new Error('Verbindung beendet');
+      const nb=new Uint8Array(buf.length+value.length);nb.set(buf);nb.set(value,buf.length);buf=nb;
+      for(;;){   // header ... Content-Length: N \r\n\r\n <jpeg>
+        const head=new TextDecoder().decode(buf.subarray(0,Math.min(buf.length,200)));
+        const m=head.match(/Content-Length: (\d+)\r\n\r\n/);
+        if(!m)break;
+        const start=m.index+m[0].length,len=+m[1];
+        if(buf.length<start+len)break;
+        const url=URL.createObjectURL(new Blob([buf.subarray(start,start+len)],{type:'image/jpeg'}));
+        buf=buf.slice(start+len);
+        const img=$('live');img.src=url;if(liveUrl)URL.revokeObjectURL(liveUrl);liveUrl=url;
+        liveLast=Date.now();
+      }
+    }
+  }catch(e){
+    if(ctl!==liveCtl||!liveOn)return;   // replaced by a newer connection or stopped
+    if(liveOn){liveMsg('Verbindung unterbrochen ('+e.message+') – verbinde neu …');liveRetry=setTimeout(liveConnect,1500)}
+  }
+}
 function toggleLive(){
   liveOn=!liveOn;
-  $('live').src=liveOn?'/stream.mjpg?t='+Date.now():'';
   delete $('live').dataset.photo;$('lastTxt').style.display='none';
   $('liveBtn').textContent=liveOn?'Live stoppen':'Live starten';
+  clearInterval(liveWatch);clearTimeout(liveRetry);
+  if(liveOn){
+    liveMsg('Verbinde …');liveConnect();
+    // no new picture for 6 s although the connection looks open -> start over
+    liveWatch=setInterval(()=>{if(liveOn&&Date.now()-liveLast>6000){liveMsg('Bild hängt – verbinde neu …');liveCtl&&liveCtl.abort();liveConnect()}},2000);
+  }else{
+    liveCtl&&liveCtl.abort();liveCtl=null;
+    $('live').removeAttribute('src');if(liveUrl){URL.revokeObjectURL(liveUrl);liveUrl=null}
+    liveMsg('Tippe auf „Live starten“. Kamera und rote Aufnahme-Anzeige laufen nur, solange du zuschaust.');
+  }
 }
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&liveOn)toggleLive()});
+// tab hidden -> camera off (saves the LED + WLAN); back -> continue by itself
+let liveResume=false;
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden&&liveOn){liveResume=true;toggleLive()}
+  else if(!document.hidden&&liveResume&&!liveOn&&document.querySelector('nav .on')?.dataset.s==='live'){liveResume=false;toggleLive()}
+});
 
 // --- photo inside the app (saved under Ereignisse)
 function takePhoto(){

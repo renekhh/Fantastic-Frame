@@ -31,7 +31,7 @@ Wants=network-online.target
 [Service]
 User=$USER
 WorkingDirectory=$HOME
-ExecStart=/usr/bin/python3 $DIR/app.py
+ExecStart=/usr/bin/python3 -u $DIR/app.py
 Restart=always
 RestartSec=3
 # darf Port 80 benutzen (Adresse ohne :Nummer)
@@ -40,6 +40,12 @@ AmbientCapabilities=CAP_NET_BIND_SERVICE
 [Install]
 WantedBy=multi-user.target
 UNIT
+# WLAN-Stromsparen aus: sonst schläft das WLAN des Pi kurz ein und der Livestream reißt ab
+if [ -d /etc/NetworkManager/conf.d ]; then
+  printf '[connection]\nwifi.powersave = 2\n' | sudo tee /etc/NetworkManager/conf.d/fanbox-wlan.conf >/dev/null
+  sudo systemctl reload NetworkManager 2>/dev/null || true
+fi
+sudo iw dev wlan0 set power_save off 2>/dev/null || true
 sudo systemctl daemon-reload
 sudo systemctl enable fanbox
 sudo systemctl restart fanbox

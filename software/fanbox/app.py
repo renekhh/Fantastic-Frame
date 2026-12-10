@@ -276,7 +276,13 @@ def make_handler(box):
             try:
                 box.cam.acquire()
             except Exception as e:           # noqa: BLE001
+                print("Live: Kamera startet nicht:", e)
                 return self._send(503, {"fehler": f"Kamera: {e}"})
+            # a browser that vanished (WLAN weg, Laptop zugeklappt) must not keep the
+            # camera and the red LED running: give up if a frame cannot be sent for 20 s
+            self.connection.settimeout(20)
+            grund, n, t0 = "Browser hat beendet", 0, time.time()
+            print(f"Live: Start fuer {self.client_address[0]}")
             try:
                 self.send_response(200)
                 self.send_header("Content-Type", "multipart/x-mixed-replace; boundary=FRAME")
@@ -287,12 +293,20 @@ def make_handler(box):
                 while True:
                     frame, seq = box.cam.buffer.next_frame(seq, 10)
                     if frame is None:
+                        grund = f"Kamera liefert seit 10 s kein Bild ({box.cam.error or 'kein Fehler gemeldet'})"
                         break
                     self.wfile.write(b"--FRAME\r\nContent-Type: image/jpeg\r\nContent-Length: "
                                      + str(len(frame)).encode() + b"\r\n\r\n" + frame + b"\r\n")
+                    n += 1
             except (BrokenPipeError, ConnectionResetError):
                 pass
+            except (socket.timeout, TimeoutError):
+                grund = "Browser nimmt 20 s nichts an (WLAN zu langsam oder weg)"
+            except OSError as e:
+                grund = f"Netzwerkfehler: {e}"
             finally:
+                dauer = time.time() - t0
+                print(f"Live: Ende nach {dauer:.0f} s, {n} Bilder ({n / max(dauer, 1):.1f}/s) - {grund}")
                 box.cam.release()
                 self.close_connection = True
 
