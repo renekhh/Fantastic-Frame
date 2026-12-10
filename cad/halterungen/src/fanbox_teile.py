@@ -208,31 +208,47 @@ def pi_platte():
     return plate
 
 
+TESTTEIL_VERSION = 2
+
+
 def testteil():
-    """Quick fit test (~15 min): camera + Pi hole patterns, screw holes, radar pocket."""
-    base = cq.Workplane("XY").rect(80, 40).extrude(2)
-    # camera standoffs (21 x 12.5)
-    cam = [(x - 22, y + 6) for (x, y) in CAM_HOLES]
-    base = base.union(cq.Workplane("XY").workplane(offset=2).pushPoints(cam).circle(2.4).extrude(3))
+    """Quick fit test (~15 min): camera + Pi hole patterns, screw holes, pin window, radar pocket.
+    v2: features no longer overlap (v1 cut into a camera standoff and put a Pi standoff
+    into the radar pocket)."""
+    W, H = 90.0, 45.0
+    base = cq.Workplane("XY").rect(W, H).extrude(2)
+    # camera standoffs (21 x 12.5), same as on kamera_kopf
+    cam = [(x - 28, y + 9) for (x, y) in CAM_HOLES]
+    base = base.union(cq.Workplane("XY").workplane(offset=2).pushPoints(cam).circle(2.4).extrude(CAM_STANDOFF))
     base = base.cut(cq.Workplane("XY").workplane(offset=0.6).pushPoints(cam)
                     .circle(CAM_PILOT / 2).extrude(6))
-    # two Pi standoffs (23 mm spacing)
-    pi = [(12, -11.5 + 6), (12, 11.5 + 6)]
-    base = base.union(cq.Workplane("XY").workplane(offset=2).pushPoints(pi).circle(3).extrude(4))
+    # two Pi standoffs (23 mm = short side of the Pi hole pattern), same as on pi_platte
+    pi = [(0, -9.5), (0, 13.5)]
+    base = base.union(cq.Workplane("XY").workplane(offset=2).pushPoints(pi).circle(3).extrude(PI_STANDOFF))
     base = base.cut(cq.Workplane("XY").workplane(offset=0.6).pushPoints(pi)
                     .circle(PI_PILOT / 2).extrude(7))
-    # clearance holes: M2.6 speaker screw, 1.7 PCB screw
-    base = base.cut(cq.Workplane("XY").pushPoints([(-34, -14)]).circle(SPK_SCREW_HOLE / 2).extrude(5))
-    base = base.cut(cq.Workplane("XY").pushPoints([(-26, -14)]).circle(PCB_SCREW_HOLE / 2).extrude(5))
-    base = base.cut(cq.Workplane("XY").center(-30, -5).rect(*PIN_CLEAR).extrude(5))
-    # radar pocket
-    rp = (24, -8)
+    # clearance holes: original speaker screw (M2.6), original PCB screw (1.7), pin window
+    base = base.cut(cq.Workplane("XY").pushPoints([(-38, -16)]).circle(SPK_SCREW_HOLE / 2).extrude(5))
+    base = base.cut(cq.Workplane("XY").pushPoints([(-30, -16)]).circle(PCB_SCREW_HOLE / 2).extrude(5))
+    base = base.cut(cq.Workplane("XY").center(-18, -16).rect(*PIN_CLEAR).extrude(5))
+    # radar pocket, same as on kamera_kopf
+    rp = (26, -3)
     base = base.union(cq.Workplane("XY").workplane(offset=2).center(*rp)
                       .rect(RADAR_W + 2 * FIT + 4, RADAR_H + 2 * FIT + 4).extrude(2)
                       .cut(cq.Workplane("XY").workplane(offset=1).center(*rp)
                            .rect(RADAR_W + 2 * FIT, RADAR_H + 2 * FIT).extrude(5)))
     base = base.cut(cq.Workplane("XY").workplane(offset=-1).center(*rp)
                     .rect(RADAR_W - 3, RADAR_H - 3).extrude(5))
+    # engraved labels (0.6 mm deep) so nobody has to guess what is what
+    labels = [("KAMERA", (-28, 18)), ("PI", (7, 19)), ("RADAR", (26, 14)), ("A", (-38, -21.2)),
+              ("B", (-30, -21.2)), ("C", (-18, -21.2)), ("v2", (40, -19))]
+    for txt, (x, y) in labels:
+        try:
+            t = (cq.Workplane("XY").workplane(offset=2 - 0.6).center(x, y)
+                 .text(txt, 3.2, 0.7, kind="bold", halign="center", valign="center"))
+            base = base.cut(t)
+        except Exception:                      # noqa: BLE001 - no font available: skip labels
+            break
     return base
 
 
