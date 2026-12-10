@@ -36,7 +36,7 @@ Auf dem Mac geht das genauso mit Safari: Ablage → „Zum Dock hinzufügen“.
 |---|---|
 | **Live** | Livestream starten/stoppen, **Foto** (erscheint direkt im Live-Fenster und wird unter Ereignisse gespeichert), Überwachung an/aus (Knopf antippen schaltet um), Bewegung testen |
 | **Licht** | Effekt wählen, Helligkeit, Tempo, Farbe; Lieblings-Einstellungen speichern (lange drücken = löschen); Vorschau des Rings |
-| **Ereignisse** | alle Bewegungs-, Knopf- und Zeitraffer-Fotos; antippen öffnet sie groß in der App (Speichern / Löschen); **× oben rechts** löscht ein Foto direkt |
+| **Ereignisse** | alle Bewegungs-, Knopf- und Zeitraffer-Fotos; antippen öffnet sie groß in der App; **× oben rechts** verschiebt ein Foto ohne Rückfrage in den **Papierkorb** (mit „Rückgängig“). Im Papierkorb: ↺ = wiederherstellen, „Endgültig leeren“ |
 | **Status** | Temperatur, WLAN, Speicher; Push einrichten und testen; Zeitraffer; Herunterfahren |
 
 ## Push aufs iPhone (ntfy)
@@ -68,6 +68,7 @@ Die Datei `~/.config/fanbox/config.json` wird beim ersten Start angelegt. Änder
 | `radar.pause_sekunden` | 30 | Mindestabstand zwischen zwei Bewegungsfotos |
 | `speicherdauer_tage` | 7 | ältere Fotos werden gelöscht |
 | `zeitraffer_minuten` | 0 | 0 = aus, sonst Foto alle X Minuten |
+| `papierkorb.max_mb` / `papierkorb.min_frei_gb` | 500 / 1.0 | Papierkorb wird automatisch geleert (älteste zuerst), wenn er größer als 500 MB ist oder weniger als 1 GB frei ist |
 | `ntfy.kanal` | zufällig | geheimer Push-Kanal |
 | `token` | leer | Passwort für die API; ab Etappe 3 für den Zugriff von unterwegs |
 
@@ -114,7 +115,9 @@ Alle Antworten sind JSON. Ist ein `token` gesetzt: Header `X-Token: …` oder `?
 | POST | `/api/arm`, `/api/disarm` | Überwachung an/aus |
 | GET/POST | `/api/led` | `{effekt, helligkeit 0–1, tempo 0–1, farbe "#rrggbb"}` |
 | POST | `/api/led/presets` | `{name}` speichern, `{name, loeschen: true}` löschen |
-| POST | `/api/events/delete` | `{id}` – Ereignis samt Foto löschen |
+| POST | `/api/events/delete` | `{id}` – Ereignis in den Papierkorb verschieben |
+| GET | `/api/trash`, `/api/trash/{id}.jpg` | Papierkorb-Inhalt |
+| POST | `/api/trash/restore` `{id}`, `/api/trash/empty` | wiederherstellen / endgültig leeren |
 | POST | `/api/events/trigger` | `{type: motion\|recording_start}`, zum Testen |
 | POST | `/api/notify/test` | Test-Push |
 | POST | `/api/config` | `{zeitraffer_minuten, speicherdauer_tage}` |

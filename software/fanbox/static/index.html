@@ -117,6 +117,16 @@ nav button.on{color:var(--acc)}
     <div class="grid" id="events"></div>
     <p class="hint" id="noev">Noch keine Ereignisse.</p>
   </div>
+  <div class="card">
+    <h2>Papierkorb</h2>
+    <p class="hint" id="trashTxt">leer</p>
+    <div class="row">
+      <button id="trashBtn" onclick="toggleTrash()">Anzeigen</button>
+      <button class="warn" onclick="emptyTrash()">Endgültig leeren</button>
+    </div>
+    <div class="grid" id="trash" style="margin-top:10px;display:none"></div>
+    <p class="hint">Wird automatisch geleert (älteste zuerst), wenn er zu groß wird oder der Speicher knapp ist.</p>
+  </div>
 </section>
 
 <section id="s-status">
@@ -174,7 +184,7 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
   document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==='s-'+b.dataset.s));
   if(b.dataset.s!=='live'&&liveOn)toggleLive();
-  if(b.dataset.s==='events')loadEvents();
+  if(b.dataset.s==='events'){loadEvents();loadTrash()}
 });
 
 // --- live stream only while wanted
@@ -202,8 +212,29 @@ function takePhoto(){
 function openBox(src,lbl,id){$('boxImg').src=src;$('boxDl').href=src;$('boxTxt').textContent=lbl||'';
   $('boxDel').style.display=id?'':'none';$('boxDel').onclick=()=>delEvent(id,true);$('box').classList.add('on')}
 function delEvent(id,fromBox){
-  if(!confirm('Dieses Foto löschen?'))return;
-  post('/api/events/delete',{id}).then(r=>{toast(r.ok?'Gelöscht':'Nicht gefunden');if(fromBox)closeBox();loadEvents()});
+  post('/api/events/delete',{id}).then(r=>{
+    if(fromBox)closeBox();loadEvents();loadTrash();
+    if(r.ok)toastUndo('In den Papierkorb verschoben',()=>restore(id));
+  });
+}
+function restore(id){post('/api/trash/restore',{id}).then(()=>{toast('Wiederhergestellt');loadEvents();loadTrash()})}
+let trashOpen=false;
+function toggleTrash(){trashOpen=!trashOpen;$('trash').style.display=trashOpen?'grid':'none';$('trashBtn').textContent=trashOpen?'Ausblenden':'Anzeigen';loadTrash()}
+function loadTrash(){
+  get('/api/trash').then(items=>{
+    const mb=st.papierkorb_mb!=null?' · '+st.papierkorb_mb+' MB':'';
+    $('trashTxt').textContent=items.length?items.length+' Foto(s)'+mb:'leer';
+    if(!trashOpen)return;
+    $('trash').innerHTML=items.map(e=>{const t=new Date(e.zeit);const lbl=t.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'})+' '+t.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
+      return `<div class="ev">${e.foto?`<img loading="lazy" src="/api/trash/${e.id}.jpg">`:''}<span>${lbl}</span><button class="del" title="Wiederherstellen" onclick="restore('${e.id}')">↺</button></div>`}).join('');
+  });
+}
+function emptyTrash(){post('/api/trash/empty').then(r=>{toast(r.geloescht+' Foto(s) endgültig gelöscht');loadTrash()})}
+function toastUndo(text,undo){
+  const e=$('toast');e.innerHTML='';e.append(text+'  ');
+  const b=document.createElement('button');b.textContent='Rückgängig';b.style.cssText='min-height:32px;padding:4px 10px;margin-left:6px';
+  b.onclick=()=>{e.style.display='none';undo()};e.append(b);e.style.display='block';
+  clearTimeout(e._t);e._t=setTimeout(()=>e.style.display='none',5000);
 }
 function closeBox(){$('box').classList.remove('on')}
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeBox()});
@@ -287,7 +318,7 @@ get('/api/status').then(s=>{fillStatus(s);
   $('ntfyTxt').innerHTML=s.push_kanal
     ?'1. App <b>„ntfy“</b> aus dem App Store laden.<br>2. In ntfy auf <b>+</b> tippen und diesen Kanal abonnieren (wirkt wie ein Passwort, nicht weitergeben):<br><b style="user-select:all;color:var(--acc)">'+s.push_kanal+'</b><br>3. Unten auf „Test-Nachricht senden“ tippen.'
     :'Kein Kanal eingetragen – Push ist aus.';});
-loadEvents();
+loadEvents();loadTrash();
 connect();
 </script>
 </body>

@@ -66,8 +66,14 @@ class Fanbox:
         last_clean = 0.0
         while True:
             now = time.time()
-            if now - last_clean > 3600:
-                self.events.cleanup(self.cfg["speicherdauer_tage"])
+            if now - last_clean > 300:
+                if now - getattr(self, "_last_retention", 0) > 3600:
+                    self.events.cleanup(self.cfg["speicherdauer_tage"])
+                    self._last_retention = now
+                pk = self.cfg.get("papierkorb", {})
+                n = self.events.auto_empty_trash(pk.get("max_mb", 500), pk.get("min_frei_gb", 1.0))
+                if n:
+                    print(f"Papierkorb: {n} alte Fotos endgueltig geloescht (Speicher)")
                 last_clean = now
             m = self.cfg.get("zeitraffer_minuten") or 0
             if m > 0 and now - last_tl >= m * 60:
@@ -143,6 +149,8 @@ class Fanbox:
             "laufzeit_min": int((time.time() - self.started) / 60),
             "zeitraffer_minuten": self.cfg.get("zeitraffer_minuten", 0),
             "speicherdauer_tage": self.cfg["speicherdauer_tage"],
+            "papierkorb_anzahl": len(self.events.list_trash()),
+            "papierkorb_mb": round(self.events.trash_bytes() / 1e6, 1),
         }
 
     def save_led(self):
@@ -208,6 +216,11 @@ def make_handler(box):
             if path == "/api/led":
                 return self._send(200, {**box.led.settings, "effekte": EFFECTS,
                                         "presets": box.state.data["presets"]})
+            if path == "/api/trash":
+                return self._send(200, box.events.list_trash())
+            if path.startswith("/api/trash/") and path.endswith(".jpg"):
+                p = box.events.trash_image_path(Path(path).stem)
+                return self._file(p) if p else self._send(404, {"fehler": "kein Foto"})
             if path == "/api/events":
                 return self._send(200, box.events.list())
             if path.startswith("/api/events/") and path.endswith(".jpg"):
@@ -329,7 +342,12 @@ def make_handler(box):
                 return self._send(200, ev)
             if path == "/api/events/delete":
                 ok = box.events.delete(b.get("id", ""))
+                return self._send(200 if ok else 404, {"ok": ok, "papierkorb": True})
+            if path == "/api/trash/restore":
+                ok = box.events.restore(b.get("id", ""))
                 return self._send(200 if ok else 404, {"ok": ok})
+            if path == "/api/trash/empty":
+                return self._send(200, {"geloescht": box.events.empty_trash()})
             if path == "/api/events/trigger":
                 kind = b.get("type", "motion")
                 if kind == "motion":

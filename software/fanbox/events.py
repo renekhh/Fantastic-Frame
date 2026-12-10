@@ -1,5 +1,6 @@
 """Event store (photos + JSON lines), retention, push via ntfy, radar input."""
 import json
+import shutil
 import threading
 import time
 import urllib.request
@@ -12,7 +13,10 @@ class EventStore:
         self.folder = Path(folder)
         self.folder.mkdir(parents=True, exist_ok=True)
         self.index = self.folder / "ereignisse.jsonl"
-        self.lock = threading.Lock()
+        self.trash = self.folder / "papierkorb"
+        self.trash_index = self.trash / "papierkorb.jsonl"
+        self.trash.mkdir(exist_ok=True)
+        self.lock = threading.RLock()
 
     def add(self, kind, jpeg=None, info=None):
         now = datetime.now()
@@ -45,29 +49,101 @@ class EventStore:
                 break
         return out
 
+    # ---------------------------------------------------------------- trash (Papierkorb)
+    def _rewrite(self, path, lines):
+        tmp = path.with_suffix(".tmp")
+        tmp.write_text("".join(x + "\n" for x in lines), encoding="utf-8")
+        tmp.replace(path)
+
+    def _take(self, index, eid):
+        """Remove the entry `eid` from an index file and return it (or None)."""
+        if not index.exists():
+            return None
+        keep, hit = [], None
+        for line in index.read_text(encoding="utf-8").splitlines():
+            try:
+                ev = json.loads(line)
+            except ValueError:
+                continue
+            if ev.get("id") == eid and hit is None:
+                hit = ev
+            else:
+                keep.append(line)
+        self._rewrite(index, keep)
+        return hit
+
     def delete(self, eid):
-        """Remove one event (photo + index line). Returns True if something was deleted."""
+        """Move one event (photo + entry) into the trash. True if found."""
         eid = Path(str(eid)).name
-        found = False
         with self.lock:
+            ev = self._take(self.index, eid)
             img = self.folder / f"{eid}.jpg"
+            if ev is None and not img.exists():
+                return False
+            ev = ev or {"id": eid, "typ": "foto", "zeit": datetime.now().isoformat(timespec="seconds")}
+            ev["geloescht"] = datetime.now().isoformat(timespec="seconds")
+            self.trash.mkdir(exist_ok=True)
             if img.exists():
-                img.unlink()
-                found = True
-            if self.index.exists():
-                keep = []
-                for line in self.index.read_text(encoding="utf-8").splitlines():
-                    try:
-                        if json.loads(line).get("id") == eid:
-                            found = True
-                            continue
-                    except ValueError:
-                        continue
-                    keep.append(line)
-                tmp = self.index.with_suffix(".tmp")
-                tmp.write_text("".join(x + "\n" for x in keep), encoding="utf-8")
-                tmp.replace(self.index)
-        return found
+                img.replace(self.trash / img.name)
+            with open(self.trash_index, "a", encoding="utf-8") as f:
+                f.write(json.dumps(ev, ensure_ascii=False) + "\n")
+        return True
+
+    def restore(self, eid):
+        eid = Path(str(eid)).name
+        with self.lock:
+            ev = self._take(self.trash_index, eid)
+            if ev is None:
+                return False
+            ev.pop("geloescht", None)
+            img = self.trash / f"{eid}.jpg"
+            if img.exists():
+                img.replace(self.folder / img.name)
+            with open(self.index, "a", encoding="utf-8") as f:
+                f.write(json.dumps(ev, ensure_ascii=False) + "\n")
+        return True
+
+    def list_trash(self):
+        if not self.trash_index.exists():
+            return []
+        out = []
+        for line in reversed(self.trash_index.read_text(encoding="utf-8").splitlines()):
+            try:
+                out.append(json.loads(line))
+            except ValueError:
+                pass
+        return out
+
+    def trash_bytes(self):
+        return sum(f.stat().st_size for f in self.trash.glob("*.jpg")) if self.trash.exists() else 0
+
+    def empty_trash(self, keep_newest=0):
+        """Delete trashed photos for good (oldest first). Returns number removed."""
+        with self.lock:
+            items = self.list_trash()                    # newest first
+            drop, keep = items[keep_newest:], items[:keep_newest]
+            for ev in drop:
+                f = self.trash / f"{ev['id']}.jpg"
+                if f.exists():
+                    f.unlink()
+            if self.trash_index.exists():
+                self._rewrite(self.trash_index,
+                              [json.dumps(e, ensure_ascii=False) for e in reversed(keep)])
+            return len(drop)
+
+    def auto_empty_trash(self, max_mb, min_free_gb):
+        """Empty the trash (oldest first) while it is too big or the card is getting full."""
+        removed = 0
+        while self.list_trash():
+            free_gb = shutil.disk_usage(self.folder).free / 1e9
+            if self.trash_bytes() / 1e6 <= max_mb and free_gb >= min_free_gb:
+                break
+            removed += self.empty_trash(keep_newest=len(self.list_trash()) - 1)
+        return removed
+
+    def trash_image_path(self, eid):
+        p = self.trash / f"{Path(eid).name}.jpg"
+        return p if p.exists() else None
 
     def image_path(self, eid):
         p = self.folder / f"{Path(eid).name}.jpg"

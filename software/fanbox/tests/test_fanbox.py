@@ -171,13 +171,35 @@ def test_photo_is_saved_as_event(server):
     assert img[:2] == b"\xff\xd8"
 
 
-def test_delete_event(server):
+def test_delete_moves_to_trash_and_restore(server):
     _, base = server
     ev = post(base + "/api/photo")
     assert post(base + "/api/events/delete", {"id": ev["id"]})["ok"]
     assert all(e["id"] != ev["id"] for e in get(base + "/api/events"))
-    with pytest.raises(urllib.error.HTTPError) as e:
-        post(base + "/api/events/delete", {"id": ev["id"]})
-    assert e.value.code == 404
+    trash = get(base + "/api/trash")
+    assert trash[0]["id"] == ev["id"]
+    img, _ = get(f"{base}/api/trash/{ev['id']}.jpg", raw=True)
+    assert img[:2] == b"\xff\xd8"
+    assert get(base + "/api/status")["papierkorb_anzahl"] == 1
+    assert post(base + "/api/trash/restore", {"id": ev["id"]})["ok"]
+    assert get(base + "/api/events")[0]["id"] == ev["id"] and get(base + "/api/trash") == []
+    post(base + "/api/events/delete", {"id": ev["id"]})
+    assert post(base + "/api/trash/empty")["geloescht"] == 1
+    assert get(base + "/api/trash") == []
     with pytest.raises(urllib.error.HTTPError):
-        get(f"{base}/api/events/{ev['id']}.jpg", raw=True)
+        post(base + "/api/events/delete", {"id": ev["id"]})
+
+
+def test_auto_empty_trash_keeps_within_limit(tmp_path):
+    st = E.EventStore(tmp_path)
+    ids = []
+    for i in range(5):
+        ev = st.add("foto", b"\xff\xd8" + b"x" * 400_000)        # ~0.4 MB each
+        ids.append(ev["id"])
+        time.sleep(0.002)
+    for i in ids:
+        st.delete(i)
+    assert st.trash_bytes() > 1.9e6
+    n = st.auto_empty_trash(max_mb=1.0, min_free_gb=0)
+    assert n == 3 and st.trash_bytes() <= 1e6
+    assert [e["id"] for e in st.list_trash()] == ids[::-1][:2]     # the two newest survive

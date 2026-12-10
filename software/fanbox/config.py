@@ -13,6 +13,9 @@ DEFAULTS = {
     "kamera": {"breite": 1280, "hoehe": 720, "fps": 15, "leerlauf_aus_sekunden": 8},
     "speicherdauer_tage": 7,
     "zeitraffer_minuten": 0,         # 0 = off
+    # trash: emptied automatically (oldest first) when bigger than max_mb
+    # or when less than min_frei_gb is free on the card
+    "papierkorb": {"max_mb": 500, "min_frei_gb": 1.0},
     "ntfy": {"server": "https://ntfy.sh", "kanal": ""},   # empty = no push
     "token": "",                     # empty = no password inside the home network
 }
