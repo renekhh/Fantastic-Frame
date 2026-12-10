@@ -201,12 +201,8 @@ function takePhoto(){
   const b=$('photoBtn');b.disabled=true;b.textContent='📷 …';
   post('/api/photo').then(ev=>{
     if(ev.fehler){toast(ev.fehler);return}
-    const t=new Date(ev.zeit),lbl='📷 '+t.toLocaleTimeString('de-DE'),src='/api/events/'+ev.id+'.jpg';
-    toast('Foto gespeichert unter „Ereignisse“');loadEvents();
-    if(liveOn){openBox(src,lbl);return}          // live running: show photo on top
-    const im=$('live');im.src=src;im.dataset.photo='1';im.dataset.lbl=lbl;   // otherwise in the live window
-    $('lastTxt').textContent='Foto von '+t.toLocaleTimeString('de-DE')+' – antippen zum Vergrößern.';
-    $('lastTxt').style.display='block';
+    loadEvents();
+    toastUndo('📷 Foto unter „Ereignisse“ gespeichert',()=>document.querySelector('nav button[data-s=events]').click(),'Ansehen',3000);
   }).catch(()=>toast('Foto fehlgeschlagen')).finally(()=>{b.disabled=false;b.textContent='📷 Foto'});
 }
 function openBox(src,lbl,id){$('boxImg').src=src;$('boxDl').href=src;$('boxTxt').textContent=lbl||'';
@@ -230,11 +226,11 @@ function loadTrash(){
   });
 }
 function emptyTrash(){post('/api/trash/empty').then(r=>{toast(r.geloescht+' Foto(s) endgültig gelöscht');loadTrash()})}
-function toastUndo(text,undo){
+function toastUndo(text,undo,label,ms){
   const e=$('toast');e.innerHTML='';e.append(text+'  ');
-  const b=document.createElement('button');b.textContent='Rückgängig';b.style.cssText='min-height:32px;padding:4px 10px;margin-left:6px';
+  const b=document.createElement('button');b.textContent=label||'Rückgängig';b.style.cssText='min-height:32px;padding:4px 10px;margin-left:6px';
   b.onclick=()=>{e.style.display='none';undo()};e.append(b);e.style.display='block';
-  clearTimeout(e._t);e._t=setTimeout(()=>e.style.display='none',5000);
+  clearTimeout(e._t);e._t=setTimeout(()=>e.style.display='none',ms||5000);
 }
 function closeBox(){$('box').classList.remove('on')}
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeBox()});

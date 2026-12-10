@@ -34,7 +34,7 @@ Auf dem Mac geht das genauso mit Safari: Ablage → „Zum Dock hinzufügen“.
 
 | Bereich | Was du dort machst |
 |---|---|
-| **Live** | Livestream starten/stoppen, **Foto** (erscheint direkt im Live-Fenster und wird unter Ereignisse gespeichert), Überwachung an/aus (Knopf antippen schaltet um), Bewegung testen |
+| **Live** | Livestream starten/stoppen, **Foto** (wird ohne Nachfrage direkt unter Ereignisse gespeichert; kurzer Hinweis mit „Ansehen“), Überwachung an/aus (Knopf antippen schaltet um), Bewegung testen |
 | **Licht** | Effekt wählen, Helligkeit, Tempo, Farbe; Lieblings-Einstellungen speichern (lange drücken = löschen); Vorschau des Rings |
 | **Ereignisse** | alle Bewegungs-, Knopf- und Zeitraffer-Fotos; antippen öffnet sie groß in der App; **× oben rechts** verschiebt ein Foto ohne Rückfrage in den **Papierkorb** (mit „Rückgängig“). Im Papierkorb: ↺ = wiederherstellen, „Endgültig leeren“ |
 | **Status** | Temperatur, WLAN, Speicher; Push einrichten und testen; Zeitraffer; Herunterfahren |
