@@ -165,7 +165,10 @@ def main(argv=None):
                 pass
             super().server_bind()
 
-    srv = DualStack(("::", a.port), make_handler(folder, a.minuten))
+    try:
+        srv = DualStack(("::", a.port), make_handler(folder, a.minuten))
+    except OSError:                      # no IPv6 on this machine -> IPv4 only
+        srv = http.server.ThreadingHTTPServer(("", a.port), make_handler(folder, a.minuten))
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     print(f"Zeitraffer laeuft: alle {a.minuten:g} Minuten ein Foto -> {folder}")
     print(f"Ansehen im Browser: http://fanbox.local:{a.port}   (Beenden mit Strg+C)")

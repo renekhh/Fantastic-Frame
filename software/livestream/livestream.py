@@ -184,9 +184,12 @@ def make_handler(camera, res, fps):
 
 
 class Server(socketserver.ThreadingMixIn, http.server.HTTPServer):
-    """Listens on IPv6 AND IPv4 - browsers often reach 'fanbox.local' via IPv6."""
     allow_reuse_address = True
     daemon_threads = True
+
+
+class Server6(Server):
+    """IPv6 + IPv4 at once - browsers often reach 'fanbox.local' via IPv6."""
     address_family = socket.AF_INET6
 
     def server_bind(self):
@@ -195,6 +198,13 @@ class Server(socketserver.ThreadingMixIn, http.server.HTTPServer):
         except OSError:
             pass
         super().server_bind()
+
+
+def make_server(port, handler):
+    try:
+        return Server6(("::", port), handler)
+    except OSError:                      # no IPv6 on this machine -> IPv4 only
+        return Server(("", port), handler)
 
 
 def main(argv=None):
@@ -215,7 +225,7 @@ def main(argv=None):
                      "  sudo apt-get install -y python3-picamera2 --no-install-recommends")
 
     cam = Camera((w, h), a.fps, a.led_helligkeit, demo=a.demo)
-    srv = Server(("::", a.port), make_handler(cam, f"{w}x{h}", a.fps))
+    srv = make_server(a.port, make_handler(cam, f"{w}x{h}", a.fps))
     print(f"Livestream bereit: http://fanbox.local:{a.port}   (Beenden mit Strg+C)")
     print("Kamera und Aufnahme-LED laufen nur, solange jemand zuschaut.")
     try:
