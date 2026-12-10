@@ -34,9 +34,9 @@ Auf dem Mac geht das genauso mit Safari: Ablage → „Zum Dock hinzufügen“.
 
 | Bereich | Was du dort machst |
 |---|---|
-| **Live** | Livestream starten/stoppen, Foto, Überwachung an/aus, Bewegung testen |
+| **Live** | Livestream starten/stoppen, **Foto** (erscheint direkt im Live-Fenster und wird unter Ereignisse gespeichert), Überwachung an/aus (Knopf antippen schaltet um), Bewegung testen |
 | **Licht** | Effekt wählen, Helligkeit, Tempo, Farbe; Lieblings-Einstellungen speichern (lange drücken = löschen); Vorschau des Rings |
-| **Ereignisse** | alle Bewegungen und Zeitraffer-Fotos, zum Vergrößern antippen |
+| **Ereignisse** | alle Bewegungs-, Knopf- und Zeitraffer-Fotos; antippen öffnet sie groß in der App, mit „Speichern“ |
 | **Status** | Temperatur, WLAN, Speicher; Push einrichten und testen; Zeitraffer; Herunterfahren |
 
 ## Push aufs iPhone (ntfy)
@@ -106,7 +106,8 @@ Alle Antworten sind JSON. Ist ein `token` gesetzt: Header `X-Token: …` oder `?
 | Methode | Pfad | Inhalt |
 |---|---|---|
 | GET | `/api/status` | Gerät, Version, Überwachung an/aus, Aufnahme läuft, Radar, LED, Push, Temperatur, WLAN, Speicher |
-| GET | `/api/snapshot` | aktuelles Foto (JPEG) |
+| GET | `/api/snapshot` | aktuelles Foto (JPEG), wird nicht gespeichert |
+| POST | `/api/photo` | Foto machen **und** als Ereignis `foto` speichern; Antwort: Ereignis |
 | GET | `/stream.mjpg` | Livestream (MJPEG) |
 | GET | `/api/events` | Liste der Ereignisse `{id, typ: bewegung\|zeitraffer, zeit, foto}` (neueste zuerst) |
 | GET | `/api/events/{id}.jpg` | Foto zu einem Ereignis |

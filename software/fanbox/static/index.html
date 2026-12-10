@@ -52,6 +52,9 @@ nav button{flex:1;background:none;border:0;color:var(--mut);font-size:12px;min-h
 nav button b{display:block;font-size:22px;line-height:1.1}
 nav button.on{color:var(--acc)}
 .hint{color:var(--mut);font-size:13px}
+#box{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.92);display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;
+  padding:calc(env(safe-area-inset-top) + 12px) 12px calc(env(safe-area-inset-bottom) + 12px)}
+#box.on{display:flex}#boxImg{max-width:100%;max-height:78vh;border-radius:10px}
 .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#333;padding:10px 16px;border-radius:20px;display:none;z-index:9}
 @media(min-width:900px){
   nav{display:none}main{padding-bottom:30px}
@@ -67,11 +70,12 @@ nav button.on{color:var(--acc)}
 <section id="s-live" class="on">
   <div class="card">
     <h2>Live</h2>
-    <img id="live" class="live" alt="">
+    <img id="live" class="live" alt="" onclick="if(this.dataset.photo)openBox(this.src,this.dataset.lbl)">
+    <p class="hint" id="lastTxt" style="display:none"></p>
     <p class="hint" id="livehint">Tippe auf „Live starten“. Kamera und rote Aufnahme-Anzeige laufen nur, solange du zuschaust.</p>
     <div class="row">
       <button class="acc" id="liveBtn" onclick="toggleLive()">Live starten</button>
-      <button onclick="window.open('/api/snapshot','_blank')">📷 Foto</button>
+      <button id="photoBtn" onclick="takePhoto()">📷 Foto</button>
     </div>
   </div>
   <div class="card">
@@ -144,6 +148,14 @@ nav button.on{color:var(--acc)}
   <button data-s="status"><b>⚙</b>Status</button>
 </nav>
 <div class="toast" id="toast"></div>
+<div id="box" onclick="if(event.target===this)closeBox()">
+  <img id="boxImg" alt="">
+  <div class="row" style="width:100%;max-width:900px">
+    <a class="btn" id="boxDl" download style="text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center">⬇︎ Speichern</a>
+    <button onclick="closeBox()">Schließen</button>
+  </div>
+  <p class="hint" id="boxTxt" style="margin:0"></p>
+</div>
 
 <script>
 const $=id=>document.getElementById(id);
@@ -165,9 +177,27 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
 function toggleLive(){
   liveOn=!liveOn;
   $('live').src=liveOn?'/stream.mjpg?t='+Date.now():'';
+  delete $('live').dataset.photo;$('lastTxt').style.display='none';
   $('liveBtn').textContent=liveOn?'Live stoppen':'Live starten';
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&liveOn)toggleLive()});
+
+// --- photo inside the app (saved under Ereignisse)
+function takePhoto(){
+  const b=$('photoBtn');b.disabled=true;b.textContent='📷 …';
+  post('/api/photo').then(ev=>{
+    if(ev.fehler){toast(ev.fehler);return}
+    const t=new Date(ev.zeit),lbl='📷 '+t.toLocaleTimeString('de-DE'),src='/api/events/'+ev.id+'.jpg';
+    toast('Foto gespeichert unter „Ereignisse“');loadEvents();
+    if(liveOn){openBox(src,lbl);return}          // live running: show photo on top
+    const im=$('live');im.src=src;im.dataset.photo='1';im.dataset.lbl=lbl;   // otherwise in the live window
+    $('lastTxt').textContent='Foto von '+t.toLocaleTimeString('de-DE')+' – antippen zum Vergrößern.';
+    $('lastTxt').style.display='block';
+  }).catch(()=>toast('Foto fehlgeschlagen')).finally(()=>{b.disabled=false;b.textContent='📷 Foto'});
+}
+function openBox(src,lbl){$('boxImg').src=src;$('boxDl').href=src;$('boxTxt').textContent=lbl||'';$('box').classList.add('on')}
+function closeBox(){$('box').classList.remove('on')}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeBox()});
 
 // --- light
 function renderTiles(){
@@ -207,8 +237,8 @@ function drawRing(cols){
 function loadEvents(){
   get('/api/events').then(evs=>{
     $('noev').style.display=evs.length?'none':'block';
-    $('events').innerHTML=evs.map(e=>{const t=new Date(e.zeit);const lbl=(e.typ==='bewegung'?'🚶 ':'⏱ ')+t.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'})+' '+t.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
-      return e.foto?`<a class="ev" href="/api/events/${e.id}.jpg" target="_blank"><img loading="lazy" src="/api/events/${e.id}.jpg"><span>${lbl}</span></a>`:`<div class="ev"><span>${lbl} (ohne Foto)</span></div>`}).join('');
+    $('events').innerHTML=evs.map(e=>{const t=new Date(e.zeit);const lbl=({bewegung:'🚶 ',foto:'📷 '}[e.typ]||'⏱ ')+t.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'})+' '+t.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
+      return e.foto?`<a class="ev" href="#" onclick="openBox('/api/events/${e.id}.jpg','${lbl}');return false"><img loading="lazy" src="/api/events/${e.id}.jpg"><span>${lbl}</span></a>`:`<div class="ev"><span>${lbl} (ohne Foto)</span></div>`}).join('');
   });
 }
 
@@ -217,7 +247,7 @@ function fillStatus(s){
   st=s;
   $('title').textContent=s.geraet+(s.simulation?' (Simulation)':'');
   $('rec').classList.toggle('on',s.aufnahme);
-  $('armBtn').textContent=s.scharf?'🟢 Überwachung AN – ausschalten':'⚪ Überwachung AUS – einschalten';
+  $('armBtn').textContent=s.scharf?'🟢 Überwachung an':'⚪ Überwachung aus';
   $('armBtn').className=s.scharf?'acc':'';
   $('radarTxt').textContent='Radar: '+(!s.radar.verfuegbar?'nicht angeschlossen':s.radar.person?'Person erkannt':'frei');
   const rows=[['Aufnahme läuft',s.aufnahme?'ja ('+s.zuschauer+')':'nein'],['Überwachung',s.scharf?'an':'aus'],

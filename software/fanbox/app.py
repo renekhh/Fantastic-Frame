@@ -317,6 +317,16 @@ def make_handler(box):
                 box.state.save()
                 box.publish("status", box.status())
                 return self._send(200, {"scharf": box.state.data["scharf"]})
+            if path == "/api/photo":
+                try:
+                    jpg = box.cam.photo()
+                except Exception as e:      # noqa: BLE001
+                    return self._send(503, {"fehler": f"Kamera: {e}"})
+                if not jpg:
+                    return self._send(503, {"fehler": "kein Bild von der Kamera"})
+                ev = box.events.add("foto", jpg)
+                box.publish("ereignis", ev)
+                return self._send(200, ev)
             if path == "/api/events/trigger":
                 kind = b.get("type", "motion")
                 if kind == "motion":

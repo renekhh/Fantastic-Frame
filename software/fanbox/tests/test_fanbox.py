@@ -159,3 +159,13 @@ def test_config_first_start_creates_secret_channel(tmp_path):
     cfg = C.load_config(p)
     assert p.exists() and cfg["ntfy"]["kanal"].startswith("fanbox-")
     assert C.load_config(p)["ntfy"]["kanal"] == cfg["ntfy"]["kanal"]      # stable
+
+
+def test_photo_is_saved_as_event(server):
+    _, base = server
+    ev = post(base + "/api/photo")
+    assert ev["typ"] == "foto" and ev["foto"]
+    evs = get(base + "/api/events")
+    assert evs[0]["id"] == ev["id"]
+    img, _ = get(f"{base}/api/events/{ev['id']}.jpg", raw=True)
+    assert img[:2] == b"\xff\xd8"
