@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fanbox Montage</title>
+<meta name="claude:search" content="Interaktive 3D-Montageanleitung für einen umgebauten Bilderrahmen mit Kamera. Schritt für Schritt fliegen Halterungen, Kamera, Radar, LED-Ring und Raspberry Pi auf die Rückwand, Schrauben drehen sich ein und Kabel wachsen zum Pi. Man kann abspielen, Schritte wählen und die Ansicht mit Maus oder Finger drehen. Ähnlich einer Explosionszeichnung oder Aufbauanleitung.">
+<style>
+/* VOICE: ruhige Werkbank-Anleitung, Schritt für Schritt, für Einsteiger
+   IDEA: eine Aufbauanleitung wie von einem Möbelhaus, aber in 3D und lebendig
+   PICTURE: die echte Rückwand aus der CAD-Datei, Teile fliegen hinein
+   COLOUR and TYPE: dunkle Werkbank #15171a, Druckteil-Orange #f28c28 als Akzent; Archivo
+   LAYOUT: 3D-Ansicht groß, darunter Schritt-Text und Schrittleiste; ab 980px Text rechts */
+:root{color-scheme:dark;--bg:#15171a;--panel:#1d2024;--ink:#eceae4;--dim:#a9a69e;--acc:#f28c28;--line:#30343a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,"Segoe UI",system-ui,sans-serif;display:grid;grid-template-rows:minmax(0,1fr) auto;overflow:hidden}
+#view{position:relative;min-height:0;background:radial-gradient(ellipse at 50% 40%,#2a2e34,#15171a 70%)}
+#view canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#lade{position:absolute;inset:0;display:grid;place-items:center;color:var(--dim)}
+#hint{position:absolute;right:12px;bottom:10px;font-size:13px;color:var(--dim);pointer-events:none}
+#bar{position:absolute;left:0;top:0;height:3px;background:var(--acc);width:0}
+.panel{background:var(--panel);border-top:1px solid var(--line);padding:14px max(4vw,16px) 12px;display:grid;gap:10px}
+.kopf{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+#sn{font-size:13px;color:var(--dim)}
+h1{margin:0;font-size:clamp(22px,3vw,32px);line-height:1.1;text-wrap:balance}
+#sx{margin:0;max-width:68ch;min-height:4.7em;color:#d8d5ce}
+.knoepfe{display:flex;gap:8px;flex-wrap:wrap}
+button{font:inherit;color:var(--ink);background:#2a2e34;border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 16px;cursor:pointer}
+button:hover{background:#343940}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+#play{background:var(--acc);border-color:var(--acc);color:#1b1208;font-weight:600;min-width:120px}
+#liste{list-style:none;margin:0;padding:2px 0 4px;display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x proximity}
+#liste li{flex:none;scroll-snap-align:start}
+#liste button{font-size:14px;min-height:38px;padding:0 12px;color:var(--dim)}
+#liste button.on{color:var(--ink);border-color:var(--acc);background:#3a2a1a}
+.legende{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--dim)}
+.legende i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+@media(max-width:600px){#neu,.legende{display:none}#sx{min-height:6.3em;font-size:15px}.panel{gap:8px}#hint{display:none}}
+@media(min-width:980px){
+  body{grid-template-columns:minmax(0,1fr) 380px;grid-template-rows:100%}
+  .panel{border-top:0;border-left:1px solid var(--line);align-content:start;padding:28px 24px;overflow:auto}
+  #liste{flex-direction:column;overflow:visible}
+  #liste button{width:100%;text-align:left}
+  #sx{min-height:7em}
+}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600&display=swap" rel="stylesheet">
+</head>
+<body>
+<div id="view"><div id="bar"></div><div id="lade">3D-Modell wird geladen …</div><div id="hint">Ziehen = drehen · Zwei Finger / Mausrad = zoomen</div></div>
+<div class="panel">
+  <div class="kopf"><span id="sn">Schritt 1</span></div>
+  <h1 id="st">Fanbox Montage</h1>
+  <p id="sx">Die Animation zeigt, wie die neuen Teile auf die Rückwand kommen.</p>
+  <div class="knoepfe">
+    <button id="zur" aria-label="Vorheriger Schritt">‹ Zurück</button>
+    <button id="play" aria-pressed="true">Pause</button>
+    <button id="vor" aria-label="Nächster Schritt">Weiter ›</button>
+    <button id="neu">Schritt wiederholen</button>
+  </div>
+  <div class="legende"><span><i style="background:#f28c28"></i>Druckteile von Andi</span><span><i style="background:#1f7a3d"></i>Kamera / Pi</span><span><i style="background:#2459b8"></i>Radar</span><span><i style="background:#d9d6cf"></i>Original-Rückwand</span></div>
+  <ol id="liste" aria-label="Schritte"></ol>
+</div>
+<script type="application/json" id="teile">__DATA__</script>
+<script>__JS__</script>
+</body>
+</html>
