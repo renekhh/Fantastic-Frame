@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# Kurzbefehle fuer die Fanbox.
+#   pi update     neueste Version von GitHub holen und Fanbox neu starten
+#   pi neustart   Fanbox-Programm neu starten
+#   pi log        Live-Protokoll anzeigen (Strg+C beendet die Anzeige)
+#   pi status     laeuft die Fanbox? Adresse der Web-App
+#   pi aus        Raspberry Pi herunterfahren
+REPO="$HOME/fantastic-frame"
+C='\e[1;36m'; G='\e[32m'; R='\e[31m'; N='\e[0m'
+
+case "${1:-hilfe}" in
+  update)
+    echo -e "${C}==> Neueste Version holen ...${N}"
+    cd "$REPO" || { echo -e "${R}Ordner $REPO fehlt.${N}"; exit 1; }
+    find . -name "__pycache__" -type d -prune -exec rm -rf {} + 2>/dev/null
+    VORHER=$(git rev-parse --short HEAD)
+    if ! git pull --ff-only; then
+      echo -e "${R}Update fehlgeschlagen.${N} Lokale Aenderungen? Dann:  cd $REPO && git status"
+      exit 1
+    fi
+    NACHHER=$(git rev-parse --short HEAD)
+    if [ "$VORHER" = "$NACHHER" ]; then
+      echo -e "${G}Schon auf dem neuesten Stand ($NACHHER).${N}"
+    else
+      echo -e "${G}Aktualisiert: $VORHER -> $NACHHER${N}"
+      git log --oneline "$VORHER..$NACHHER" | sed 's/^/   /'
+    fi
+    if systemctl list-unit-files fanbox.service >/dev/null 2>&1 && systemctl is-enabled --quiet fanbox; then
+      echo -e "${C}==> Fanbox neu starten ...${N}"
+      sudo systemctl restart fanbox && sleep 3
+      systemctl is-active --quiet fanbox && echo -e "${G}Fanbox laeuft. Web-App neu laden: http://$(hostname).local${N}" \
+        || { echo -e "${R}Fanbox laeuft nicht!${N} Fehler ansehen mit:  pi log"; exit 1; }
+    else
+      echo "Fanbox ist noch nicht eingerichtet:  bash $REPO/software/fanbox/install.sh"
+    fi
+    ;;
+  neustart) sudo systemctl restart fanbox && echo -e "${G}Neu gestartet.${N}" ;;
+  log)      journalctl -u fanbox -f -n 40 ;;
+  status)
+    systemctl is-active --quiet fanbox && echo -e "${G}Fanbox laeuft${N}" || echo -e "${R}Fanbox laeuft nicht${N}"
+    echo "Web-App: http://$(hostname).local   oder  http://$(hostname -I | awk '{print $1}')"
+    echo "Version: $(cd "$REPO" && git log -1 --format='%h  %cd' --date=format:'%d.%m.%Y %H:%M')"
+    ;;
+  aus)      echo "Fahre herunter - nach ca. 10 Sekunden darf der Stecker gezogen werden."; sudo shutdown -h now ;;
+  *)
+    echo "Fanbox-Kurzbefehle:"
+    echo "  pi update     neueste Version holen + neu starten"
+    echo "  pi neustart   Fanbox neu starten"
+    echo "  pi log        Live-Protokoll (Strg+C beendet)"
+    echo "  pi status     laeuft sie? Adresse, Version"
+    echo "  pi aus        Raspberry Pi herunterfahren"
+    ;;
+esac
