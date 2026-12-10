@@ -132,6 +132,15 @@ nav button.on{color:var(--acc)}
 <section id="s-status">
   <div class="card"><h2>Status</h2><table id="stat"></table></div>
   <div class="card">
+    <h2>Radar</h2>
+    <p class="hint" id="radarCfgTxt">Lese Einstellungen …</p>
+    <label>Reichweite: <b id="rwv">–</b></label>
+    <input type="range" id="rw" min="0.75" max="6" step="0.75" oninput="rwv.textContent=(+this.value).toLocaleString('de-DE')+' m'">
+    <label>Nachlaufzeit (so lange gilt „Person erkannt“ nach dem Verlassen): <b id="nlv">–</b></label>
+    <input type="range" id="nl" min="1" max="120" step="1" oninput="nlv.textContent=this.value+' s'">
+    <div class="row" style="margin-top:8px"><button class="acc" onclick="saveRadar()">Übernehmen</button><button onclick="loadRadar()">Neu lesen</button></div>
+  </div>
+  <div class="card">
     <h2>Push aufs iPhone (ntfy)</h2>
     <p class="hint" id="ntfyTxt"></p>
     <div class="row"><button onclick="testPush()">Test-Nachricht senden</button></div>
@@ -185,6 +194,7 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==='s-'+b.dataset.s));
   if(b.dataset.s!=='live'&&liveOn)toggleLive();
   if(b.dataset.s==='events'){loadEvents();loadTrash()}
+  if(b.dataset.s==='status')loadRadar();
 });
 
 // --- live stream only while wanted
@@ -300,6 +310,17 @@ function arm(){post(st.scharf?'/api/disarm':'/api/arm').then(()=>get('/api/statu
 function testPush(){toast('Sende …');post('/api/notify/test').then(r=>toast(r.ok?'Gesendet – schau aufs iPhone':'Fehler: '+r.info))}
 function shutdown(){if(confirm('Fanbox wirklich herunterfahren?'))post('/api/shutdown',{bestaetigt:true}).then(()=>toast('Fährt herunter …'))}
 
+// --- radar settings (serial line TX/RX)
+function showRadar(r){
+  if(!r.ok){$('radarCfgTxt').textContent='Radar-Einstellungen nicht erreichbar: '+(r.fehler||'')+' – sind TX/RX an Pin 10/8 und ist die Schnittstelle eingeschaltet?';return}
+  $('rw').value=r.reichweite_m;$('rwv').textContent=r.reichweite_m.toLocaleString('de-DE')+' m';
+  if(r.nachlauf_s!=null){$('nl').value=r.nachlauf_s;$('nlv').textContent=r.nachlauf_s+' s'}
+  $('radarCfgTxt').textContent='Aktuell im Radar gespeichert: '+r.reichweite_m.toLocaleString('de-DE')+' m Reichweite, '+(r.nachlauf_s!=null?r.nachlauf_s+' s Nachlauf':'');
+}
+function loadRadar(){get('/api/radar').then(showRadar)}
+function saveRadar(){post('/api/radar',{reichweite_m:+$('rw').value,nachlauf_s:+$('nl').value}).then(r=>{
+  if(r.ok){toast('Radar eingestellt: '+r.reichweite_m.toLocaleString('de-DE')+' m');loadRadar()}else toast('Fehler: '+r.fehler)})}
+
 // --- live updates (Server-Sent Events, reconnects automatically)
 function connect(){
   const es=new EventSource('/api/live');
@@ -315,6 +336,7 @@ get('/api/status').then(s=>{fillStatus(s);
     ?'1. App <b>„ntfy“</b> aus dem App Store laden.<br>2. In ntfy auf <b>+</b> tippen und diesen Kanal abonnieren (wirkt wie ein Passwort, nicht weitergeben):<br><b style="user-select:all;color:var(--acc)">'+s.push_kanal+'</b><br>3. Unten auf „Test-Nachricht senden“ tippen.'
     :'Kein Kanal eingetragen – Push ist aus.';});
 loadEvents();loadTrash();
+if(matchMedia('(min-width:900px)').matches)loadRadar();
 connect();
 </script>
 </body>

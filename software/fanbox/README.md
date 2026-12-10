@@ -37,7 +37,7 @@ Auf dem Mac geht das genauso mit Safari: Ablage → „Zum Dock hinzufügen“.
 | **Live** | Livestream starten/stoppen, **Foto** (wird ohne Nachfrage direkt unter Ereignisse gespeichert; kurzer Hinweis mit „Ansehen“), Überwachung an/aus (Knopf antippen schaltet um), Bewegung testen |
 | **Licht** | Effekt wählen, Helligkeit, Tempo, Farbe; Lieblings-Einstellungen speichern (lange drücken = löschen); Vorschau des Rings |
 | **Ereignisse** | alle Bewegungs-, Knopf- und Zeitraffer-Fotos; antippen öffnet sie groß in der App; **× oben rechts** verschiebt ein Foto ohne Rückfrage in den **Papierkorb** (mit „Rückgängig“). Im Papierkorb: ↺ = wiederherstellen, „Endgültig leeren“ |
-| **Status** | Temperatur, WLAN, Speicher; Push einrichten und testen; Zeitraffer; Herunterfahren |
+| **Status** | Temperatur, WLAN, Speicher; **Radar-Reichweite (0,75–6 m) und Nachlaufzeit**; Push einrichten und testen; Zeitraffer; Herunterfahren |
 
 ## Push aufs iPhone (ntfy)
 
@@ -118,6 +118,7 @@ Alle Antworten sind JSON. Ist ein `token` gesetzt: Header `X-Token: …` oder `?
 | POST | `/api/events/delete` | `{id}` – Ereignis in den Papierkorb verschieben |
 | GET | `/api/trash`, `/api/trash/{id}.jpg` | Papierkorb-Inhalt |
 | POST | `/api/trash/restore` `{id}`, `/api/trash/empty` | wiederherstellen / endgültig leeren |
+| GET/POST | `/api/radar` | `{reichweite_m 0.75–6, nachlauf_s}` lesen/setzen (seriell über TX/RX, Pin 8/10) |
 | POST | `/api/events/trigger` | `{type: motion\|recording_start}`, zum Testen |
 | POST | `/api/notify/test` | Test-Push |
 | POST | `/api/config` | `{zeitraffer_minuten, speicherdauer_tage}` |
@@ -127,7 +128,7 @@ Alle Antworten sind JSON. Ist ein `token` gesetzt: Header `X-Token: …` oder `?
 ## Noch nicht enthalten (nächste Schritte laut `prompts/02-firmware.md`)
 - **Messe-Modus:** eigener WLAN-Hotspot, Captive Portal, QR-Codes, Besucher-PIN, Demo-Modus
 - **Stromausfall-Schutz:** schreibgeschütztes System (Overlay-Dateisystem), Reserve-SD-Karte
-- **iOS-Kurzbefehle/Siri**, sichere Updates mit Rollback, Entfernung per Radar-UART
+- **iOS-Kurzbefehle/Siri**, sichere Updates mit Rollback, Live-Entfernung und Empfindlichkeit je Zone per Radar-UART
 - Push als **Web-Push** ohne ntfy: braucht HTTPS, kommt mit Etappe 3
 
 Hinweis: Statt WebSocket (wie im Prompt vorgesehen) nutzt die App **Server-Sent Events**. Das ist ohne zusätzliche Bibliotheken auf dem Pi möglich, reicht für Live-Vorschau und Status, und Licht-Änderungen gehen per kurzem POST (< 100 ms).

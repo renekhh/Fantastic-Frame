@@ -9,7 +9,7 @@ DEFAULTS = {
     "port": 80,                      # web app: http://fanbox.local  (falls back to 8080)
     "datenordner": "~/fanbox-daten",
     "led": {"anzahl": 16, "farbfolge": "GRB", "spi_bus": 0, "spi_geraet": 0},
-    "radar": {"gpio_out": 17, "pause_sekunden": 30},
+    "radar": {"gpio_out": 17, "pause_sekunden": 30, "uart": "/dev/serial0"},
     "kamera": {"breite": 1280, "hoehe": 720, "fps": 15, "leerlauf_aus_sekunden": 8},
     "speicherdauer_tage": 7,
     "zeitraffer_minuten": 0,         # 0 = off

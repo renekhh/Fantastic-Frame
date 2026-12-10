@@ -9,8 +9,11 @@ if [ "${1:-}" = "aus" ]; then sudo systemctl disable --now fanbox; echo "Fanbox-
 echo "==> 1/4 Pakete (einige Minuten) ..."
 sudo apt-get update -qq
 sudo apt-get install -y -qq python3-picamera2 --no-install-recommends
-sudo apt-get install -y -qq python3-spidev python3-gpiozero python3-lgpio rpicam-apps-lite
-sudo usermod -aG gpio,spi,video "$USER" || true
+sudo apt-get install -y -qq python3-spidev python3-gpiozero python3-lgpio python3-serial rpicam-apps-lite
+sudo usermod -aG gpio,spi,video,dialout "$USER" || true
+# serial line to the radar (Pin 8/10): interface on, login console off
+sudo raspi-config nonint do_serial_cons 1
+sudo raspi-config nonint do_serial_hw 0
 
 echo "==> 2/4 LED-Ring (SPI) ..."
 bash "$DIR/../kaminfeuer/install.sh" >/dev/null

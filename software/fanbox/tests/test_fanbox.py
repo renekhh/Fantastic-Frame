@@ -203,3 +203,63 @@ def test_auto_empty_trash_keeps_within_limit(tmp_path):
     n = st.auto_empty_trash(max_mb=1.0, min_free_gb=0)
     assert n == 3 and st.trash_bytes() <= 1e6
     assert [e["id"] for e in st.list_trash()] == ids[::-1][:2]     # the two newest survive
+
+
+# ---------------------------------------------------------------- radar serial protocol
+import radar_config as RC   # noqa: E402
+
+
+class FakeLD2410:
+    """Answers like the real radar: ACK = cmd|0x0100 + status 0 (+ data)."""
+    def __init__(self):
+        self.out, self.gates, self.hold, self.cfg_mode = b"", 6, 5, False
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        pass
+
+    def reset_input_buffer(self):
+        self.out = b""
+
+    def write(self, data):
+        acks, _ = RC.parse_acks(data)
+        for cmd, val in acks:
+            ok = b"\x00\x00"
+            if cmd == RC.CMD_ENABLE:
+                self.cfg_mode = True
+                body = ok + b"\x01\x00\x40\x00"
+            elif cmd == RC.CMD_END:
+                self.cfg_mode = False
+                body = ok
+            elif cmd == RC.CMD_SET_RANGE:
+                assert self.cfg_mode
+                self.gates = int.from_bytes(val[2:6], "little")
+                self.hold = int.from_bytes(val[14:18], "little")
+                body = ok
+            elif cmd == RC.CMD_READ:
+                body = ok + bytes([0xAA, 8, self.gates, self.gates]) + bytes(18) + self.hold.to_bytes(2, "little")
+            self.out += b"\xF4\xF3\xF2\xF1\x02\x00xx\xF8\xF7\xF6\xF5"     # noise: a data frame
+            self.out += RC.frame(cmd | 0x0100, body)
+
+    def read(self, n):
+        d, self.out = self.out[:n], self.out[n:]
+        return d
+
+
+def test_radar_config_roundtrip():
+    dev = FakeLD2410()
+    rc = RC.RadarConfig(opener=lambda: dev)
+    assert rc.read()["reichweite_m"] == 4.5
+    w = rc.write(3.0, 20)
+    assert w == {"reichweite_m": 3.0, "nachlauf_s": 20} and dev.gates == 4 and dev.hold == 20
+    r = rc.read()
+    assert r["reichweite_m"] == 3.0 and r["nachlauf_s"] == 20 and not dev.cfg_mode
+
+
+def test_radar_api_sim(server):
+    _, base = server
+    assert get(base + "/api/radar")["ok"]
+    r = post(base + "/api/radar", {"reichweite_m": 2.2, "nachlauf_s": 10})
+    assert r["reichweite_m"] == 2.25 and r["nachlauf_s"] == 10

@@ -28,6 +28,24 @@ import config as C          # noqa: E402
 from led import LedService, EFFECTS          # noqa: E402
 from camera import CameraService             # noqa: E402
 from events import EventStore, ntfy_send, Radar   # noqa: E402
+from radar_config import RadarConfig, GATE_M     # noqa: E402
+
+
+class SimRadarConfig:
+    """Stand-in for the serial radar settings in simulation mode."""
+    error = None
+
+    def __init__(self):
+        self.v = {"reichweite_m": 4.5, "bewegung_m": 4.5, "still_m": 4.5, "nachlauf_s": 5}
+
+    def read(self):
+        return dict(self.v)
+
+    def write(self, reichweite_m, nachlauf_s):
+        g = max(1, min(8, round(reichweite_m / GATE_M)))
+        self.v.update(reichweite_m=round(g * GATE_M, 2), bewegung_m=round(g * GATE_M, 2),
+                      still_m=round(g * GATE_M, 2), nachlauf_s=max(1, min(600, int(nachlauf_s))))
+        return {"reichweite_m": self.v["reichweite_m"], "nachlauf_s": self.v["nachlauf_s"]}
 
 VERSION = "0.1.0"
 
@@ -47,6 +65,7 @@ class Fanbox:
                                  kc["leerlauf_aus_sekunden"], sim=sim)
         self.events = EventStore(self.dir / "ereignisse")
         self.radar = Radar(cfg["radar"]["gpio_out"], self.on_motion, sim=sim)
+        self.radar_cfg = SimRadarConfig() if sim else RadarConfig(cfg["radar"].get("uart", "/dev/serial0"))
         self.started = time.time()
         self.last_motion_photo = 0.0
         self.listeners = []                 # live update queues (Server-Sent Events)
@@ -216,6 +235,11 @@ def make_handler(box):
             if path == "/api/led":
                 return self._send(200, {**box.led.settings, "effekte": EFFECTS,
                                         "presets": box.state.data["presets"]})
+            if path == "/api/radar":
+                try:
+                    return self._send(200, {"ok": True, **box.radar_cfg.read()})
+                except Exception as e:      # noqa: BLE001
+                    return self._send(200, {"ok": False, "fehler": str(e)})
             if path == "/api/trash":
                 return self._send(200, box.events.list_trash())
             if path.startswith("/api/trash/") and path.endswith(".jpg"):
@@ -343,6 +367,12 @@ def make_handler(box):
             if path == "/api/events/delete":
                 ok = box.events.delete(b.get("id", ""))
                 return self._send(200 if ok else 404, {"ok": ok, "papierkorb": True})
+            if path == "/api/radar":
+                try:
+                    r = box.radar_cfg.write(float(b.get("reichweite_m", 4.5)), int(b.get("nachlauf_s", 5)))
+                    return self._send(200, {"ok": True, **r})
+                except Exception as e:      # noqa: BLE001
+                    return self._send(502, {"ok": False, "fehler": str(e)})
             if path == "/api/trash/restore":
                 ok = box.events.restore(b.get("id", ""))
                 return self._send(200 if ok else 404, {"ok": ok})
