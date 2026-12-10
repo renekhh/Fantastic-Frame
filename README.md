@@ -28,7 +28,7 @@ Die **Fantastic Frame Fanbox** ist ein Bilderrahmen. Bisher steckten darin ein L
 | Etappe | Inhalt | Status |
 |---|---|---|
 | 1 | Bauteile, Einkaufsliste, Druckteile, Druckvorlage, Bauanleitung | ✅ fertig, Teile bestellt, Druck bei Andi |
-| 2 | Software auf dem Pi (Kamera, Stream, Radar, LED, Push-Nachricht) | ⏳ als Nächstes |
+| 2 | Software auf dem Pi: Fanbox-Programm + Web-App (Kamera, Stream, Radar, LED, Push) | 🟡 Version 0.1 fertig (`software/fanbox/`); Messe-Modus & Schreibschutz folgen |
 | 3 | MCP-Server: Steuerung aus Claude, lokal und von unterwegs | offen |
 | 4 | Kleinserie für Freunde, Weg zum Hersteller | später, optional |
 
