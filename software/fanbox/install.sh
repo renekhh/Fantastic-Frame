@@ -46,6 +46,10 @@ if [ -d /etc/NetworkManager/conf.d ]; then
   sudo systemctl reload NetworkManager 2>/dev/null || true
 fi
 sudo iw dev wlan0 set power_save off 2>/dev/null || true
+# Herunterfahren-Knopf der Web-App: genau dieser eine Befehl ohne Passwort
+echo "$USER ALL=(root) NOPASSWD: /usr/sbin/shutdown" | sudo tee /etc/sudoers.d/fanbox-shutdown >/dev/null
+sudo chmod 440 /etc/sudoers.d/fanbox-shutdown
+sudo visudo -cf /etc/sudoers.d/fanbox-shutdown >/dev/null || sudo rm -f /etc/sudoers.d/fanbox-shutdown
 sudo systemctl daemon-reload
 sudo systemctl enable fanbox
 sudo systemctl restart fanbox

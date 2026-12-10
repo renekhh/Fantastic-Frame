@@ -156,7 +156,7 @@ nav button.on{color:var(--acc)}
   </div>
   <div class="card">
     <h2>System</h2>
-    <button class="warn" onclick="shutdown()">⏻ Herunterfahren</button>
+    <button class="warn" id="offBtn" onclick="shutdown()">⏻ Herunterfahren</button>
     <p class="hint">Danach ca. 10 Sekunden warten, dann darf der Stecker gezogen werden.</p>
   </div>
 </section>
@@ -355,7 +355,17 @@ function fillStatus(s){
 }
 function arm(){post(st.scharf?'/api/disarm':'/api/arm').then(()=>get('/api/status').then(fillStatus))}
 function testPush(){toast('Sende …');post('/api/notify/test').then(r=>toast(r.ok?'Gesendet – schau aufs iPhone':'Fehler: '+r.info))}
-function shutdown(){if(confirm('Fanbox wirklich herunterfahren?'))post('/api/shutdown',{bestaetigt:true}).then(()=>toast('Fährt herunter …'))}
+// tap twice (no browser dialog: those are blocked in some app views)
+let offArmed=null;
+function shutdown(){
+  const b=$('offBtn');
+  if(!offArmed){b.textContent='Wirklich? Nochmal tippen';offArmed=setTimeout(()=>{offArmed=null;b.textContent='⏻ Herunterfahren'},4000);return}
+  clearTimeout(offArmed);offArmed=null;b.disabled=true;b.textContent='Fährt herunter …';
+  post('/api/shutdown',{bestaetigt:true}).then(r=>{
+    if(r&&r.ok){toast(r.sim?'Simulation: würde jetzt herunterfahren':'Fährt herunter – nach 10 Sekunden darf der Stecker raus');b.textContent='Heruntergefahren'}
+    else{toast('Herunterfahren ging nicht: '+((r&&r.fehler)||'unbekannt'));b.disabled=false;b.textContent='⏻ Herunterfahren'}
+  }).catch(e=>{toast('Herunterfahren ging nicht: '+e.message);b.disabled=false;b.textContent='⏻ Herunterfahren'});
+}
 
 // --- radar settings (serial line TX/RX)
 function showRadar(r){

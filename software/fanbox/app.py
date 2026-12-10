@@ -423,10 +423,19 @@ def make_handler(box):
             if path == "/api/shutdown":
                 if b.get("bestaetigt") is not True:
                     return self._send(400, {"fehler": "Bitte bestaetigen"})
-                self._send(200, {"ok": True})
-                if not box.sim:
-                    subprocess.Popen(["sudo", "shutdown", "-h", "now"])
-                return None
+                if box.sim:
+                    return self._send(200, {"ok": True, "sim": True})
+                # check first that we may shut down (sudo without password), so the app can
+                # show a real error instead of pretending; then power off 2 s later
+                test = subprocess.run(["sudo", "-n", "-l", "/usr/sbin/shutdown"], capture_output=True, text=True)
+                if test.returncode != 0:
+                    print("Herunterfahren nicht erlaubt:", (test.stderr or test.stdout).strip())
+                    return self._send(500, {"fehler": "Keine Berechtigung zum Herunterfahren – bitte "
+                                            "software/fanbox/install.sh einmal neu ausfuehren"})
+                print("Herunterfahren ueber die Web-App")
+                subprocess.Popen(["sudo", "-n", "/usr/sbin/shutdown", "-h", "+0"],
+                                 start_new_session=True)
+                return self._send(200, {"ok": True})
             return self._send(404, {"fehler": "nicht gefunden"})
 
     return H
