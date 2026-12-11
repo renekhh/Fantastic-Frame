@@ -65,9 +65,9 @@ def test_status(server):
 
 def test_led_set_validate_and_persist(server):
     box, base = server
-    s = post(base + "/api/led", {"effekt": "kerze", "helligkeit": 0.3, "tempo": 0.2})
-    assert s["effekt"] == "kerze" and s["helligkeit"] == 0.3
-    assert box.state.data["led"]["effekt"] == "kerze"          # saved
+    s = post(base + "/api/led", {"effekt": "atmen", "helligkeit": 0.3, "tempo": 0.2})
+    assert s["effekt"] == "atmen" and s["helligkeit"] == 0.3
+    assert box.state.data["led"]["effekt"] == "atmen"          # saved
     with pytest.raises(urllib.error.HTTPError) as e:
         post(base + "/api/led", {"effekt": "disco"})
     assert e.value.code == 400

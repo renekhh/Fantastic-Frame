@@ -35,6 +35,12 @@ button:active{transform:scale(.98)}
 .row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1}
 .live{width:100%;border-radius:12px;background:#000;aspect-ratio:16/9;object-fit:contain;display:block}
 .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.farbrow{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.farbrow input[type=color]{width:64px;height:64px;border:0;border-radius:14px;padding:0;background:none;cursor:pointer}
+.sw{display:flex;gap:8px;flex-wrap:wrap}
+.sw button{width:40px;height:40px;min-height:40px;border-radius:50%;border:2px solid var(--line);padding:0}
+.sw button.sel{border-color:#fff}
+.scale{display:flex;justify-content:space-between;font-size:12px;color:var(--mut);margin-top:-4px}
 .tile{min-height:64px;font-weight:600}.tile.sel{outline:2px solid var(--acc);background:#2b2420}
 label{display:block;color:var(--mut);font-size:14px;margin:12px 0 4px}
 input[type=range]{width:100%;height:34px;accent-color:var(--acc)}
@@ -96,13 +102,18 @@ nav button.on{color:var(--acc)}
     <h2>Licht</h2>
     <p class="hint" id="ledWarn" style="display:none;color:var(--rec)"></p>
     <canvas id="ring" width="440" height="440"></canvas>
+    <label>Farbe</label>
+    <div class="farbrow"><input type="color" id="farbe" oninput="ledSet({farbe:this.value});renderSw()">
+      <div class="sw" id="sw"></div></div>
+    <label>Art</label>
     <div class="tiles" id="tiles"></div>
+    <div id="pulsBox">
+      <label>Geschwindigkeit <span id="tv"></span></label>
+      <input type="range" id="tempo" min="0" max="100" oninput="ledSet({tempo:this.value/100},'tv',pulsTxt(this.value/100))">
+      <div class="scale"><span>langsam</span><span>schnell</span></div>
+    </div>
     <label>Helligkeit <span id="hv"></span></label>
     <input type="range" id="hell" min="0" max="100" oninput="ledSet({helligkeit:this.value/100},'hv',this.value+' %')">
-    <label>Tempo <span id="tv"></span></label>
-    <input type="range" id="tempo" min="5" max="100" oninput="ledSet({tempo:this.value/100},'tv',this.value+' %')">
-    <label>Farbe (für „Farbe“ und „Atmen“)</label>
-    <input type="color" id="farbe" oninput="ledSet({farbe:this.value})">
   </div>
   <div class="card">
     <h2>Lieblings-Einstellungen</h2>
@@ -183,7 +194,8 @@ nav button.on{color:var(--acc)}
 
 <script>
 const $=id=>document.getElementById(id);
-const NAMES={kamin:'🔥 Kamin',kerze:'🕯 Kerze',glut:'✨ Glut',farbe:'🎨 Farbe',atmen:'🌙 Atmen',aus:'○ Aus'};
+const NAMES={farbe:'Fest',atmen:'Pulsierend',aus:'Aus'};
+const SW=['#ff6a00','#ff2a1a','#ffd23f','#ffffff','#3ccf7a','#2f9bff','#7b5cff','#ff4fb3'];
 let led={},liveOn=false,sendT=null,pending={},st={};
 const toast=t=>{const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(e._t);e._t=setTimeout(()=>e.style.display='none',2200)};
 const get=u=>fetch(u).then(r=>r.json());
@@ -296,7 +308,14 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeBox()});
 // --- light
 function renderTiles(){
   $('tiles').innerHTML=Object.keys(NAMES).map(e=>`<button class="tile ${led.effekt===e?'sel':''}" onclick="ledSet({effekt:'${e}'});led.effekt='${e}';renderTiles()">${NAMES[e]}</button>`).join('');
+  $('pulsBox').style.display=led.effekt==='atmen'?'block':'none';
 }
+function renderSw(){
+  const cur=(led.farbe||'').toLowerCase();
+  $('sw').innerHTML=SW.map(c=>`<button class="${c===cur?'sel':''}" style="background:${c}" aria-label="Farbe ${c}" onclick="$('farbe').value='${c}';ledSet({farbe:'${c}'});renderSw()"></button>`).join('');
+}
+// same formula as the Pi (led.py puls_sekunden)
+function pulsTxt(t){const s=10*Math.pow(0.6/10,t);return (s<2?s.toFixed(1):Math.round(s)).toString().replace('.',',')+' s pro Puls'}
 function ledSet(p,lblId,lbl){
   Object.assign(pending,p);Object.assign(led,p);
   if(lblId)$(lblId).textContent=lbl;
@@ -304,8 +323,10 @@ function ledSet(p,lblId,lbl){
 }
 function fillLed(s){
   led=s;$('hell').value=Math.round(s.helligkeit*100);$('hv').textContent=Math.round(s.helligkeit*100)+' %';
-  $('tempo').value=Math.round(s.tempo*100);$('tv').textContent=Math.round(s.tempo*100)+' %';
-  $('farbe').value=s.farbe;renderTiles();
+  $('tempo').value=Math.round(s.tempo*100);$('tv').textContent=pulsTxt(s.tempo);
+  $('farbe').value=s.farbe;
+  if(!NAMES[s.effekt])led.effekt='farbe';
+  renderTiles();renderSw();
   if(s.presets)renderPresets(s.presets);
 }
 function renderPresets(p){

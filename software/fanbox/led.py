@@ -24,6 +24,12 @@ def hex_to_rgb(h):
     return tuple(c ** kf.GAMMA for c in (r, g, b))
 
 
+def puls_sekunden(tempo):
+    """Tempo 0..1 -> seconds per pulse: 0 = 10 s (very slow), 1 = 0.6 s (fast)."""
+    t = max(0.0, min(1.0, float(tempo)))
+    return 10.0 * (0.6 / 10.0) ** t
+
+
 class NullRing:
     def __init__(self, n, order="GRB"):
         self.n = n
@@ -46,7 +52,8 @@ class LedService:
             print(f"LED-Ring nicht erreichbar ({e}) - laufe ohne Ring weiter.")
             self.ring, self.hardware = NullRing(count), False
         self.lock = threading.Lock()
-        self.settings = {"effekt": "kamin", "helligkeit": 0.5, "tempo": 0.5, "farbe": "#ff6a00"}
+        self.settings = {"effekt": "farbe", "helligkeit": 0.5, "tempo": 0.5, "farbe": "#ff6a00"}
+        self._phase = 0.0              # pulse phase (accumulated, so speed changes do not jump)
         self._bright = 0.0              # smoothed brightness
         self._fires = {}
         self.recording = 0              # >0 = camera running -> indicator
@@ -74,6 +81,8 @@ class LedService:
             for k in ("effekt", "helligkeit", "tempo", "farbe"):
                 if k in kw and kw[k] is not None:
                     v = kw[k]
+                    if k == "effekt" and v in ("kamin", "kerze", "glut"):
+                        v = "farbe"         # fire effects are no longer offered (old presets)
                     if k == "effekt" and v not in EFFECTS:
                         raise ValueError(f"unbekannter Effekt: {v}")
                     if k in ("helligkeit", "tempo"):
@@ -109,7 +118,8 @@ class LedService:
             return [hex_to_rgb(s["farbe"])] * self.n
         if e == "atmen":
             r, g, b = hex_to_rgb(s["farbe"])
-            k = 0.15 + 0.85 * (0.5 - 0.5 * math.cos(t * (0.4 + 2.0 * s["tempo"])))
+            self._phase += dt * 2 * math.pi / puls_sekunden(s["tempo"])
+            k = 0.08 + 0.92 * (0.5 - 0.5 * math.cos(self._phase))
             return [(r * k, g * k, b * k)] * self.n
         return [(0.0, 0.0, 0.0)] * self.n
 

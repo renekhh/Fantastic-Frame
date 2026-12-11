@@ -70,8 +70,8 @@ class State:
         "scharf": True,
         "led": {"effekt": "kamin", "helligkeit": 0.5, "tempo": 0.5, "farbe": "#ff6a00"},
         "presets": {
-            "Gemütlich": {"effekt": "kamin", "helligkeit": 0.4, "tempo": 0.3, "farbe": "#ff6a00"},
-            "Kerze": {"effekt": "kerze", "helligkeit": 0.35, "tempo": 0.4, "farbe": "#ffb347"},
+            "Warm": {"effekt": "farbe", "helligkeit": 0.4, "tempo": 0.3, "farbe": "#ff6a00"},
+            "Ruhig blau": {"effekt": "atmen", "helligkeit": 0.4, "tempo": 0.2, "farbe": "#2f9bff"},
             "Aus": {"effekt": "aus", "helligkeit": 0.5, "tempo": 0.5, "farbe": "#ffffff"},
         },
     }

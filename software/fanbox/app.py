@@ -60,7 +60,10 @@ class Fanbox:
         self.state = C.State(self.dir / "zustand.json")
         lc, kc = cfg["led"], cfg["kamera"]
         self.led = LedService(lc["anzahl"], lc["farbfolge"], sim=sim)
-        self.led.set(**self.state.data["led"])
+        saved = dict(self.state.data["led"])
+        if saved.get("effekt") in ("kamin", "kerze", "glut"):   # fire effects are no longer offered
+            saved["effekt"] = "farbe"
+        self.led.set(**saved)
         self.cam = CameraService(self.led, kc["breite"], kc["hoehe"], kc["fps"],
                                  kc["leerlauf_aus_sekunden"], sim=sim)
         self.events = EventStore(self.dir / "ereignisse")
