@@ -68,7 +68,8 @@ class State:
 
     DEFAULT = {
         "scharf": True,
-        "led": {"effekt": "kamin", "helligkeit": 0.5, "tempo": 0.5, "farbe": "#ff6a00"},
+        "led": {"effekt": "farbe", "helligkeit": 0.5, "tempo": 0.5, "farbe": "#ff6a00"},
+        "aufnahme": {"farbe": "#ff0000", "art": "puls", "tempo": 0.5, "helligkeit": 0.35},
         "presets": {
             "Warm": {"effekt": "farbe", "helligkeit": 0.4, "tempo": 0.3, "farbe": "#ff6a00"},
             "Ruhig blau": {"effekt": "atmen", "helligkeit": 0.4, "tempo": 0.2, "farbe": "#2f9bff"},

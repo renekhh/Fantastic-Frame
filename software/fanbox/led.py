@@ -57,7 +57,10 @@ class LedService:
         self._bright = 0.0              # smoothed brightness
         self._fires = {}
         self.recording = 0              # >0 = camera running -> indicator
-        self.rec_brightness = 0.35
+        # recording indicator: colour/pulse adjustable, but never off and never darker than
+        # MIN_REC_BRIGHTNESS (see top of file)
+        self.rec = {"farbe": "#ff0000", "art": "puls", "tempo": 0.5, "helligkeit": 0.35}
+        self._rec_phase = 0.0
         self.flash_until = 0.0          # short motion flash (radar) without camera
         self.frame = [(0.0, 0.0, 0.0)] * count   # last frame, linear 0..1 (for UI preview)
         self._stop = threading.Event()
@@ -89,6 +92,23 @@ class LedService:
                         v = max(0.0, min(1.0, float(v)))
                     self.settings[k] = v
             return dict(self.settings)
+
+    def set_recording(self, **kw):
+        with self.lock:
+            if kw.get("farbe"):
+                h = str(kw["farbe"]).strip()
+                if len(h.lstrip("#")) != 6:
+                    raise ValueError("Farbe bitte als #rrggbb")
+                self.rec["farbe"] = "#" + h.lstrip("#").lower()
+            if kw.get("art") is not None:
+                if kw["art"] not in ("fest", "puls"):
+                    raise ValueError("Art: fest oder puls")
+                self.rec["art"] = kw["art"]
+            if kw.get("tempo") is not None:
+                self.rec["tempo"] = max(0.0, min(1.0, float(kw["tempo"])))
+            if kw.get("helligkeit") is not None:
+                self.rec["helligkeit"] = max(MIN_REC_BRIGHTNESS, min(1.0, float(kw["helligkeit"])))
+            return dict(self.rec)
 
     def recording_begin(self):
         with self.lock:
@@ -123,11 +143,19 @@ class LedService:
             return [(r * k, g * k, b * k)] * self.n
         return [(0.0, 0.0, 0.0)] * self.n
 
-    def _recording_frame(self, t):
-        # red ring with a slow "breathing" - clearly different from all effects
-        b = max(MIN_REC_BRIGHTNESS, self.rec_brightness) ** kf.GAMMA
-        k = 0.7 + 0.3 * (0.5 + 0.5 * math.sin(t * 3.0))
-        return [(b * k, 0.0, 0.0)] * self.n
+    def _recording_frame(self, dt):
+        r = self.rec
+        col = hex_to_rgb(r["farbe"])
+        m = max(col)
+        # any colour must stay clearly visible: scale it to full strength, black -> red
+        col = tuple(c / m for c in col) if m > 0.001 else (1.0, 0.0, 0.0)
+        b = max(MIN_REC_BRIGHTNESS, r["helligkeit"]) ** kf.GAMMA
+        if r["art"] == "puls":
+            self._rec_phase += dt * 2 * math.pi / puls_sekunden(r["tempo"])
+            k = 0.45 + 0.55 * (0.5 + 0.5 * math.sin(self._rec_phase))   # never goes dark
+        else:
+            k = 1.0
+        return [tuple(c * b * k for c in col)] * self.n
 
     def _loop(self):
         dt = 1.0 / self.fps
@@ -153,7 +181,7 @@ class LedService:
             target = s["helligkeit"] if s["effekt"] != "aus" else 0.0
             self._bright += (target - self._bright) * min(1.0, dt * 8)     # soft changes
             if rec:
-                frame = self._recording_frame(t)
+                frame = self._recording_frame(dt)
             else:
                 lin = self._bright ** kf.GAMMA
                 frame = [tuple(c * lin for c in px) for px in self._effect_frame(s, dt, t)]

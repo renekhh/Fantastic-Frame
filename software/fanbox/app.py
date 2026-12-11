@@ -64,6 +64,10 @@ class Fanbox:
         if saved.get("effekt") in ("kamin", "kerze", "glut"):   # fire effects are no longer offered
             saved["effekt"] = "farbe"
         self.led.set(**saved)
+        try:
+            self.led.set_recording(**self.state.data.get("aufnahme", {}))
+        except (ValueError, TypeError):
+            pass
         self.cam = CameraService(self.led, kc["breite"], kc["hoehe"], kc["fps"],
                                  kc["leerlauf_aus_sekunden"], sim=sim)
         self.events = EventStore(self.dir / "ereignisse")
@@ -239,7 +243,7 @@ def make_handler(box):
             if path == "/api/status":
                 return self._send(200, box.status())
             if path == "/api/led":
-                return self._send(200, {**box.led.settings, "effekte": EFFECTS,
+                return self._send(200, {**box.led.settings, "effekte": EFFECTS, "aufnahme": dict(box.led.rec),
                                         "presets": box.state.data["presets"]})
             if path == "/api/radar":
                 try:
@@ -359,6 +363,16 @@ def make_handler(box):
                 if b.get("speichern", True):
                     box.save_led()
                 return self._send(200, s)
+            if path == "/api/led/aufnahme":
+                try:
+                    r = box.led.set_recording(**{k: b.get(k) for k in ("farbe", "art", "tempo", "helligkeit")})
+                except (ValueError, TypeError) as e:
+                    return self._send(400, {"fehler": str(e)})
+                box.state.data["aufnahme"] = r
+                box.state.save()
+                if b.get("vorschau"):
+                    box.led.flash(4.0)          # show it on the ring for a moment
+                return self._send(200, r)
             if path == "/api/led/presets":
                 name = str(b.get("name", "")).strip()[:30]
                 if not name:

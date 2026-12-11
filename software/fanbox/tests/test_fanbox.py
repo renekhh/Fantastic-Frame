@@ -263,3 +263,15 @@ def test_radar_api_sim(server):
     assert get(base + "/api/radar")["ok"]
     r = post(base + "/api/radar", {"reichweite_m": 2.2, "nachlauf_s": 10})
     assert r["reichweite_m"] == 2.25 and r["nachlauf_s"] == 10
+
+
+def test_aufnahme_anzeige_einstellbar_aber_nie_aus():
+    import led as L
+    s = L.LedService(16, sim=True)
+    r = s.set_recording(farbe="#00ff00", art="fest", helligkeit=0)
+    assert r["helligkeit"] == L.MIN_REC_BRIGHTNESS and r["farbe"] == "#00ff00"
+    s.set_recording(farbe="#000000")                     # black would be invisible -> red
+    fr = s._recording_frame(0.02)
+    assert fr[0][0] > 0 and fr[0][1] == 0
+    s.set_recording(farbe="#0000ff", art="puls", tempo=1.0)
+    assert all(px[2] > 0 for _ in range(50) for px in [s._recording_frame(0.05)[0]])
