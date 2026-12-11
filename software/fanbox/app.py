@@ -25,7 +25,7 @@ from urllib.parse import urlparse, parse_qs
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import config as C          # noqa: E402
-from led import LedService, EFFECTS          # noqa: E402
+from led import fremde_ring_programme, LedService, EFFECTS          # noqa: E402
 from camera import CameraService             # noqa: E402
 from events import EventStore, ntfy_send, Radar   # noqa: E402
 from radar_config import RadarConfig, GATE_M     # noqa: E402
@@ -160,6 +160,9 @@ class Fanbox:
             "radar": {"verfuegbar": self.radar.available or self.sim, "person": self.radar.present,
                       "fehler": self.radar.error},
             "led": dict(self.led.settings), "led_ring": self.led.hardware or self.sim,
+            "led_fehler": self.led.error, "led_aufnahme_anzeige": self.led.rec_shown,
+            "led_thread": self.led.thread.is_alive(),
+            "led_fremd": [] if self.sim else fremde_ring_programme(),
             "push": bool(self.cfg["ntfy"].get("kanal")),
             "push_kanal": self.cfg["ntfy"].get("kanal", ""),
             "push_server": self.cfg["ntfy"].get("server", ""),
@@ -484,6 +487,8 @@ def main(argv=None):
     host = socket.gethostname()
     print(f"Fanbox {VERSION} laeuft:  http://{host}.local{'' if port == 80 else f':{port}'}")
     print(f"Konfiguration: {cfg['_pfad']}   Daten: {box.dir}")
+    for p in ([] if a.sim else fremde_ring_programme()):
+        print("ACHTUNG: anderes Programm steuert den LED-Ring mit:", p)
     try:
         srv.serve_forever()
     except KeyboardInterrupt:

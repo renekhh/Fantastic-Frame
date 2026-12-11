@@ -54,6 +54,8 @@ class LedService:
         self.flash_until = 0.0          # short motion flash (radar) without camera
         self.frame = [(0.0, 0.0, 0.0)] * count   # last frame, linear 0..1 (for UI preview)
         self._stop = threading.Event()
+        self.error = None
+        self.rec_shown = False
         self._t0 = time.monotonic()
         self.thread = threading.Thread(target=self._loop, daemon=True)
 
@@ -121,6 +123,19 @@ class LedService:
         dt = 1.0 / self.fps
         nxt = time.monotonic()
         while not self._stop.is_set():
+            try:
+                self._render(dt)
+                self.error = None
+            except Exception as e:      # noqa: BLE001 - never let the ring freeze silently
+                if str(e) != self.error:
+                    print("LED-Ring Fehler:", e)
+                self.error = str(e)
+                time.sleep(0.5)
+            nxt += dt
+            time.sleep(max(0.0, nxt - time.monotonic()))
+
+    def _render(self, dt):
+        if True:
             t = time.monotonic() - self._t0
             with self.lock:
                 s = dict(self.settings)
@@ -135,5 +150,20 @@ class LedService:
             self.frame = frame
             self.ring.show([tuple(int(round(max(0.0, min(1.0, c)) * 255)) for c in px)
                             for px in frame])
-            nxt += dt
-            time.sleep(max(0.0, nxt - time.monotonic()))
+            self.rec_shown = rec
+
+
+def fremde_ring_programme():
+    """Other programs that also drive the LED ring (e.g. the old kaminfeuer.py)."""
+    import os
+    found = []
+    for pid in os.listdir("/proc"):
+        if not pid.isdigit() or int(pid) == os.getpid():
+            continue
+        try:
+            cmd = Path(f"/proc/{pid}/cmdline").read_bytes().replace(b"\0", b" ").decode(errors="replace")
+        except OSError:
+            continue
+        if "kaminfeuer.py" in cmd:
+            found.append(f"{pid}: {cmd.strip()[:80]}")
+    return found

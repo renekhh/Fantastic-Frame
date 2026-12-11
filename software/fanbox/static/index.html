@@ -94,6 +94,7 @@ nav button.on{color:var(--acc)}
 <section id="s-light">
   <div class="card">
     <h2>Licht</h2>
+    <p class="hint" id="ledWarn" style="display:none;color:var(--rec)"></p>
     <canvas id="ring" width="440" height="440"></canvas>
     <div class="tiles" id="tiles"></div>
     <label>Helligkeit <span id="hv"></span></label>
@@ -341,11 +342,17 @@ function fillStatus(s){
   st=s;
   $('title').textContent=s.geraet+(s.simulation?' (Simulation)':'');
   $('rec').classList.toggle('on',s.aufnahme);
+  const lw=[];
+  if(s.led_fremd&&s.led_fremd.length)lw.push('Ein anderes Programm steuert den LED-Ring mit (altes Kaminfeuer). Deshalb reagiert der Ring nicht richtig. Auf dem Pi eingeben: sudo systemctl disable --now kaminfeuer ; pkill -f kaminfeuer.py');
+  if(s.led_aufnahme_anzeige)lw.push('Die Kamera läuft gerade: Der Ring zeigt die rote Aufnahme-Anzeige. Deine Licht-Einstellung kommt zurück, sobald die Kamera aus ist.');
+  if(s.led_fehler)lw.push('LED-Ring Fehler: '+s.led_fehler);
+  if(s.led_thread===false)lw.push('Die LED-Steuerung ist stehen geblieben – bitte „pi neustart“.');
+  $('ledWarn').textContent=lw.join(' ');$('ledWarn').style.display=lw.length?'block':'none';
   $('armBtn').textContent=s.scharf?'🟢 Überwachung an':'⚪ Überwachung aus';
   $('armBtn').className=s.scharf?'acc':'';
   $('radarTxt').textContent='Radar: '+(!s.radar.verfuegbar?'nicht angeschlossen':s.radar.person?'Person erkannt':'frei');
   const rows=[['Aufnahme läuft',s.aufnahme?'ja ('+s.zuschauer+')':'nein'],['Überwachung',s.scharf?'an':'aus'],
-    ['LED-Ring',s.led_ring?'ok':'nicht gefunden'],['Radar',s.radar.verfuegbar?'ok':'nicht gefunden'+(s.radar.fehler?' ('+s.radar.fehler+')':'')],
+    ['LED-Ring',!s.led_ring?'nicht gefunden':s.led_fehler?'Fehler: '+s.led_fehler:(s.led_fremd||[]).length?'wird von altem Kaminfeuer gestört':'ok'],['Radar',s.radar.verfuegbar?'ok':'nicht gefunden'+(s.radar.fehler?' ('+s.radar.fehler+')':'')],
     ['Kamera',s.kamera_fehler?'Fehler: '+s.kamera_fehler:'ok'],['Push',s.push?'eingerichtet':'aus'],
     ['Temperatur',s.temperatur_c!=null?s.temperatur_c.toFixed(1)+' °C':'–'],['WLAN',s.wlan_dbm!=null?s.wlan_dbm+' dBm':'–'],
     ['Speicher frei',s.speicher_frei_gb+' GB'],['Läuft seit',s.laufzeit_min+' min'],['Version',s.version]];
