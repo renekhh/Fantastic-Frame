@@ -67,8 +67,11 @@ Z_RING_TOP = Z_ACRYL_BACK - 1.5            # LEDs 1.5 mm behind the acrylic
 
 # ---------------------------------------------------------------- Radar HLK-LD2410C
 RADAR_W, RADAR_H = 22.0, 16.0    # HLK-LD2410C, 16 x 22 mm per Hi-Link manual v1.00
-RADAR_CENTER = (0.0, 34.0)       # inside the central tray opening, above the LED ring
-Z_RADAR_FRONT = Z_ACRYL_BACK - 3.0
+RADAR_CENTER = (66.0, 20.0)      # v9: beside the camera (Pi side), behind the frame's front plate
+Z_RADAR_FRONT = -6.0             # v9: >= 2 mm behind the lowest rib under the frame plate (-3.8)
+Z_RADAR_FLOOR = -38.15           # back-wall floor under the radar holder (flat there, from STEP)
+#   v1-v8 had the radar in a holder on the camera head, inside the frame's round opening; with
+#   the real parts the frame no longer closed. The 24 GHz radar sees through the plastic.
 RADAR_PCB = 1.0
 
 # ---------------------------------------------------------------- Raspberry Pi Zero 2 WH
@@ -93,7 +96,6 @@ def _z_levels():
 
 HEAD_T = 3.0
 PLUG_ZONE = 5.5                 # strip along the radar's header edge kept free for plugs
-KABEL_SEITENSCHLITZ = 3.5        # v8: side slot for the radar wires (Dupont wire ~1.4 mm)
 KABEL_SCHLITZ_B = 20.0          # camera flat cable is 16 mm wide
 HEAD_SCREWS = [(-6.0, -3.0), (6.0, -3.0), (0.0, 16.0)]   # v4: 3rd screw moved from under the radar   # M2.5 x 8, head -> base flange
 HEAD_SCREW_CLEAR = 3.3
@@ -136,11 +138,11 @@ def kamera_sockel():
 
 
 def kamera_kopf():
-    """Head plate: camera standoffs, LED-ring posts, radar holder.
+    """Head plate: camera standoffs, LED-ring posts (v9: radar moved to its own holder).
     Printed with the plate on the bed (as installed), no supports."""
     import math
     _, z_cam_pcb, z_head_top, z_head_bot = _z_levels()
-    hy0, hy1 = -24.0, RADAR_CENTER[1] + RADAR_H / 2 + 4
+    hy0, hy1 = -24.0, 22.0        # v9: shorter, no radar holder on top any more
     head = (cq.Workplane("XY").workplane(offset=z_head_bot)
             .center(0, (hy0 + hy1) / 2).rect(54, hy1 - hy0).extrude(HEAD_T))
     # open notch at the lower edge for the camera's flat cable (v2): the cable leaves the
@@ -151,7 +153,7 @@ def kamera_kopf():
     y0, y1 = y_cam_bottom - 1.0, hy0 - 5.0               # from just below the board to past the edge
     head = head.cut(cq.Workplane("XY").workplane(offset=z_head_bot - 1)
                     .center(0, (y0 + y1) / 2).rect(KABEL_SCHLITZ_B, y0 - y1).extrude(HEAD_T + 2))
-    # screw holes to the base (heads end up under the camera board / under the radar)
+    # screw holes to the base (heads end up under the camera board)
     head = head.cut(cq.Workplane("XY").workplane(offset=z_head_bot - 1)
                     .pushPoints(HEAD_SCREWS).circle(HEAD_SCREW_CLEAR / 2).extrude(HEAD_T + 2))
     # camera standoffs
@@ -170,41 +172,7 @@ def kamera_kopf():
         p = (cq.Workplane("XY").workplane(offset=z_head_top)
              .center(x, y).rect(5, 5).extrude(z_ring_bot - z_head_top))
         posts = p if posts is None else posts.union(p)
-    # radar holder (v4): rim + ledge on 3 sides only. The 5-pin header sits on the lower
-    # long edge (towards the lens); the Dupont plugs on it are ~17 mm long, more than the
-    # ~13 mm between radar and head plate -> that side is completely open and the plate
-    # has a window there, so the plugs reach through into the free space behind.
-    z_radar_back = Z_RADAR_FRONT - RADAR_PCB
-    rx, ry = RADAR_CENTER
-    ow, oh = RADAR_W + 2 * FIT + 4, RADAR_H + 2 * FIT + 4
-    rim = (cq.Workplane("XY").workplane(offset=z_head_top).center(rx, ry)
-           .rect(ow, oh).extrude(z_radar_back - z_head_top))
-    rim = rim.cut(cq.Workplane("XY").workplane(offset=z_head_top).center(rx, ry)
-                  .rect(RADAR_W - 3, RADAR_H - 3).extrude(50))
-    lip = (cq.Workplane("XY").workplane(offset=z_radar_back).center(rx, ry)
-           .rect(ow, oh).extrude(RADAR_PCB)
-           .cut(cq.Workplane("XY").workplane(offset=z_radar_back - 1).center(rx, ry)
-                .rect(RADAR_W + 2 * FIT, RADAR_H + 2 * FIT).extrude(5)))
-    y_edge = ry - RADAR_H / 2                       # lower edge of the radar board
-    open_side = (cq.Workplane("XY").workplane(offset=z_head_top - 0.01)
-                 .center(rx, y_edge - 3 + PLUG_ZONE / 2 - 0.5).rect(RADAR_W + 2 * FIT + 0.01, PLUG_ZONE + 5)
-                 .extrude(50))
-    plug_window = (cq.Workplane("XY").workplane(offset=z_head_bot - 1)
-                   .center(rx, y_edge - 3 + PLUG_ZONE / 2 - 0.5).rect(RADAR_W + 2 * FIT, PLUG_ZONE + 5)
-                   .extrude(HEAD_T + 2))
-    # v8: the 5 wires are already plugged onto the radar when it goes in, so they must not
-    # have to be threaded through: (a) the plate under the radar is open as well (the radar
-    # rests on the ledge, not on the plate) -> one big opening, (b) a slot from that opening
-    # to the plate edge on the Pi side (+X): lay the wires in from the side, then they run
-    # behind the plate (between plate and back wall) to the Pi.
-    under_radar = (cq.Workplane("XY").workplane(offset=z_head_bot - 1).center(rx, ry)
-                   .rect(RADAR_W - 3, RADAR_H - 3).extrude(HEAD_T + 2))
-    wy0 = y_edge - 3 - 0.5                      # lower edge of the plug window
-    sy0, sy1 = wy0 + 0.5, wy0 + 0.5 + KABEL_SEITENSCHLITZ
-    side_slot = (cq.Workplane("XY").workplane(offset=z_head_bot - 1)
-                 .center((rx + 31) / 2, (sy0 + sy1) / 2).rect(31 - rx, sy1 - sy0).extrude(HEAD_T + 1))   # plate only, rim above stays (short bridge)
-    cablegap = open_side.union(plug_window).union(under_radar).union(side_slot)
-    part = head.union(so).union(posts).union(rim).union(lip).cut(cablegap)
+    part = head.union(so).union(posts)
     return part
 
 
@@ -248,6 +216,31 @@ def pi_platte():
                       .pushPoints([(px + PI_PWR_X - 5, py - up_h / 2 + 3), (px + PI_PWR_X + 5, py - up_h / 2 + 3)])
                       .rect(2.5, 4).extrude(t + rib_h + 2))
     return plate
+
+
+def radar_halter():
+    """v9: stand-alone radar holder beside the camera, on the back-wall floor (fixed with
+    strong double-sided tape). U-shaped tower, open towards the Pi (-Y): the 5 Dupont plugs
+    point backwards into the tower and the wires leave sideways - nothing to thread through.
+    The radar lies in a 2 mm pocket at the top (secure with a small piece of tape)."""
+    rx, ry = RADAR_CENTER
+    z_back = Z_RADAR_FRONT - RADAR_PCB
+    z_top = Z_RADAR_FRONT + 1.0                  # 1 mm rim above the radar front
+    ow, oh = RADAR_W + 2 * FIT + 4, RADAR_H + 2 * FIT + 4
+    base = (cq.Workplane("XY").workplane(offset=Z_RADAR_FLOOR).center(rx, ry)
+            .rect(ow + 8, oh + 8).extrude(2.0))
+    tube = (cq.Workplane("XY").workplane(offset=Z_RADAR_FLOOR + 2.0).center(rx, ry)
+            .rect(ow, oh).extrude(z_top - Z_RADAR_FLOOR - 2.0))
+    tube = tube.cut(cq.Workplane("XY").workplane(offset=Z_RADAR_FLOOR + 2.0).center(rx, ry)
+                    .rect(RADAR_W - 3, RADAR_H - 3).extrude(60))
+    tube = tube.cut(cq.Workplane("XY").workplane(offset=z_back).center(rx, ry)
+                    .rect(RADAR_W + 2 * FIT, RADAR_H + 2 * FIT).extrude(10))
+    # open side towards the Pi (header edge of the radar), full height above the base
+    y_open1 = ry - RADAR_H / 2 + PLUG_ZONE
+    open_side = (cq.Workplane("XY").workplane(offset=Z_RADAR_FLOOR + 2.0)
+                 .center(rx, (ry - oh / 2 - 1 + y_open1) / 2)
+                 .rect(RADAR_W + 2 * FIT, y_open1 - (ry - oh / 2 - 1)).extrude(60))
+    return base.union(tube).cut(open_side)
 
 
 TESTTEIL_VERSION = 2
@@ -327,6 +320,7 @@ PARTS = {
     "kamera_sockel": (kamera_sockel, True, False),
     "kamera_kopf": (kamera_kopf, True, False),
     "pi_platte": (pi_platte, True, False),
+    "radar_halter": (radar_halter, True, False),
     "testteil": (testteil, False, False),
     "zentrier_schablone": (zentrier_schablone, False, False),
 }
@@ -347,7 +341,8 @@ if __name__ == "__main__":
 def export_3mf():
     """Two build plates for Bambu Studio (256 x 256 mm): parts already arranged."""
     plate1 = [("kamera_sockel", (-90, -40)), ("kamera_kopf", (-30, -40)),
-              ("pi_platte", (40, -40)), ("testteil", (10, 60))]
+              ("pi_platte", (40, -40)), ("testteil", (10, 60)),
+              ("radar_halter", (85, 40))]
     shapes = []
     for name, (x, y) in plate1:
         fn = PARTS[name][0]

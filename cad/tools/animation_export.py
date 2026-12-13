@@ -53,13 +53,13 @@ res["rahmen_schrauben"] = [cyl(s) for s in oth]
 res["sockel_schrauben"] = [cyl(s) for s in spk]
 res["platinen_schrauben"] = [cyl(load(f)) for f, p in idx if p.endswith("BACK/PCBA/SCREW_M1D7X5") or p.endswith("SCREW_PB1D7X5")]
 
-for n in ("kamera_sockel", "kamera_kopf", "pi_platte"):
+for n in ("kamera_sockel", "kamera_kopf", "pi_platte", "radar_halter"):
     res[n] = mesh(getattr(T, n)().val(), 0.08)
 
 z_lens, z_cam_pcb, z_head_top, z_head_bot = T._z_levels()
 res["k"] = {k: getattr(T, k) for k in (
     "CAM_W", "CAM_H", "CAM_HOLES", "CAM_LENS_FROM_TOP", "CAM_HEIGHT", "RING_OD", "RING_ID", "RING_THK",
-    "Z_RING_TOP", "RADAR_W", "RADAR_H", "RADAR_CENTER", "Z_RADAR_FRONT", "RADAR_PCB", "PI_L", "PI_W",
+    "Z_RING_TOP", "RADAR_W", "RADAR_H", "RADAR_CENTER", "Z_RADAR_FRONT", "RADAR_PCB", "Z_RADAR_FLOOR", "PI_L", "PI_W",
     "PI_HOLE_DX", "PI_HOLE_DY", "PI_STANDOFF", "PI_CENTER", "PI_PWR_X", "Z_PCB_BOSS_TOP", "PCB_SCREW_BOSSES",
     "HEAD_SCREWS", "SPK_BOSSES", "Z_SPK_BOSS_TOP", "Z_ACRYL_BACK", "HEAD_T")}
 res["k"].update(z_lens=z_lens, z_cam_pcb=z_cam_pcb, z_head_top=z_head_top, z_head_bot=z_head_bot)

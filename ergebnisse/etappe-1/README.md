@@ -146,7 +146,8 @@ Alle Dateien liegen in `cad/halterungen/`. Die Maße sind parametrisch im Quellc
 |---|---|---|---|
 | **Testteil** | `testteil.stl` | 80 × 41 × 6 mm | **zuerst drucken!** Prüft Lochbilder von Kamera, Pi und Radar sowie die Schraubenlöcher |
 | Kamera-Sockel | `kamera_sockel.stl` | 20 × 83 × 10 mm | wird mit den **2 Original-Schrauben** des alten Lautsprechers auf die Rückwand geschraubt |
-| Kamera-Kopf | `kamera_kopf.stl` | 54 × 70 × 17 mm | trägt Kamera, LED-Ring und Radar; 3 Schrauben M2,5 × 8 in den Sockel |
+| Kamera-Kopf | `kamera_kopf.stl` | 54 × 46 × 15 mm | trägt Kamera und LED-Ring; 3 Schrauben M2,5 × 8 in den Sockel |
+| Radar-Halter | `radar_halter.stl` | 35 × 29 × 33 mm | steht rechts neben der Kamera auf dem Boden der Rückwand (doppelseitiges Klebeband), zu einer Seite offen für die Stecker |
 | Pi-Platte | `pi_platte.stl` | 40 × 70 × 6 mm | Pi Zero; 2 **Original-Schrauben** der alten Platine, 2 Passstifte |
 | Zentrier-Schablone | `zentrier_schablone.stl` | 226 × 226 × 0,8 mm | markiert die Bildmitte (Loch im Stoff bzw. in der Front) und die Position der Acrylplatte |
 
@@ -190,7 +191,7 @@ Ergebnis: **„OK – keine Kollisionen“**. Die Vorschaubilder liegen in `cad/
 
 - **Kamera:** Das Objektiv sitzt **exakt in der Bildmitte** und endet **1,5 mm hinter der Acrylplatte**. Diesen Spalt schließt ein **Moosgummi-Ring**, der außen ca. 12 mm und innen ca. 6 mm misst. Er verhindert Spiegelungen und Streulicht.
 - **LED-Ring:** Er liegt konzentrisch um das Objektiv, ca. 1,5 mm hinter der Platte.
-- **Radar:** Es sitzt über dem LED-Ring (Mitte 34 mm über der Bildmitte), unsichtbar hinter dem Motiv.
+- **Radar:** Es sitzt in einem eigenen Halter rechts neben der Kamera (66 mm rechts, 20 mm über der Bildmitte), hinter dem Kunststoff des Rahmens und unsichtbar hinter dem Motiv.
 
 ### Druckvorlage
 
@@ -237,7 +238,7 @@ Die Dateien liegen in `cad/druckvorlage/`.
 |---|---|
 | Kamera auf die 4 kleinen Säulen legen | Die Löcher fluchten, und M2 × 6 lässt sich mit leichtem Widerstand eindrehen. |
 | Pi auf die 2 Säulen legen | Die Löcher fluchten, und M2,5 × 8 lässt sich eindrehen. |
-| Radar in die Tasche legen | Es liegt ohne Klemmen und ohne Wackeln. |
+| Radar in die Vertiefung des Radar-Halters legen | Es liegt ohne Klemmen und ohne Wackeln. |
 | Original-Schrauben in die großen Löcher stecken | Sie gleiten durch. |
 | Den Pin einer alten Platinen-Säule durch das Rechteck stecken | Er passt. |
 
@@ -276,7 +277,7 @@ Die Dateien liegen in `cad/druckvorlage/`.
 **7.9 Kamera-Kopf bestücken**
 1. Kamera mit 4 × M2 × 6 verschrauben. Das Flachband läuft flach nach unten durch die Kerbe am unteren Rand des Kopfes und biegt erst dahinter nach hinten ab.
 2. LED-Ring mit 4 kleinen Klebepads auf die 4 Säulchen kleben. Die Kabel zeigen nach unten.
-3. Radar in den Rahmen legen, **die Seite mit den Antennen-Flächen nach vorn**. Ein Klebepad hält es.
+3. Radar-Halter rechts neben der Kamera mit doppelseitigem Klebeband auf den Boden der Rückwand kleben (offene Seite nach unten, zum Pi). Kabel aufs Radar stecken, Radar oben in die Vertiefung legen, **die Seite mit den Antennen-Flächen nach vorn**. Ein Klebepad hält es. Die Drähte kommen seitlich aus der offenen Seite.
 
 **7.10 Verkabeln** nach der Tabelle in Abschnitt 4. Die Kabel bündelst du mit Kabelbindern an der Pi-Platte.
 

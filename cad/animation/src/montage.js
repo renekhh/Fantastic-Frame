@@ -75,6 +75,7 @@ D.platinen_schrauben.forEach((s, i) => add('ps' + i, schraube(s[0], s[1], s[3] -
 // unsere Druckteile
 add('kamera_sockel', meshOf('kamera_sockel', C.druck));
 add('kamera_kopf', meshOf('kamera_kopf', C.druck));
+add('radar_halter', meshOf('radar_halter', C.druck));
 add('pi_platte', meshOf('pi_platte', C.druck));
 const zBridge = K.Z_SPK_BOSS_TOP + 4;
 K.SPK_BOSSES.forEach(([x, y], i) => add('sockel_s' + i, schraube(x, y, zBridge, 10, 1.25, 2.4)));
@@ -127,7 +128,7 @@ K.CAM_HOLES.forEach(([x, y], i) => add('kam_s' + i, schraube(x, y, K.z_cam_pcb +
   chip.position.set(K.RADAR_CENTER[0] + 4, K.RADAR_CENTER[1], z - 0.6); g.add(chip);
   const hdr = new THREE.Mesh(new THREE.BoxGeometry(12.7, 2.5, 3), mat(0x111111));
   hdr.position.set(K.RADAR_CENTER[0], K.RADAR_CENTER[1] - K.RADAR_H / 2 + 2, z - 1.5); g.add(hdr);
-  for (let i = 0; i < 5; i++) {   // Dupont-Stecker auf den 5 Stiften (gehen durch das Fenster im Kopf)
+  for (let i = 0; i < 5; i++) {   // Dupont-Stecker auf den 5 Stiften (zeigen nach hinten in den Radar-Halter)
     const pl = new THREE.Mesh(new THREE.BoxGeometry(2.4, 2.4, 14), mat(0x161616));
     pl.position.set(K.RADAR_CENTER[0] + (i - 2) * 2.54, K.RADAR_CENTER[1] - K.RADAR_H / 2 + 1.3, z - 2.5 - 7); g.add(pl);
   }
@@ -191,14 +192,15 @@ kabel('kabel_led_5v', [[-8, -21, K.Z_RING_TOP - 3.5], [-12, -26, K.z_head_bot - 
 kabel('kabel_led_gnd', [[-4, -22, K.Z_RING_TOP - 3.5], [-10, -27, K.z_head_bot - 2], [34, -7, piZ + 14], ...anPin(6)], 0x222222);
 kabel('kabel_led_din', [[0, -22, K.Z_RING_TOP - 3.5], [-8, -28, K.z_head_bot - 2], [38, -8, piZ + 14], ...anPin(19)], 0x2f9e44);
 [[0xd62828, 4], [0x222222, 9], [0xf2c12e, 11], [0x2f75d6, 10], [0x8e44ad, 8]].forEach(([c, n], i) =>
-  kabel('kabel_radar' + i, [[K.RADAR_CENTER[0] + (i - 2) * 2.54, K.RADAR_CENTER[1] - K.RADAR_H / 2 + 1.3, K.Z_RADAR_FRONT - 17.5], [(i - 2) * 2.54 + 4, 24, K.z_head_bot - 4.5],
-    [30 + i * 2, 12, piZ + 15], [pin(n)[0] - 4, 2, hz + 3], ...anPin(n, 5)], c, 0.8));
+  kabel('kabel_radar' + i, [[K.RADAR_CENTER[0] + (i - 2) * 2.54, K.RADAR_CENTER[1] - K.RADAR_H / 2 + 1.3, K.Z_RADAR_FRONT - 18.5],
+    [K.RADAR_CENTER[0] + (i - 2) * 2.54, K.RADAR_CENTER[1] - K.RADAR_H / 2 - 6, K.Z_RADAR_FRONT - 20],
+    [pin(n)[0], hy + 10, hz + 6], ...anPin(n, 5)], c, 0.8));
 const pwr = [px + K.PI_PWR_X, py - K.PI_W / 2];
 kabel('kabel_strom', [[pwr[0], pwr[1] - 12, piZ + 3], [pwr[0], pwr[1] - 22, K.Z_PCB_BOSS_TOP + 7], [pwr[0] + 20, pwr[1] - 30, K.Z_PCB_BOSS_TOP + 7],
   [pwr[0] + 45, pwr[1] - 30, K.Z_PCB_BOSS_TOP + 7], [124, pwr[1] - 30, K.Z_PCB_BOSS_TOP + 7]], 0x111111, 1.8);
 { const p = new THREE.Mesh(new THREE.BoxGeometry(8, 14, 6), mat(0x111111)); p.position.set(pwr[0], pwr[1] - 6, piZ + 3); add('stecker', p); }
 
-// Motivplatte (Acryl, Iris-Motiv) – liegt hinter dem Rahmen
+// Motivplatte (Acryl, Iris-Motiv) – wird vorne auf die Frontplatte geklebt (wie das Bild beim normalen Frame)
 {
   const cv = document.createElement('canvas'); cv.width = cv.height = 1024;
   const x = cv.getContext('2d');
@@ -247,7 +249,8 @@ P('kamera_kopf', 3, 0, 0.45);
 P(SCHRAUBEN('kopf_s'), 3, 0.45, 1, [0, 0, 40], { dreh: true });
 P('kamera', 4, 0, 0.5);
 P(SCHRAUBEN('kam_s'), 4, 0.5, 1, [0, 0, 35], { dreh: true });
-P('radar', 5, 0, 0.7, [0, 0, 50]);
+P('radar_halter', 5, 0, 0.45);
+P('radar', 5, 0.45, 1, [0, 0, 50]);
 P('ring', 6, 0, 0.7, [0, 0, 50]);
 P('pi_platte', 7, 0, 0.45);
 P(SCHRAUBEN('platte_s'), 7, 0.45, 1, [0, 0, 40], { dreh: true });
@@ -258,16 +261,16 @@ P(['kabel_led_5v', 'kabel_led_gnd', 'kabel_led_din'], 10, 0, 0.8, [0, 0, 0], { k
 P(['kabel_radar0', 'kabel_radar1', 'kabel_radar2', 'kabel_radar3', 'kabel_radar4'], 11, 0, 0.8, [0, 0, 0], { kabel: true, gleich: true });
 P('kabel_strom', 12, 0.25, 0.9, [0, 0, 0], { kabel: true });
 P('stecker', 12, 0, 0.3, [0, -40, 0]);
-P('motivplatte', 13, 0, 0.45, [0, 0, 160]);
-P(['rahmen', 'frontplatte'], 13, 0.4, 0.95, [0, 0, 220], { gleich: true });
+P(['rahmen', 'frontplatte'], 13, 0, 0.5, [0, 0, 220], { gleich: true });
+P('motivplatte', 13, 0.5, 0.95, [0, 0, 160]);
 
 const S = [
   { t: 'Die Rückwand', x: 'So sieht die Rückwand von innen aus, mit der alten Elektronik: Lautsprecher, Platine und Batterien. Du schaust von vorne in die offene Rückwand.', v: [[0, -330, 330], [0, 0, -25]] },
   { t: 'Alte Elektronik raus', x: 'Lautsprecher, Platine und Batterien kommen raus. Die Schrauben vom Lautsprecher (2 Stück, M2,6) und von der Platine (1,7 × 5) aufheben, die brauchst du gleich wieder. Gebohrt oder geklebt wird nichts: alle neuen Teile kommen auf die vorhandenen Schraub-Dome.', v: [[0, -300, 260], [0, 0, -25]] },
   { t: '1 · Kamera-Sockel', x: 'Den orangen Sockel auf die zwei alten Lautsprecher-Dome in der Mitte setzen und mit den 2 Original-Lautsprecherschrauben festschrauben.', v: [[-140, -150, 90], [0, 10, -25]] },
-  { t: '2 · Kamera-Kopf', x: 'Den Kopf oben auf den Sockel legen und mit 3 Schrauben M2,5 × 8 festschrauben. Das kommt zuerst, weil die Schrauben später unter Kamera und Radar verschwinden.', v: [[-120, -130, 80], [0, 10, -15]] },
+  { t: '2 · Kamera-Kopf', x: 'Den Kopf oben auf den Sockel legen und mit 3 Schrauben M2,5 × 8 festschrauben. Das kommt zuerst, weil zwei der Schrauben später unter der Kamera verschwinden.', v: [[-120, -130, 80], [0, 10, -15]] },
   { t: '3 · Kamera', x: 'Zuerst das Flachbandkabel an der Kamera einstecken. Es läuft flach nach unten über die Aussparung am unteren Rand des Kopfes und biegt erst dahinter nach hinten ab, nicht direkt hinter der Kamera knicken. Dann die Kamera mit 4 Schrauben M2 × 6 auf die kleinen Säulen schrauben.', v: [[-80, -110, 70], [0, 0, -12]] },
-  { t: '4 · Radar', x: 'Die 5 Jumper-Kabel auf die Stifte am Radar stecken. Dann das Radar von oben in den Halter über der Kamera legen: die Stecker zeigen nach hinten und gehen durch die große Öffnung im Kopf, die offene Seite des Halters zeigt zur Kamera. Die Drähte von der Seite in den schmalen Schlitz zur Pi-Seite einlegen, nichts muss durchgefädelt werden. Hinter dem Kopf laufen sie zum Pi.', v: [[-70, -60, 80], [0, 25, -10]] },
+  { t: '4 · Radar', x: 'Der Radar-Halter steht rechts neben der Kamera, Richtung Pi, auf dem Boden der Rückwand: mit starkem doppelseitigem Klebeband festkleben, die offene Seite zeigt nach unten zum Pi. Die 5 Jumper-Kabel auf das Radar stecken, das Radar oben in die Vertiefung legen (Stecker nach hinten) und die Drähte seitlich aus der offenen Seite herausführen. Ein kleines Stück Klebeband unter dem Radar hält es fest. Das Radar sieht durch den Kunststoff des Rahmens.', v: [[20, -60, 110], [62, 14, -20]] },
   { t: '5 · LED-Ring', x: 'Die drei Kabel am Ring anstecken. Dann den Ring um das Objektiv auf die 4 Stützen legen und mit kleinen Stücken doppelseitigem Klebeband fixieren.', v: [[-80, -100, 90], [0, 0, -10]] },
   { t: '6 · Pi-Platte', x: 'Die Pi-Platte rechts auf die alten Platinen-Dome legen (der schmale Teil unten liegt auf den Domen). Die zwei Stifte schauen durch die Fenster. Mit den 2 Original-Platinenschrauben (1,7 × 5) festschrauben.', v: [[20, -190, 130], [86, -45, -25]] },
   { t: '7 · Raspberry Pi', x: 'Den Pi quer auf die 4 Säulen legen: Kamera-Anschluss zeigt nach links zur Kamera, Stiftleiste nach oben, Strom- und USB-Buchsen nach unten. Mit 4 Schrauben M2,5 × 8 festschrauben.', v: [[30, -160, 120], [86, -35, -20]] },
@@ -275,7 +278,7 @@ const S = [
   { t: '9 · LED-Kabel', x: 'Die 3 Kabel vom LED-Ring auf die Stiftleiste: Rot 5V auf Pin 2, Schwarz GND auf Pin 6, Grün DIN auf Pin 19. Über der Stiftleiste ist wenig Platz: 90°-Stecker nehmen.', v: [[30, -170, 150], [60, -40, -15]] },
   { t: '10 · Radar-Kabel', x: 'Die 5 Kabel vom Radar auf die Stiftleiste: VCC → Pin 4, GND → Pin 9, OUT → Pin 11, TX → Pin 10, RX → Pin 8 (siehe Pinbelegung).', v: [[20, -120, 170], [55, -10, -15]] },
   { t: '11 · Stromkabel', x: 'Das Micro-USB-Kabel in den Strom-Anschluss (PWR) am Pi stecken und mit einem Kabelbinder durch die Schlitze an der Platte sichern, damit nichts am Stecker zieht.', v: [[200, -160, 140], [95, -45, -20]] },
-  { t: '12 · Rahmen zu', x: 'Zum Schluss kommen die Motivplatte (Acryl) und der Rahmen drauf. Das Auge sitzt genau über der Kamera, der LED-Ring leuchtet durch.', v: [[0, -380, 260], [0, 0, -15]] },
+  { t: '12 · Rahmen zu', x: 'Zuerst den Rahmen mit der Frontplatte auf die Rückwand setzen. Dann die Motivplatte (Acryl) vorne auf die Frontplatte kleben, genau wie das Bild beim normalen Frame. Das Auge sitzt über der Kamera, der LED-Ring leuchtet durch.', v: [[0, -380, 260], [0, 0, -15]] },
 ];
 S.forEach((s, i) => { s.dauer = i === 0 ? 2 : i === S.length - 1 ? 4 : 3.2; });
 
