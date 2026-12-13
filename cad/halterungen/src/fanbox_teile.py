@@ -93,6 +93,7 @@ def _z_levels():
 
 HEAD_T = 3.0
 PLUG_ZONE = 5.5                 # strip along the radar's header edge kept free for plugs
+KABEL_SEITENSCHLITZ = 3.5        # v8: side slot for the radar wires (Dupont wire ~1.4 mm)
 KABEL_SCHLITZ_B = 20.0          # camera flat cable is 16 mm wide
 HEAD_SCREWS = [(-6.0, -3.0), (6.0, -3.0), (0.0, 16.0)]   # v4: 3rd screw moved from under the radar   # M2.5 x 8, head -> base flange
 HEAD_SCREW_CLEAR = 3.3
@@ -191,7 +192,18 @@ def kamera_kopf():
     plug_window = (cq.Workplane("XY").workplane(offset=z_head_bot - 1)
                    .center(rx, y_edge - 3 + PLUG_ZONE / 2 - 0.5).rect(RADAR_W + 2 * FIT, PLUG_ZONE + 5)
                    .extrude(HEAD_T + 2))
-    cablegap = open_side.union(plug_window)
+    # v8: the 5 wires are already plugged onto the radar when it goes in, so they must not
+    # have to be threaded through: (a) the plate under the radar is open as well (the radar
+    # rests on the ledge, not on the plate) -> one big opening, (b) a slot from that opening
+    # to the plate edge on the Pi side (+X): lay the wires in from the side, then they run
+    # behind the plate (between plate and back wall) to the Pi.
+    under_radar = (cq.Workplane("XY").workplane(offset=z_head_bot - 1).center(rx, ry)
+                   .rect(RADAR_W - 3, RADAR_H - 3).extrude(HEAD_T + 2))
+    wy0 = y_edge - 3 - 0.5                      # lower edge of the plug window
+    sy0, sy1 = wy0 + 0.5, wy0 + 0.5 + KABEL_SEITENSCHLITZ
+    side_slot = (cq.Workplane("XY").workplane(offset=z_head_bot - 1)
+                 .center((rx + 31) / 2, (sy0 + sy1) / 2).rect(31 - rx, sy1 - sy0).extrude(HEAD_T + 1))   # plate only, rim above stays (short bridge)
+    cablegap = open_side.union(plug_window).union(under_radar).union(side_slot)
     part = head.union(so).union(posts).union(rim).union(lip).cut(cablegap)
     return part
 
