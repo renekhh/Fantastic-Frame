@@ -41,13 +41,14 @@ PCB_SCREW_HOLE = 2.5                        # clearance for original 1.7 x 5 scr
 
 # ---------------------------------------------------------------- Camera Module 3 (Wide)
 CAM_W, CAM_H = 25.0, 24.0                   # PCB size (ANNAHME: official drawing)
-CAM_LENS_FROM_TOP = 9.5
-#   hole pattern 21 x 12.5 mm, given relative to the LENS centre. v6: upper holes 2 mm below
-#   the top edge (= 7.5 mm above the lens), lower holes 12.5 mm further down (= 5 mm below
-#   the lens). v1-v5 had the rows at 0 / -10.5 (wrong spacing AND offset) -> camera could only
-#   be screwed on with 2 screws and the lens ended up ~7.5 mm below the frame centre.
-_cam_up = CAM_LENS_FROM_TOP - 2.0
-CAM_HOLES = [(-10.5, _cam_up - 12.5), (10.5, _cam_up - 12.5), (-10.5, _cam_up), (10.5, _cam_up)]
+CAM_LENS_FROM_TOP = 14.5
+#   v7, measured on the real board (photo): the lens centre is 14.5 mm below the top edge
+#   (top = edge WITHOUT the flat cable), i.e. level with the lower pair of holes; the other
+#   pair is 12.5 mm higher, 2 mm below the top edge. Hole pattern 21 x 12.5 mm, given
+#   relative to the LENS centre.
+#   v1-v5: rows at 0 / -10.5 (wrong direction and spacing) -> lens ~12 mm too low, board
+#   crooked. v6: assumed lens 9.5 mm from the top - also wrong.
+CAM_HOLES = [(-10.5, 0.0), (10.5, 0.0), (-10.5, 12.5), (10.5, 12.5)]
 CAM_HEIGHT = 12.4             # Camera Module 3 Wide: 25 x 24 x 12.4 mm (standard: 11.5)
 CAM_PILOT = 2.0               # pilot hole for M2 x 6 screws (self-tapping into PETG)
 CAM_STANDOFF = 3.0            # room for the FPC connector on the back side
@@ -60,7 +61,8 @@ RING_OD, RING_ID = 48.0, 31.1     # TOPXCDZ 16-LED ring (Amazon B0DZD9XC6V): 48 
 #   outer diameter 58 mm (inner: measure) -> change RING_OD/RING_ID and re-run this script.
 RING_THK = 3.2                   # PCB + LEDs
 RING_POST_R = (RING_OD + RING_ID) / 4      # posts sit under the ring PCB
-RING_POST_ANGLES = (0, 60, 120, 180)       # deg; below the lens is kept free for the FPC
+RING_POST_ANGLES = (0, 180, 225, 315)      # deg; v7: the board now reaches 14.5 mm above the lens,
+#   the old posts at 60/120 deg would touch it. Straight below stays free for the FPC.
 Z_RING_TOP = Z_ACRYL_BACK - 1.5            # LEDs 1.5 mm behind the acrylic
 
 # ---------------------------------------------------------------- Radar HLK-LD2410C
@@ -246,7 +248,7 @@ def testteil():
     W, H = 90.0, 45.0
     base = cq.Workplane("XY").rect(W, H).extrude(2)
     # camera standoffs (21 x 12.5), same as on kamera_kopf
-    cam = [(x - 28, y + 1.5) for (x, y) in CAM_HOLES]
+    cam = [(x - 28, y - 3.5) for (x, y) in CAM_HOLES]
     base = base.union(cq.Workplane("XY").workplane(offset=2).pushPoints(cam).circle(2.4).extrude(CAM_STANDOFF))
     base = base.cut(cq.Workplane("XY").workplane(offset=0.6).pushPoints(cam)
                     .circle(CAM_PILOT / 2).extrude(6))
