@@ -13,7 +13,7 @@ Die Details stehen in `cad/analyse/ANALYSE.md`.
 
 - Rahmen: 250,7 × 250,7 mm, ca. 49 mm tief. Innen sind ca. **220 × 220 × 27 mm** frei.
 - **Kamera:** Sie sitzt genau in der Bildmitte, hinter der großen Öffnung, wo früher der Lautsprecher war.
-- **Raspberry Pi:** Er sitzt rechts unten auf den 4 Schraubpunkten der alten Platine.
+- **Raspberry Pi:** Er liegt quer rechts neben der Kamera (Kamera-Anschluss zeigt zur Kamera). Seine Platte ist an den Schraubpunkten der alten Platine festgeschraubt.
 - **Strom:** Das Kabel geht durch den seitlichen Schlitz rechts, wo früher das Lautstärke-Rad war.
 - **Keine neuen Löcher im Gehäuse.** Benutzt werden nur vorhandene Schraubpunkte und Original-Schrauben.
   - Einzige Änderung: Vom Schlitz bis zur Gehäusekante wird eine **kleine Kerbe** geschnitten, damit das Kabel hineinpasst (siehe Schritt 7).

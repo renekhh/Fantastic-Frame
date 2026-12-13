@@ -35,9 +35,11 @@ dummies = {
         cq.Workplane("XY").workplane(offset=T.Z_RADAR_FRONT - T.RADAR_PCB - 4).center(*T.RADAR_CENTER)
         .rect(T.RADAR_W - 4, T.RADAR_H - 4).extrude(4)),
     "Pi Zero (inkl. Bauteile)": cq.Workplane("XY").workplane(offset=T.Z_PCB_BOSS_TOP + 2 + T.PI_STANDOFF)
-        .center(*T.PI_CENTER).rect(T.PI_W, T.PI_L).extrude(6),
+        .center(*T.PI_CENTER).rect(T.PI_L, T.PI_W).extrude(6),
     "Netzstecker am Pi (Micro-USB)": cq.Workplane("XY").workplane(offset=T.Z_PCB_BOSS_TOP + 2 + T.PI_STANDOFF + 1)
-        .center(T.PI_CENTER[0] - T.PI_W / 2 - 10, T.PI_CENTER[1] - T.PI_L / 2 + 54).rect(20, 11).extrude(7.5),
+        .center(T.PI_CENTER[0] + T.PI_PWR_X, T.PI_CENTER[1] - T.PI_W / 2 - 10).rect(11, 20).extrude(7.5),
+    "Stecker auf der Stiftleiste (90 Grad, 11 mm)": cq.Workplane("XY").workplane(offset=T.Z_PCB_BOSS_TOP + 2 + T.PI_STANDOFF + 1.4)
+        .center(T.PI_CENTER[0], T.PI_CENTER[1] + T.PI_W / 2 - 3.5).rect(51, 5).extrude(11),
 }
 new = {"kamera_sockel": T.kamera_sockel().val(), "kamera_kopf": T.kamera_kopf().val(), "pi_platte": T.pi_platte().val()}
 new.update({k: v.val() for k, v in dummies.items()})
@@ -57,7 +59,7 @@ for n, s in new.items():
                 print(f"      bei X[{bb.xmin:.1f},{bb.xmax:.1f}] Y[{bb.ymin:.1f},{bb.ymax:.1f}] Z[{bb.zmin:.2f},{bb.zmax:.2f}]")
 for a in new:
     for b in new:
-        if a < b and {a, b} not in ({"kamera_kopf", "Radar"},):
+        if a < b and {a, b} not in ({"kamera_kopf", "Radar"}, {"Pi Zero (inkl. Bauteile)", "Stecker auf der Stiftleiste (90 Grad, 11 mm)"}):
             v = new[a].intersect(new[b]).Volume()
             if v > 0.01:
                 ok = False; print(f"KOLLISION  {a} <-> {b}: {v:.2f} mm3")

@@ -71,7 +71,10 @@ PI_L, PI_W = 65.0, 30.0
 PI_HOLE_DX, PI_HOLE_DY = 58.0, 23.0
 PI_PILOT = 2.4                   # pilot for M2.5 x 8 screws into PETG
 PI_STANDOFF = 4.0
-PI_CENTER = (90.0, -48.0)        # long side along Y, ports facing -X (towards battery box)
+PI_CENTER = (86.0, -33.5)        # v5: Pi lies crosswise - long side along X, camera socket
+                                 # (CSI) facing -X towards the camera, so the flat cable runs
+                                 # straight in; GPIO header along +Y, USB/power along -Y
+PI_PWR_X = -21.5                 # power socket: 11 mm from the CSI end (relative to centre)
                                  # (kept clear of the frame screw boss at (88, -88))
 
 # =====================================================================================
@@ -189,20 +192,25 @@ def kamera_kopf():
 
 
 def pi_platte():
-    """Plate for the Pi Zero 2 WH; screws onto the 4 old PCB bosses (original screws)."""
+    """Plate for the Pi Zero 2 WH (v5: Pi crosswise, camera socket towards the camera).
+    Upper part carries the Pi, a tongue reaches down to the old PCB bosses (original screws)."""
     t = 2.0       # plate thickness at the screws (original 1.7 x 5 screws!)
     rib_h = 3.0   # stiffening ribs on top
     px, py = PI_CENTER
-    w, l = 40.0, 70.0
-    plate = (cq.Workplane("XY").workplane(offset=Z_PCB_BOSS_TOP)
-             .center(px, py).rect(w, l).extrude(t))
-    # stiffening frame
-    frame = (cq.Workplane("XY").workplane(offset=Z_PCB_BOSS_TOP + t)
-             .center(px, py).rect(w, l).extrude(rib_h)
-             .cut(cq.Workplane("XY").workplane(offset=Z_PCB_BOSS_TOP + t - 1)
-                  .center(px, py).rect(w - 6, l - 6).extrude(rib_h + 2)))
+    # upper field under the Pi (+/- 1 mm around the board) and tongue down to the bosses
+    up_w, up_h = PI_L + 2, PI_W + 4
+    bx0, bx1 = PCB_SCREW_BOSSES[0][0] - 36, PCB_SCREW_BOSSES[0][0] + 6        # 70.3 .. 112.3
+    by0, by1 = PCB_SCREW_BOSSES[1][1] - 5, py                                  # -72.5 .. centre
+    def body(z, h, shrink=0.0):
+        a = (cq.Workplane("XY").workplane(offset=z).center(px, py)
+             .rect(up_w - 2 * shrink, up_h - 2 * shrink).extrude(h))
+        b = (cq.Workplane("XY").workplane(offset=z).center((bx0 + bx1) / 2, (by0 + by1) / 2)
+             .rect(bx1 - bx0 - 2 * shrink, by1 - by0 - 2 * shrink).extrude(h))
+        return a.union(b)
+    plate = body(Z_PCB_BOSS_TOP, t)
+    frame = body(Z_PCB_BOSS_TOP + t, rib_h).cut(body(Z_PCB_BOSS_TOP + t - 1, rib_h + 2, shrink=3.0))
     plate = plate.union(frame)
-    # screw holes + head clearance in the frame
+    # screw holes + head clearance
     for (x, y) in PCB_SCREW_BOSSES:
         plate = plate.cut(cq.Workplane("XY").workplane(offset=Z_PCB_BOSS_TOP - 1)
                           .center(x, y).circle(PCB_SCREW_HOLE / 2).extrude(t + 2))
@@ -211,17 +219,17 @@ def pi_platte():
     for (x, y) in PCB_PIN_BOSSES:   # locating pins pass through -> plate cannot shift
         plate = plate.cut(cq.Workplane("XY").workplane(offset=Z_PCB_BOSS_TOP - 1)
                           .center(x + 1.0, y).rect(*PIN_CLEAR).extrude(t + rib_h + 2))
-    # Pi standoffs (Pi long side along Y)
-    holes = [(px + sx * PI_HOLE_DY / 2, py + sy * PI_HOLE_DX / 2) for sx in (-1, 1) for sy in (-1, 1)]
+    # Pi standoffs (Pi long side along X)
+    holes = [(px + sx * PI_HOLE_DX / 2, py + sy * PI_HOLE_DY / 2) for sx in (-1, 1) for sy in (-1, 1)]
     for (x, y) in holes:
         plate = plate.union(cq.Workplane("XY").workplane(offset=Z_PCB_BOSS_TOP + t)
                             .center(x, y).circle(3.0).extrude(PI_STANDOFF))
     plate = plate.cut(cq.Workplane("XY").workplane(offset=Z_PCB_BOSS_TOP + 0.6)
                       .pushPoints(holes).circle(PI_PILOT / 2).extrude(t + PI_STANDOFF + 1))
-    # cable-tie slots for strain relief of the power cable (+X side, towards the side slot)
+    # cable-tie slots for strain relief of the power cable (next to the power socket, -Y side)
     plate = plate.cut(cq.Workplane("XY").workplane(offset=Z_PCB_BOSS_TOP - 1)
-                      .pushPoints([(px + w / 2 - 4, py + 12), (px + w / 2 - 4, py + 4)])
-                      .rect(4, 2.5).extrude(t + 2))
+                      .pushPoints([(px + PI_PWR_X - 5, py - up_h / 2 + 3), (px + PI_PWR_X + 5, py - up_h / 2 + 3)])
+                      .rect(2.5, 4).extrude(t + rib_h + 2))
     return plate
 
 

@@ -60,7 +60,7 @@ z_lens, z_cam_pcb, z_head_top, z_head_bot = T._z_levels()
 res["k"] = {k: getattr(T, k) for k in (
     "CAM_W", "CAM_H", "CAM_HOLES", "CAM_LENS_FROM_TOP", "CAM_HEIGHT", "RING_OD", "RING_ID", "RING_THK",
     "Z_RING_TOP", "RADAR_W", "RADAR_H", "RADAR_CENTER", "Z_RADAR_FRONT", "RADAR_PCB", "PI_L", "PI_W",
-    "PI_HOLE_DX", "PI_HOLE_DY", "PI_STANDOFF", "PI_CENTER", "Z_PCB_BOSS_TOP", "PCB_SCREW_BOSSES",
+    "PI_HOLE_DX", "PI_HOLE_DY", "PI_STANDOFF", "PI_CENTER", "PI_PWR_X", "Z_PCB_BOSS_TOP", "PCB_SCREW_BOSSES",
     "HEAD_SCREWS", "SPK_BOSSES", "Z_SPK_BOSS_TOP", "Z_ACRYL_BACK", "HEAD_T")}
 res["k"].update(z_lens=z_lens, z_cam_pcb=z_cam_pcb, z_head_top=z_head_top, z_head_bot=z_head_bot)
 Path(out).write_text(json.dumps(res))
