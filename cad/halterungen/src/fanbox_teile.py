@@ -60,9 +60,10 @@ RING_OD, RING_ID = 48.0, 31.1     # TOPXCDZ 16-LED ring (Amazon B0DZD9XC6V): 48 
 #   Alternative without soldering: Seeed Grove RGB LED Ring 16x WS2813 Mini (104020171),
 #   outer diameter 58 mm (inner: measure) -> change RING_OD/RING_ID and re-run this script.
 RING_THK = 3.2                   # PCB + LEDs
+RING_LIP = 1.2                   # v10: lip beside the ring PCB (PCB ~1.6 mm, stays below the LEDs)
 RING_POST_R = (RING_OD + RING_ID) / 4      # posts sit under the ring PCB
-RING_POST_ANGLES = (0, 180, 225, 315)      # deg; v7: the board now reaches 14.5 mm above the lens,
-#   the old posts at 60/120 deg would touch it. Straight below stays free for the FPC.
+RING_POST_ANGLES = (0, 180, 210, 330)      # deg; v7: the board reaches 14.5 mm above the lens, posts at
+#   60/120 deg would touch it; straight below stays free for the FPC (v10: 210/330 clear the notch)
 Z_RING_TOP = Z_ACRYL_BACK - 1.5            # LEDs 1.5 mm behind the acrylic
 
 # ---------------------------------------------------------------- Radar HLK-LD2410C
@@ -164,13 +165,17 @@ def kamera_kopf():
         so = c if so is None else so.union(c)
     so = so.cut(cq.Workplane("XY").workplane(offset=z_head_top - 2)
                 .pushPoints(CAM_HOLES).circle(CAM_PILOT / 2).extrude(CAM_STANDOFF + 3))
-    # LED-ring posts (ring is fixed with small pads of double-sided tape)
+    # LED-ring supports (v10): wide pads (whole ring width x 7 mm) for double-sided tape plus a
+    # small lip on the outside that centres the ring and stops it from sliding.
     posts = None
     z_ring_bot = Z_RING_TOP - RING_THK
+    r_in, r_out = RING_ID / 2 + 0.3, RING_OD / 2 - 0.3
     for a in RING_POST_ANGLES:
-        x, y = RING_POST_R * math.cos(math.radians(a)), RING_POST_R * math.sin(math.radians(a))
         p = (cq.Workplane("XY").workplane(offset=z_head_top)
-             .center(x, y).rect(5, 5).extrude(z_ring_bot - z_head_top))
+             .center((r_in + r_out) / 2, 0).rect(r_out - r_in, 7).extrude(z_ring_bot - z_head_top))
+        lip = (cq.Workplane("XY").workplane(offset=z_head_top)
+               .center(RING_OD / 2 + FIT + 0.8, 0).rect(1.6, 7).extrude(z_ring_bot - z_head_top + RING_LIP))
+        p = p.union(lip).rotate((0, 0, 0), (0, 0, 1), a)
         posts = p if posts is None else posts.union(p)
     part = head.union(so).union(posts)
     return part

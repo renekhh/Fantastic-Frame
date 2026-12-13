@@ -146,7 +146,7 @@ Alle Dateien liegen in `cad/halterungen/`. Die Maße sind parametrisch im Quellc
 |---|---|---|---|
 | **Testteil** | `testteil.stl` | 80 × 41 × 6 mm | **zuerst drucken!** Prüft Lochbilder von Kamera, Pi und Radar sowie die Schraubenlöcher |
 | Kamera-Sockel | `kamera_sockel.stl` | 20 × 83 × 10 mm | wird mit den **2 Original-Schrauben** des alten Lautsprechers auf die Rückwand geschraubt |
-| Kamera-Kopf | `kamera_kopf.stl` | 54 × 46 × 15 mm | trägt Kamera und LED-Ring; 3 Schrauben M2,5 × 8 in den Sockel |
+| Kamera-Kopf | `kamera_kopf.stl` | 54 × 46 × 16 mm | trägt Kamera und LED-Ring (4 breite Auflagen mit Randkante, Ring mit doppelseitigem Schaumklebeband); 3 Schrauben M2,5 × 8 in den Sockel |
 | Radar-Halter | `radar_halter.stl` | 35 × 29 × 33 mm | steht rechts neben der Kamera auf dem Boden der Rückwand (doppelseitiges Klebeband), zu einer Seite offen für die Stecker |
 | Pi-Platte | `pi_platte.stl` | 40 × 70 × 6 mm | Pi Zero; 2 **Original-Schrauben** der alten Platine, 2 Passstifte |
 | Zentrier-Schablone | `zentrier_schablone.stl` | 226 × 226 × 0,8 mm | markiert die Bildmitte (Loch im Stoff bzw. in der Front) und die Position der Acrylplatte |
