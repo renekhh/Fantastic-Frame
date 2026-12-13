@@ -41,10 +41,13 @@ PCB_SCREW_HOLE = 2.5                        # clearance for original 1.7 x 5 scr
 
 # ---------------------------------------------------------------- Camera Module 3 (Wide)
 CAM_W, CAM_H = 25.0, 24.0                   # PCB size (ANNAHME: official drawing)
-CAM_HOLES = [(-10.5, -12.5 + 2.0), (10.5, -12.5 + 2.0), (-10.5, 0.0), (10.5, 0.0)]
-#   hole pattern 21 x 12.5 mm, given relative to the LENS centre; the two upper holes
-#   are level with the lens centre, the lens sits 9.5 mm below the top edge (ANNAHME)
 CAM_LENS_FROM_TOP = 9.5
+#   hole pattern 21 x 12.5 mm, given relative to the LENS centre. v6: upper holes 2 mm below
+#   the top edge (= 7.5 mm above the lens), lower holes 12.5 mm further down (= 5 mm below
+#   the lens). v1-v5 had the rows at 0 / -10.5 (wrong spacing AND offset) -> camera could only
+#   be screwed on with 2 screws and the lens ended up ~7.5 mm below the frame centre.
+_cam_up = CAM_LENS_FROM_TOP - 2.0
+CAM_HOLES = [(-10.5, _cam_up - 12.5), (10.5, _cam_up - 12.5), (-10.5, _cam_up), (10.5, _cam_up)]
 CAM_HEIGHT = 12.4             # Camera Module 3 Wide: 25 x 24 x 12.4 mm (standard: 11.5)
 CAM_PILOT = 2.0               # pilot hole for M2 x 6 screws (self-tapping into PETG)
 CAM_STANDOFF = 3.0            # room for the FPC connector on the back side
@@ -152,7 +155,7 @@ def kamera_kopf():
     so = None
     for (x, y) in CAM_HOLES:
         c = (cq.Workplane("XY").workplane(offset=z_head_top)
-             .center(x, y).circle(2.4).extrude(CAM_STANDOFF))
+             .center(x, y).circle(2.2).extrude(CAM_STANDOFF))   # v6: 2.2 (head screws next to it)
         so = c if so is None else so.union(c)
     so = so.cut(cq.Workplane("XY").workplane(offset=z_head_top - 2)
                 .pushPoints(CAM_HOLES).circle(CAM_PILOT / 2).extrude(CAM_STANDOFF + 3))
@@ -243,7 +246,7 @@ def testteil():
     W, H = 90.0, 45.0
     base = cq.Workplane("XY").rect(W, H).extrude(2)
     # camera standoffs (21 x 12.5), same as on kamera_kopf
-    cam = [(x - 28, y + 9) for (x, y) in CAM_HOLES]
+    cam = [(x - 28, y + 1.5) for (x, y) in CAM_HOLES]
     base = base.union(cq.Workplane("XY").workplane(offset=2).pushPoints(cam).circle(2.4).extrude(CAM_STANDOFF))
     base = base.cut(cq.Workplane("XY").workplane(offset=0.6).pushPoints(cam)
                     .circle(CAM_PILOT / 2).extrude(6))
