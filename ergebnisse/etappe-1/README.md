@@ -274,7 +274,7 @@ Die Dateien liegen in `cad/druckvorlage/`.
 - Das muss **vor** der Kamera passieren, denn zwei der Schrauben liegen später unter der Kamera.
 
 **7.9 Kamera-Kopf bestücken**
-1. Kamera mit 4 × M2 × 6 verschrauben. Das Flachband zeigt nach unten durch das Fenster.
+1. Kamera mit 4 × M2 × 6 verschrauben. Das Flachband läuft flach nach unten durch die Kerbe am unteren Rand des Kopfes und biegt erst dahinter nach hinten ab.
 2. LED-Ring mit 4 kleinen Klebepads auf die 4 Säulchen kleben. Die Kabel zeigen nach unten.
 3. Radar in den Rahmen legen, **die Seite mit den Antennen-Flächen nach vorn**. Ein Klebepad hält es.
 

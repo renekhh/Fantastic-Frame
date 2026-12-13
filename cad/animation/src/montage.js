@@ -159,8 +159,8 @@ function kabel(name, pts, color, r = 0.9, flach = false) {
   add(name, m);
 }
 const hx = px + K.PI_W / 2 - 3.5, hz = piZ + 10;
-kabel('kabel_kamera', [[0, camCy - 11, K.z_cam_pcb - 1], [0, -16, K.z_head_bot - 2], [20, -16, K.z_head_bot - 4],
-  [60, -12, piZ + 8], [px, py + K.PI_L / 2 + 4, piZ + 5], [px, py + K.PI_L / 2 - 2, piZ + 2.4]], 0xe8e8e8, 1.6);
+kabel('kabel_kamera', [[0, camCy - 11, K.z_cam_pcb - 1.5], [0, -20, K.z_cam_pcb - 1.8], [0, -27, K.z_head_bot - 0.5],
+  [6, -31, K.z_head_bot - 4], [40, -28, piZ + 8], [px, py + K.PI_L / 2 + 4, piZ + 5], [px, py + K.PI_L / 2 - 2, piZ + 2.4]], 0xe8e8e8, 1.6);
 kabel('kabel_led_5v', [[-8, -21, K.Z_RING_TOP - 3.5], [-6, -30, K.z_head_bot - 3], [40, -60, piZ + 12], [hx, py - 22, hz + 6], [hx - 1, py - 24, hz]], 0xd62828);
 kabel('kabel_led_gnd', [[-4, -22, K.Z_RING_TOP - 3.5], [-3, -31, K.z_head_bot - 3], [42, -62, piZ + 12], [hx, py - 19, hz + 6], [hx + 1, py - 21, hz]], 0x222222);
 kabel('kabel_led_din', [[0, -22, K.Z_RING_TOP - 3.5], [0, -32, K.z_head_bot - 3], [44, -64, piZ + 12], [hx, py - 4, hz + 6], [hx - 1, py - 2, hz]], 0x2f9e44);
@@ -239,7 +239,7 @@ const S = [
   { t: 'Alte Elektronik raus', x: 'Lautsprecher, Platine und Batterien kommen raus. Die Schrauben vom Lautsprecher (2 Stück, M2,6) und von der Platine (1,7 × 5) aufheben, die brauchst du gleich wieder. Gebohrt oder geklebt wird nichts: alle neuen Teile kommen auf die vorhandenen Schraub-Dome.', v: [[0, -300, 260], [0, 0, -25]] },
   { t: '1 · Kamera-Sockel', x: 'Den orangen Sockel auf die zwei alten Lautsprecher-Dome in der Mitte setzen und mit den 2 Original-Lautsprecherschrauben festschrauben.', v: [[-140, -150, 90], [0, 10, -25]] },
   { t: '2 · Kamera-Kopf', x: 'Den Kopf oben auf den Sockel legen und mit 3 Schrauben M2,5 × 8 festschrauben. Das kommt zuerst, weil die Schrauben später unter Kamera und Radar verschwinden.', v: [[-120, -130, 80], [0, 10, -15]] },
-  { t: '3 · Kamera', x: 'Zuerst das Flachbandkabel an der Kamera einstecken und durch das Fenster im Kopf nach unten fädeln. Dann die Kamera mit 4 Schrauben M2 × 6 auf die kleinen Säulen schrauben.', v: [[-80, -110, 70], [0, 0, -12]] },
+  { t: '3 · Kamera', x: 'Zuerst das Flachbandkabel an der Kamera einstecken. Es läuft flach nach unten über die Aussparung am unteren Rand des Kopfes und biegt erst dahinter nach hinten ab, nicht direkt hinter der Kamera knicken. Dann die Kamera mit 4 Schrauben M2 × 6 auf die kleinen Säulen schrauben.', v: [[-80, -110, 70], [0, 0, -12]] },
   { t: '4 · Radar', x: 'Das 5-polige Kabel am Radar anstecken. Dann das Radar von oben in den Rahmen über der Kamera drücken, die Bauteilseite zeigt nach unten.', v: [[-70, -60, 80], [0, 25, -10]] },
   { t: '5 · LED-Ring', x: 'Die drei Kabel am Ring anstecken. Dann den Ring um das Objektiv auf die 4 Stützen legen und mit kleinen Stücken doppelseitigem Klebeband fixieren.', v: [[-80, -100, 90], [0, 0, -10]] },
   { t: '6 · Pi-Platte', x: 'Die Pi-Platte rechts unten auf die alten Platinen-Dome legen. Die zwei Stifte schauen durch die Fenster. Mit den 2 Original-Platinenschrauben (1,7 × 5) festschrauben.', v: [[20, -200, 120], [90, -50, -25]] },

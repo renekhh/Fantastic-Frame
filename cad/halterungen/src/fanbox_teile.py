@@ -21,6 +21,8 @@ OUT = Path(__file__).resolve().parents[1]
 
 # ---------------------------------------------------------------- tolerances
 FIT = 0.25            # general clearance for printed fits (Bambu X1C, PETG)
+# v3: all screw holes ~0.2-0.4 mm larger - printed small holes come out undersized
+# (feedback from the first print: screws did not go in)
 
 # ---------------------------------------------------------------- housing (from STEP)
 Z_FRONT_TOP = 1.74          # top of the original 0.5 mm front plate
@@ -29,13 +31,13 @@ Z_ACRYL_BACK = Z_FRONT_TOP + TAPE   # back face of the 2 mm acrylic motif plate
 
 SPK_BOSSES = [(0.0, 44.45), (0.0, -28.5)]   # old speaker bosses on back housing
 Z_SPK_BOSS_TOP = -27.65                     # top face of those bosses
-SPK_SCREW_HOLE = 3.0                        # clearance for original M2.6 x 10 screws
+SPK_SCREW_HOLE = 3.4                        # clearance for original M2.6 x 10 screws
 
 PCB_SCREW_BOSSES = [(106.3, -40.5), (106.3, -67.5)]  # flat bosses -> original 1.7 x 5 screws
 PCB_PIN_BOSSES = [(74.0, -40.5), (74.0, -67.5)]      # bosses with a 2 mm locating pin on top
 PIN_CLEAR = (7.0, 5.0)                                # window in the plate for those pins
 Z_PCB_BOSS_TOP = -27.18
-PCB_SCREW_HOLE = 2.1                        # clearance for original 1.7 x 5 screws
+PCB_SCREW_HOLE = 2.5                        # clearance for original 1.7 x 5 screws
 
 # ---------------------------------------------------------------- Camera Module 3 (Wide)
 CAM_W, CAM_H = 25.0, 24.0                   # PCB size (ANNAHME: official drawing)
@@ -44,7 +46,7 @@ CAM_HOLES = [(-10.5, -12.5 + 2.0), (10.5, -12.5 + 2.0), (-10.5, 0.0), (10.5, 0.0
 #   are level with the lens centre, the lens sits 9.5 mm below the top edge (ANNAHME)
 CAM_LENS_FROM_TOP = 9.5
 CAM_HEIGHT = 12.4             # Camera Module 3 Wide: 25 x 24 x 12.4 mm (standard: 11.5)
-CAM_PILOT = 1.8               # pilot hole for M2 x 6 screws (self-tapping into PETG)
+CAM_PILOT = 2.0               # pilot hole for M2 x 6 screws (self-tapping into PETG)
 CAM_STANDOFF = 3.0            # room for the FPC connector on the back side
 LENS_GAP = 1.5                # lens front -> acrylic back, bridged by a foam ring
 
@@ -67,7 +69,7 @@ RADAR_PCB = 1.0
 # ---------------------------------------------------------------- Raspberry Pi Zero 2 WH
 PI_L, PI_W = 65.0, 30.0
 PI_HOLE_DX, PI_HOLE_DY = 58.0, 23.0
-PI_PILOT = 2.2                   # pilot for M2.5 x 8 screws into PETG
+PI_PILOT = 2.4                   # pilot for M2.5 x 8 screws into PETG
 PI_STANDOFF = 4.0
 PI_CENTER = (90.0, -48.0)        # long side along Y, ports facing -X (towards battery box)
                                  # (kept clear of the frame screw boss at (88, -88))
@@ -82,8 +84,9 @@ def _z_levels():
 
 
 HEAD_T = 3.0
+KABEL_SCHLITZ_B = 20.0          # camera flat cable is 16 mm wide
 HEAD_SCREWS = [(-6.0, -3.0), (6.0, -3.0), (0.0, 34.0)]   # M2.5 x 8, head -> base flange
-HEAD_SCREW_CLEAR = 2.9
+HEAD_SCREW_CLEAR = 3.3
 BASE_RIB_Y = (-12.0, 38.0)        # rib/flange stay clear of both boss screws (screwdriver access)
 
 
@@ -130,9 +133,14 @@ def kamera_kopf():
     hy0, hy1 = -24.0, RADAR_CENTER[1] + RADAR_H / 2 + 4
     head = (cq.Workplane("XY").workplane(offset=z_head_bot)
             .center(0, (hy0 + hy1) / 2).rect(54, hy1 - hy0).extrude(HEAD_T))
-    # window under the camera's FPC connector so the flat cable can go down
+    # open notch at the lower edge for the camera's flat cable (v2): the cable leaves the
+    # connector straight down in the plane of the board, passes the board edge and can then
+    # bend backwards in free space. (v1 had a closed window right behind the connector -
+    # the cable would have needed a hairpin bend in 3 mm, which does not work.)
+    y_cam_bottom = -(CAM_H - CAM_LENS_FROM_TOP)          # lower edge of the camera board
+    y0, y1 = y_cam_bottom - 1.0, hy0 - 5.0               # from just below the board to past the edge
     head = head.cut(cq.Workplane("XY").workplane(offset=z_head_bot - 1)
-                    .center(0, -CAM_H + CAM_LENS_FROM_TOP + 2).rect(20, 10).extrude(HEAD_T + 2))
+                    .center(0, (y0 + y1) / 2).rect(KABEL_SCHLITZ_B, y0 - y1).extrude(HEAD_T + 2))
     # screw holes to the base (heads end up under the camera board / under the radar)
     head = head.cut(cq.Workplane("XY").workplane(offset=z_head_bot - 1)
                     .pushPoints(HEAD_SCREWS).circle(HEAD_SCREW_CLEAR / 2).extrude(HEAD_T + 2))
