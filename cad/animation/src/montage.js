@@ -93,6 +93,9 @@ const camCy = -(K.CAM_H / 2 - K.CAM_LENS_FROM_TOP);
   const glas = new THREE.Mesh(new THREE.CircleGeometry(2.6, 32), mat(0x3355aa, { metalness: 0.9, roughness: 0.05 }));
   glas.position.z = K.z_lens + 0.02; g.add(glas);
   const fpc = new THREE.Mesh(new THREE.BoxGeometry(22, 5, 2.5), mat(0xeeeeee)); fpc.position.set(0, camCy - 9, K.z_cam_pcb - 1.2); g.add(fpc);
+  const stub = new THREE.CatmullRomCurve3([[0, camCy - 11, K.z_cam_pcb - 1.5], [0, -20, K.z_cam_pcb - 1.8], [0, -27, K.z_head_bot - 0.5], [3, -31, K.z_head_bot - 6]].map(p => new THREE.Vector3(...p)));
+  const band = new THREE.Mesh(bandGeo(stub, 16, 40), mat(0xd9dde3, { roughness: 0.4 })); g.add(band);
+  const ende = new THREE.Mesh(new THREE.BoxGeometry(16, 4, 0.6), mat(0x2a5bd7)); ende.position.set(0, camCy - 12.5, K.z_cam_pcb - 1.5); g.add(ende);
   add('kamera', g);
 }
 K.CAM_HOLES.forEach(([x, y], i) => add('kam_s' + i, schraube(x, y, K.z_cam_pcb + 1, 6, 0.95, 1.8)));
@@ -124,6 +127,10 @@ K.CAM_HOLES.forEach(([x, y], i) => add('kam_s' + i, schraube(x, y, K.z_cam_pcb +
   chip.position.set(K.RADAR_CENTER[0] + 4, K.RADAR_CENTER[1], z - 0.6); g.add(chip);
   const hdr = new THREE.Mesh(new THREE.BoxGeometry(12.7, 2.5, 3), mat(0x111111));
   hdr.position.set(K.RADAR_CENTER[0], K.RADAR_CENTER[1] - K.RADAR_H / 2 + 2, z - 1.5); g.add(hdr);
+  for (let i = 0; i < 5; i++) {   // Dupont-Stecker auf den 5 Stiften (gehen durch das Fenster im Kopf)
+    const pl = new THREE.Mesh(new THREE.BoxGeometry(2.4, 2.4, 14), mat(0x161616));
+    pl.position.set(K.RADAR_CENTER[0] + (i - 2) * 2.54, K.RADAR_CENTER[1] - K.RADAR_H / 2 + 1.3, z - 2.5 - 7); g.add(pl);
+  }
   add('radar', g);
 }
 const piZ = K.Z_PCB_BOSS_TOP + 2 + K.PI_STANDOFF;
@@ -150,22 +157,36 @@ const piHoles = [-1, 1].flatMap(sx => [-1, 1].map(sy => [px + sx * K.PI_HOLE_DY 
 piHoles.forEach(([x, y], i) => add('pi_s' + i, schraube(x, y, piZ + 1.4, 8, 1.2, 2.2)));
 
 // Kabel (wachsen beim Einstecken)
+// flaches Band (Kamera-Flachbandkabel): Rechteck entlang der Kurve, Breite meist waagerecht
+function bandGeo(curve, breite, n = 160) {
+  const pos = [], idx = [], Z = new THREE.Vector3(0, 0, 1);
+  for (let i = 0; i <= n; i++) {
+    const u = i / n, p = curve.getPointAt(u), t = curve.getTangentAt(u);
+    let w = new THREE.Vector3().crossVectors(t, Z);
+    if (w.lengthSq() < 1e-4) w.set(1, 0, 0);
+    w.normalize().multiplyScalar(breite / 2);
+    pos.push(p.x - w.x, p.y - w.y, p.z - w.z, p.x + w.x, p.y + w.y, p.z + w.z);
+    if (i < n) { const a = 2 * i; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+  return g;
+}
 function kabel(name, pts, color, r = 0.9, flach = false) {
   const curve = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p)));
-  const g = new THREE.TubeGeometry(curve, 160, r, flach ? 2 : 8, false);
-  const m = new THREE.Mesh(g, mat(color));
-  if (flach) m.scale.set(1, 1, 1);
+  const g = flach ? bandGeo(curve, flach) : new THREE.TubeGeometry(curve, 160, r, 8, false);
+  const m = new THREE.Mesh(g, mat(color, flach ? { roughness: 0.4 } : {}));
   m.userData.cable = g.index.count;
   add(name, m);
 }
 const hx = px + K.PI_W / 2 - 3.5, hz = piZ + 10;
 kabel('kabel_kamera', [[0, camCy - 11, K.z_cam_pcb - 1.5], [0, -20, K.z_cam_pcb - 1.8], [0, -27, K.z_head_bot - 0.5],
-  [6, -31, K.z_head_bot - 4], [40, -28, piZ + 8], [px, py + K.PI_L / 2 + 4, piZ + 5], [px, py + K.PI_L / 2 - 2, piZ + 2.4]], 0xe8e8e8, 1.6);
+  [6, -31, K.z_head_bot - 4], [40, -28, piZ + 8], [px, py + K.PI_L / 2 + 4, piZ + 5], [px, py + K.PI_L / 2 - 2, piZ + 2.4]], 0xd9dde3, 0, 16);
 kabel('kabel_led_5v', [[-8, -21, K.Z_RING_TOP - 3.5], [-6, -30, K.z_head_bot - 3], [40, -60, piZ + 12], [hx, py - 22, hz + 6], [hx - 1, py - 24, hz]], 0xd62828);
 kabel('kabel_led_gnd', [[-4, -22, K.Z_RING_TOP - 3.5], [-3, -31, K.z_head_bot - 3], [42, -62, piZ + 12], [hx, py - 19, hz + 6], [hx + 1, py - 21, hz]], 0x222222);
 kabel('kabel_led_din', [[0, -22, K.Z_RING_TOP - 3.5], [0, -32, K.z_head_bot - 3], [44, -64, piZ + 12], [hx, py - 4, hz + 6], [hx - 1, py - 2, hz]], 0x2f9e44);
 [[0xd62828, -3], [0x222222, -1], [0xf2c12e, 1], [0x2f75d6, 3], [0x8e44ad, 5]].forEach(([c, dx], i) =>
-  kabel('kabel_radar' + i, [[K.RADAR_CENTER[0] + dx, K.RADAR_CENTER[1] - 6, K.Z_RADAR_FRONT - 4], [dx + 28, 28, K.z_head_bot - 2],
+  kabel('kabel_radar' + i, [[K.RADAR_CENTER[0] + (i - 2) * 2.54, K.RADAR_CENTER[1] - K.RADAR_H / 2 + 1.3, K.Z_RADAR_FRONT - 17.5], [(i - 2) * 2.54 + 4, 24, K.z_head_bot - 4.5], [dx + 28, 22, K.z_head_bot - 5],
     [70 + dx, 0, piZ + 14], [hx, py + 6 - i * 3, hz + 7], [hx + (i % 2 ? 1 : -1), py + 4 - i * 3, hz]], c, 0.8));
 kabel('kabel_strom', [[px - K.PI_W / 2 - 14, py + 18, piZ + 3], [px - 22, py + 38, piZ + 6], [px + 10, py + 44, piZ + 6],
   [px + 20, py + 24, K.Z_PCB_BOSS_TOP + 6], [px + 26, py + 8, K.Z_PCB_BOSS_TOP + 4], [124, py, K.Z_PCB_BOSS_TOP + 6]], 0x111111, 1.8);
@@ -240,7 +261,7 @@ const S = [
   { t: '1 · Kamera-Sockel', x: 'Den orangen Sockel auf die zwei alten Lautsprecher-Dome in der Mitte setzen und mit den 2 Original-Lautsprecherschrauben festschrauben.', v: [[-140, -150, 90], [0, 10, -25]] },
   { t: '2 · Kamera-Kopf', x: 'Den Kopf oben auf den Sockel legen und mit 3 Schrauben M2,5 × 8 festschrauben. Das kommt zuerst, weil die Schrauben später unter Kamera und Radar verschwinden.', v: [[-120, -130, 80], [0, 10, -15]] },
   { t: '3 · Kamera', x: 'Zuerst das Flachbandkabel an der Kamera einstecken. Es läuft flach nach unten über die Aussparung am unteren Rand des Kopfes und biegt erst dahinter nach hinten ab, nicht direkt hinter der Kamera knicken. Dann die Kamera mit 4 Schrauben M2 × 6 auf die kleinen Säulen schrauben.', v: [[-80, -110, 70], [0, 0, -12]] },
-  { t: '4 · Radar', x: 'Das 5-polige Kabel am Radar anstecken. Dann das Radar von oben in den Rahmen über der Kamera drücken, die Bauteilseite zeigt nach unten.', v: [[-70, -60, 80], [0, 25, -10]] },
+  { t: '4 · Radar', x: 'Die 5 Jumper-Kabel auf die Stifte am Radar stecken. Dann das Radar von oben in den Halter über der Kamera legen: die Stecker zeigen nach hinten und gehen durch das Fenster im Kopf, die offene Seite des Halters zeigt zur Kamera.', v: [[-70, -60, 80], [0, 25, -10]] },
   { t: '5 · LED-Ring', x: 'Die drei Kabel am Ring anstecken. Dann den Ring um das Objektiv auf die 4 Stützen legen und mit kleinen Stücken doppelseitigem Klebeband fixieren.', v: [[-80, -100, 90], [0, 0, -10]] },
   { t: '6 · Pi-Platte', x: 'Die Pi-Platte rechts unten auf die alten Platinen-Dome legen. Die zwei Stifte schauen durch die Fenster. Mit den 2 Original-Platinenschrauben (1,7 × 5) festschrauben.', v: [[20, -200, 120], [90, -50, -25]] },
   { t: '7 · Raspberry Pi', x: 'Den Pi auf die 4 Säulen legen, mit den Anschlüssen nach links (zur Mitte) und der Stiftleiste nach rechts. Mit 4 Schrauben M2,5 × 8 festschrauben.', v: [[30, -170, 110], [90, -50, -20]] },

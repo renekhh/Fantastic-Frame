@@ -84,10 +84,11 @@ def _z_levels():
 
 
 HEAD_T = 3.0
+PLUG_ZONE = 5.5                 # strip along the radar's header edge kept free for plugs
 KABEL_SCHLITZ_B = 20.0          # camera flat cable is 16 mm wide
-HEAD_SCREWS = [(-6.0, -3.0), (6.0, -3.0), (0.0, 34.0)]   # M2.5 x 8, head -> base flange
+HEAD_SCREWS = [(-6.0, -3.0), (6.0, -3.0), (0.0, 16.0)]   # v4: 3rd screw moved from under the radar   # M2.5 x 8, head -> base flange
 HEAD_SCREW_CLEAR = 3.3
-BASE_RIB_Y = (-12.0, 38.0)        # rib/flange stay clear of both boss screws (screwdriver access)
+BASE_RIB_Y = (-12.0, 20.0)        # v4: ends before the radar plug window        # rib/flange stay clear of both boss screws (screwdriver access)
 
 
 def kamera_sockel():
@@ -160,7 +161,10 @@ def kamera_kopf():
         p = (cq.Workplane("XY").workplane(offset=z_head_top)
              .center(x, y).rect(5, 5).extrude(z_ring_bot - z_head_top))
         posts = p if posts is None else posts.union(p)
-    # radar holder: open rim (module pins/parts on the back stay free)
+    # radar holder (v4): rim + ledge on 3 sides only. The 5-pin header sits on the lower
+    # long edge (towards the lens); the Dupont plugs on it are ~17 mm long, more than the
+    # ~13 mm between radar and head plate -> that side is completely open and the plate
+    # has a window there, so the plugs reach through into the free space behind.
     z_radar_back = Z_RADAR_FRONT - RADAR_PCB
     rx, ry = RADAR_CENTER
     ow, oh = RADAR_W + 2 * FIT + 4, RADAR_H + 2 * FIT + 4
@@ -172,9 +176,14 @@ def kamera_kopf():
            .rect(ow, oh).extrude(RADAR_PCB)
            .cut(cq.Workplane("XY").workplane(offset=z_radar_back - 1).center(rx, ry)
                 .rect(RADAR_W + 2 * FIT, RADAR_H + 2 * FIT).extrude(5)))
-    # gap in the rim for the 5-pin header cable (lower side, towards the lens)
-    cablegap = (cq.Workplane("XY").workplane(offset=z_head_top + 3).center(rx, ry - oh / 2)
-                .rect(14, 6).extrude(50))
+    y_edge = ry - RADAR_H / 2                       # lower edge of the radar board
+    open_side = (cq.Workplane("XY").workplane(offset=z_head_top - 0.01)
+                 .center(rx, y_edge - 3 + PLUG_ZONE / 2 - 0.5).rect(RADAR_W + 2 * FIT + 0.01, PLUG_ZONE + 5)
+                 .extrude(50))
+    plug_window = (cq.Workplane("XY").workplane(offset=z_head_bot - 1)
+                   .center(rx, y_edge - 3 + PLUG_ZONE / 2 - 0.5).rect(RADAR_W + 2 * FIT, PLUG_ZONE + 5)
+                   .extrude(HEAD_T + 2))
+    cablegap = open_side.union(plug_window)
     part = head.union(so).union(posts).union(rim).union(lip).cut(cablegap)
     return part
 
