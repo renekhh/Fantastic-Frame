@@ -1,7 +1,8 @@
 #!/bin/bash
-# Morgen-Ansage auf dem Mac einrichten (SoX, Python-Paket, Autostart).
-#   bash install_mac.sh       -> einrichten und starten
-#   bash install_mac.sh aus   -> Autostart ausschalten
+# Morgen-Ansage auf dem Mac einrichten.
+#   bash install_mac.sh         -> nur vorbereiten (SoX, Python, Kalender-Test), startet NICHTS
+#   bash install_mac.sh start   -> Dienst mit Autostart einschalten (erst wenn der ESP32 fertig ist)
+#   bash install_mac.sh aus     -> Dienst und Autostart ausschalten
 set -euo pipefail
 DIR="$(cd "$(dirname "$0")" && pwd)"
 NAME="de.fanbox.morgenansage"
@@ -31,7 +32,15 @@ PY="$(brew --prefix)/bin/python3"
 echo "==> 3/4 Test: Texte bauen. Fragt macOS nach dem Kalender -> 'Erlauben' klicken."
 "$DIR/.venv/bin/python" "$DIR/morgenansage.py" --text
 
-echo "==> 4/4 Autostart einrichten ..."
+if [ "${1:-}" != "start" ]; then
+  echo
+  echo "Vorbereitet. Es laeuft noch KEIN Dienst."
+  echo "Probehoeren:  $DIR/.venv/bin/python $DIR/morgenansage.py --test vader"
+  echo "Wenn der ESP32 fertig ist:  bash $DIR/install_mac.sh start"
+  exit 0
+fi
+
+echo "==> 4/4 Dienst mit Autostart einschalten ..."
 mkdir -p "$HOME/Library/LaunchAgents" "$HOME/Library/Logs"
 cat > "$PLIST" <<PL
 <?xml version="1.0" encoding="UTF-8"?>

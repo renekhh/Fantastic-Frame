@@ -18,7 +18,7 @@ ab 4 Uhr alle 30 Minuten:                         Radar: Bewegung!
 | Ordner | Inhalt |
 |---|---|
 | `hub/morgenansage.py` | Programm für den Mac (Text, Stimme, Effekte, Webserver) |
-| `hub/install_mac.sh` | richtet alles auf dem Mac ein, inkl. Autostart |
+| `hub/install_mac.sh` | bereitet den Mac vor; `start` schaltet den Dienst erst ein, wenn die Hardware fertig ist |
 | `hub/einstellungen.beispiel.json` | Vorlage für eigene Einstellungen |
 | `esp32/morgenansage/morgenansage.ino` | Programm für den ESP32 |
 | `tests/` | automatische Tests (`python3 -m pytest tests`) |
@@ -70,7 +70,7 @@ Zwei Bauteile an 5V und GND: am besten mit einer WAGO-Klemme verteilen.
 5. **Projekt auf den Mac holen:**
 
 ```bash
-git clone https://github.com/renekhh/fantastic-frame.git ~/fantastic-frame
+git clone -b claude/eager-mccarthy-b06sh5 https://github.com/renekhh/fantastic-frame.git ~/fantastic-frame
 ```
 
 6. **Einstellungen anlegen** (Stimme Markus, Wetter Hamburg):
@@ -84,6 +84,14 @@ cp ~/fantastic-frame/software/morgenansage/hub/einstellungen.beispiel.json ~/fan
 
 ```bash
 bash ~/fantastic-frame/software/morgenansage/hub/install_mac.sh
+```
+
+Das startet noch **keinen Dienst**, sondern bereitet nur vor.
+
+**Erst wenn der ESP32 fertig ist** (Teil 2), den Dienst mit Autostart einschalten:
+
+```bash
+bash ~/fantastic-frame/software/morgenansage/hub/install_mac.sh start
 ```
 
 **Erfolg:** Am Ende stehen die Texte für alle Figuren mit deinen echten Terminen im Terminal.
@@ -126,7 +134,7 @@ Log: `tail -f ~/Library/Logs/morgenansage.log` · Autostart aus: `bash install_m
 **Nach Änderungen** (z. B. neue Version aus dem Repo):
 
 ```bash
-cd ~/fantastic-frame && git pull && bash software/morgenansage/hub/install_mac.sh
+cd ~/fantastic-frame && git pull && bash software/morgenansage/hub/install_mac.sh start
 ```
 
 ## Einstellungen (`hub/einstellungen.json`)
