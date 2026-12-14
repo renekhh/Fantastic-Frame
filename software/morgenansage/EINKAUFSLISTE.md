@@ -12,7 +12,7 @@
 | 6 | **USB-C-Kabel mit Datenleitungen**, 1–2 m | Programm aufspielen und Strom | überall | 5 € |
 | 7 | **Jumper-Kabel Buchse–Buchse** (falls nicht genug da) | Verbindungen, ohne Löten | Reichelt, Amazon | 3 € |
 
-**Summe:** ca. 15–20 € für Teil 1 und 2. Mit allen Teilen ca. 30–40 €.
+**Summe:** ca. 15–20 € für Teil 1 und 2. Mit allen Teilen ca. 40–45 €.
 
 Hinweis: Beim Verstärker liegen die Stiftleisten meist **lose** bei. Sie werden angelötet,
 das sind 7 Lötpunkte, eine gute erste Übung. Beim Joy-IT-ESP32 sind sie normalerweise schon angelötet.
