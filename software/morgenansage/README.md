@@ -29,7 +29,7 @@ ab 4 Uhr alle 30 Minuten:                         Radar: Bewegung!
 |---|---|
 | ESP32-DevKit (Joy-IT NodeMCU ESP32, USB-C, Reichelt) | neu |
 | MAX98357A I2S-Verstärker | neu |
-| Lautsprecher 3 W | alter Rahmen |
+| Lautsprecher 4 Ω, 3 W (im geschlossenen Gehäuse) | alter Rahmen |
 | Radar WT4101A-C04 (5,8 GHz, 4–12 V, Ausgang 3,3 V) | alter Rahmen, ausgelötet |
 | USB-C-Netzteil 5 V / 2 A + USB-C-Kabel **mit Daten** | |
 
