@@ -6,9 +6,11 @@ const system = ({ ground = { light: "#FFFFFF", dark: "#1F1F1F" }, well = { light
   return { ground, well, ink, gray, accent, muted, t, second: (s, font = 15, o = {}) => t(s, font, "regular", { color: gray, ...o }),
     root: { containerBackground: { linear: [ground, ground] }, tint: accent, color: ink, lineGap: 3, padding: 4, ...FULL } }; };
 const P = (light, dark) => ({ light, dark });
-// Fantastic Frames look of the presentations: black ground, white type, the brand blue of the price pills. TINT: that blue lightened for text on black
-const BLUE = "#0054A4", GOLD = "#7FB0F0", WARN = "#FF9F8A", TRACK = "#FFFFFF2E", LEFT = { maxWidth: "infinity", frameAlign: "leading" };
-const S = system({ ground: "#000000", well: "#161616", ink: "#FFFFFF", gray: "#FFFFFFB8", accent: GOLD, muted: "#FFFFFF9E" });
+// Fantastic Frames design system: surface white, ink, muted; no brand color (accent = ink without a club). Dark mode = the cover: black, white, cover-muted
+const INK = P("#0B0B0D", "#FFFFFF"), BLUE = INK, GOLD = INK, WARN = P("#B3261E", "#FF9F8A"), TRACK = P("#D9DEE6", "#FFFFFF2E"), LEFT = { maxWidth: "infinity", frameAlign: "leading" };
+// the chart takes 1 color for both modes: grays that read on white and on black
+const C_FC = "#A8B0BC", C_NOW = "#5C6676";
+const S = system({ ground: P("#FFFFFF", "#000000"), well: P("#F2F3F5", "#16181C"), ink: INK, gray: P("#4E5663", "#A8B0BC"), accent: INK, muted: P("#4E5663", "#A8B0BC") });
 const { t, second, root } = S;
 
 const FORMATS = new Map(), formatOf = (locale, options) => { const key = locale + JSON.stringify(options); if (!FORMATS.has(key)) FORMATS.set(key, new Intl.DateTimeFormat(locale, options)); return FORMATS.get(key); };
@@ -41,10 +43,10 @@ widget = {
     const has = s.at > 0 && (s.sh || s.am), sh = s.sh || { u: 0, yu: 0, g: 0, fu: null, fg: 0 }, am = s.am || { u: 0, yu: 0, g: 0, fu: null, fg: 0 };
     const u = sh.u + am.u, yu = sh.yu + am.yu, fu = sh.fu != null || am.fu != null ? (sh.fu ?? sh.u) + (am.fu ?? am.u) : null, g = sh.g + am.g;
     const old = has && dayKey(s.at, z) !== dayKey(ctx.now, z), stale = has && ctx.now - s.at > 20 * 60000;
-    const arrowOf = (a, b, font = 17) => Icon(a > b ? "trend-up" : a < b ? "trend-down" : "equals", { font, style: "bold", color: a > b ? GOLD : "#FFFFFF", label: a > b ? "Mehr als gestern" : a < b ? "Weniger als gestern" : "Wie gestern", hidden: !has });
+    const arrowOf = (a, b, font = 17) => Icon(a > b ? "trend-up" : a < b ? "trend-down" : "equals", { font, style: "bold", color: a > b ? INK : S.gray, label: a > b ? "Mehr als gestern" : a < b ? "Weniger als gestern" : "Wie gestern", hidden: !has });
     const label = (o = {}) => old ? second("Stand " + formatOf("de-DE", { timeZone: z, day: "numeric", month: "numeric" }).format(new Date(s.at)) + ", " + hm(s.at, z), 15, o)
       : stale ? second("Stand " + hm(s.at, z) + " Uhr", 15, o) : second(o.words || "FanBox heute", 15, o);
-    const hero = (font, unit) => HStack({ spacing: 8, height: font * 1.2, align: "center" }, t(has ? num(u) + (unit ? " Stück" : "") : "–", font, "bold", { contentTransition: "numericText", accentable: true, privacy: true, minScale: 0.7 }), arrowOf(u, yu));
+    const hero = (font, unit) => HStack({ spacing: 8, height: font * 1.2, align: "center" }, t(has ? num(u) + (unit ? " Stück" : "") : "–", font, "heavy", { contentTransition: "numericText", accentable: true, privacy: true, minScale: 0.7 }), arrowOf(u, yu));
     const fcText = (short) => fu == null ? (has ? "Prognose ab der nächsten vollen Stunde" : "Wartet auf die Mac-App") : (short ? "Prognose ~" : "Prognose bis 24 Uhr ~") + num(fu) + (s.fh != null ? " (Stand " + s.fh + " Uhr)" : "");
     const again = Button({ action: "refresh" }, Icon("arrow-clockwise", { label: "Aktualisieren", font: 17, style: "bold", color: S.gray, width: 32, height: 32, frameAlign: "topTrailing" }));
     // the motif: a track from 0 to the forecast, today's units fill it
@@ -69,17 +71,17 @@ widget = {
     const top = (w, btn) => VStack({ align: "leading", spacing: 0, width: w },
       HStack({ spacing: 8, height: 32, maxWidth: "infinity" }, label({ ...LEFT, words: "FanBox-Stück heute" }), btn ? again : null),
       HStack({ spacing: 12, height: 41, maxWidth: "infinity" }, hero(34, false), Spacer({ minLength: 0 }),
-        VStack({ align: "trailing", spacing: 1 }, t(fu != null ? "~" + num(fu) + " bis 24 Uhr" : "Prognose: –", 15, "bold", { color: "#FFFFFF", background: BLUE, cornerRadius: 6, padding: { horizontal: 8 }, height: 24, privacy: true }),
+        VStack({ align: "trailing", spacing: 1 }, t(fu != null ? "~" + num(fu) + " bis 24 Uhr" : "Prognose: –", 15, "bold", { color: P("#FFFFFF", "#000000"), background: INK, cornerRadius: 6, padding: { horizontal: 8 }, height: 24, privacy: true }),
           second(metaWarn ? "Meta-Traffic ⚠ " + s.mpct + " %" : fu != null && s.fh != null ? "Prognose von " + s.fh + " Uhr" : has ? "ab der vollen Stunde" : "", 13, { color: metaWarn ? WARN : S.gray }))),
       gap(6), bar(w));
     const TOP = 32 + 41 + 6 + 10, BOARD = 2 * 22 + 2;
     const clubList = (rh, btnPad) => s.clubs.length ? List({ id: "clubs", spacing: 0 }, Header({ height: 32, padding: { trailing: btnPad ? 32 : 0 } }, t("Vereine: Stand → 24 Uhr", 17, "semibold", { minScale: 0.8, ...LEFT })),
       s.clubs.map(([name, n, fc], i) => HStack({ spacing: 12, height: rh, maxWidth: "infinity" }, t(i + 1 + ".", 15, "semibold", { width: 24, color: i ? S.gray : GOLD, monospacedDigit: true }), t(name, 15, i ? "regular" : "semibold", { privacy: true, ...LEFT }),
-        t(num(n), 15, "semibold", { privacy: true, monospacedDigit: true, fixedSize: true, color: i ? "#FFFFFF" : GOLD }), second("→ ~" + num(fc), 15, { privacy: true, monospacedDigit: true, width: 64, frameAlign: "trailing" }))))
+        t(num(n), 15, "semibold", { privacy: true, monospacedDigit: true, fixedSize: true, color: INK }), second("→ ~" + num(fc), 15, { privacy: true, monospacedDigit: true, width: 64, frameAlign: "trailing" }))))
       : VStack({ align: "leading", spacing: 4, ...FULL, frameAlign: "topLeading" }, t("Vereine heute", 17, "semibold"), second(has ? "Noch kein Verkauf heute" : "Kommt mit den ersten Zahlen"));
     // forecast of each hour against the count at that hour
-    const chart = (w, h) => s.hist.length >= 2 ? VStack({ align: "leading", spacing: 6, width: w, height: h }, HStack({ spacing: 12, height: 16 }, t("Prognose", 13, "semibold", { color: GOLD }), second("Stand zur vollen Stunde", 13, { ...LEFT })),
-        Chart({ type: "line", lineWidth: 2.5, data: s.hist.map(x => ({ x: String(x[0]), y: x[1], series: "Prognose", color: GOLD })).concat(s.hist.map(x => ({ x: String(x[0]), y: x[2], series: "Stand", color: "#FFFFFF" }))), yAxis: false, legend: false, axisColor: S.gray, privacy: true, height: h - 22, maxWidth: "infinity" }))
+    const chart = (w, h) => s.hist.length >= 2 ? VStack({ align: "leading", spacing: 6, width: w, height: h }, HStack({ spacing: 6, height: 16 }, Capsule({ fill: C_FC, width: 14, height: 4 }), second("Prognose", 13, { fixedSize: true }), Spacer({ minLength: 6, maxWidth: 6 }), Capsule({ fill: C_NOW, width: 14, height: 4 }), second("Stand zur vollen Stunde", 13, { ...LEFT })),
+        Chart({ type: "line", lineWidth: 2.5, data: s.hist.map(x => ({ x: String(x[0]), y: x[1], series: "Prognose", color: C_FC })).concat(s.hist.map(x => ({ x: String(x[0]), y: x[2], series: "Stand", color: C_NOW }))), yAxis: false, legend: false, axisColor: S.gray, privacy: true, height: h - 22, maxWidth: "infinity" }))
       : VStack({ align: "leading", spacing: 4, width: w, height: h }, t("Prognose und Stand je Stunde", 15, "semibold"), second("Der Verlauf füllt sich mit jeder vollen Stunde.", 13, { lineLimit: 2 }));
     if (f === "extraWide") { const cw = (W - 72) / 2;
       return HStack({ ...root, spacing: 32, align: "top" }, VStack({ align: "leading", spacing: 12, width: cw, maxHeight: "infinity" }, top(cw, false), board(cw), chart(cw, H - 40 - TOP - BOARD - 24)),
