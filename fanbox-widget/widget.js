@@ -6,10 +6,12 @@ const system = ({ ground = { light: "#FFFFFF", dark: "#1F1F1F" }, well = { light
   return { ground, well, ink, gray, accent, muted, t, second: (s, font = 15, o = {}) => t(s, font, "regular", { color: gray, ...o }),
     root: { containerBackground: { linear: [ground, ground] }, tint: accent, color: ink, lineGap: 3, padding: 4, ...FULL } }; };
 const P = (light, dark) => ({ light, dark });
-// Fantastic Frames design system, cover look in both modes (asked): black, white, cover-muted; no brand color (accent = ink without a club)
-const INK = "#FFFFFF", BLUE = INK, GOLD = INK, WARN = "#FF9F8A", TRACK = "#FFFFFF2E", LEFT = { maxWidth: "infinity", frameAlign: "leading" };
+// Fantastic Frames design system, cover look (asked): black, white, cover-muted, cover-accent blue; club colors as accents in the ranking; green and red for the trend
+const INK = "#FFFFFF", BLUE = "#2F8FE5", GOLD = "#5AA8F0", UP = "#34C759", DOWN = "#FF6B5E", WARN = "#FF9F8A", TRACK = "#FFFFFF2E", LEFT = { maxWidth: "infinity", frameAlign: "leading" };
 // chart on black: forecast in dim gray, the count in white
-const C_FC = "#5C6676", C_NOW = "#FFFFFF";
+const C_FC = "#5C6676", C_NOW = "#2F8FE5";
+const CLUB = [["hsv", "#5B8FD6"], ["schalke", "#1F5FD1"], ["bvb", "#FDE100"], ["dortmund", "#FDE100"], ["bayern", "#DC052D"], ["gladbach", "#00A04F"]];
+const clubColor = n => (CLUB.find(([k]) => n.toLowerCase().includes(k)) || [0, "#A8B0BC"])[1];
 const S = system({ ground: "#000000", well: "#16181C", ink: INK, gray: "#A8B0BC", accent: INK, muted: "#A8B0BC" });
 const { t, second, root } = S;
 
@@ -43,7 +45,7 @@ widget = {
     const has = s.at > 0 && (s.sh || s.am), sh = s.sh || { u: 0, yu: 0, g: 0, fu: null, fg: 0 }, am = s.am || { u: 0, yu: 0, g: 0, fu: null, fg: 0 };
     const u = sh.u + am.u, yu = sh.yu + am.yu, fu = sh.fu != null || am.fu != null ? (sh.fu ?? sh.u) + (am.fu ?? am.u) : null, g = sh.g + am.g;
     const old = has && dayKey(s.at, z) !== dayKey(ctx.now, z), stale = has && ctx.now - s.at > 20 * 60000;
-    const arrowOf = (a, b, font = 17) => Icon(a > b ? "trend-up" : a < b ? "trend-down" : "equals", { font, style: "bold", color: a > b ? INK : S.gray, label: a > b ? "Mehr als gestern" : a < b ? "Weniger als gestern" : "Wie gestern", hidden: !has });
+    const arrowOf = (a, b, font = 17) => Icon(a > b ? "trend-up" : a < b ? "trend-down" : "equals", { font, style: "bold", color: a > b ? UP : a < b ? DOWN : S.gray, label: a > b ? "Mehr als gestern" : a < b ? "Weniger als gestern" : "Wie gestern", hidden: !has });
     const label = (o = {}) => old ? second("Stand " + formatOf("de-DE", { timeZone: z, day: "numeric", month: "numeric" }).format(new Date(s.at)) + ", " + hm(s.at, z), 15, o)
       : stale ? second("Stand " + hm(s.at, z) + " Uhr", 15, o) : second(o.words || "FanBox heute", 15, o);
     const hero = (font, unit) => HStack({ spacing: 8, height: font * 1.2, align: "center" }, t(has ? num(u) + (unit ? " Stück" : "") : "–", font, "heavy", { contentTransition: "numericText", accentable: true, privacy: true, minScale: 0.7 }), arrowOf(u, yu));
@@ -71,12 +73,12 @@ widget = {
     const top = (w, btn) => VStack({ align: "leading", spacing: 0, width: w },
       HStack({ spacing: 8, height: 32, maxWidth: "infinity" }, label({ ...LEFT, words: "FanBox-Stück heute" }), btn ? again : null),
       HStack({ spacing: 12, height: 41, maxWidth: "infinity" }, hero(34, false), Spacer({ minLength: 0 }),
-        VStack({ align: "trailing", spacing: 1 }, t(fu != null ? "~" + num(fu) + " bis 24 Uhr" : "Prognose: –", 15, "bold", { color: "#000000", background: INK, cornerRadius: 6, padding: { horizontal: 8 }, height: 24, privacy: true }),
+        VStack({ align: "trailing", spacing: 1 }, t(fu != null ? "~" + num(fu) + " bis 24 Uhr" : "Prognose: –", 15, "bold", { color: "#000000", background: BLUE, cornerRadius: 6, padding: { horizontal: 8 }, height: 24, privacy: true }),
           second(metaWarn ? "Meta-Traffic ⚠ " + s.mpct + " %" : fu != null && s.fh != null ? "Prognose von " + s.fh + " Uhr" : has ? "ab der vollen Stunde" : "", 13, { color: metaWarn ? WARN : S.gray }))),
       gap(6), bar(w));
     const TOP = 32 + 41 + 6 + 10, BOARD = 2 * 22 + 2;
     const clubList = (rh, btnPad) => s.clubs.length ? List({ id: "clubs", spacing: 0 }, Header({ height: 32, padding: { trailing: btnPad ? 32 : 0 } }, t("Vereine: Stand → 24 Uhr", 17, "semibold", { minScale: 0.8, ...LEFT })),
-      s.clubs.map(([name, n, fc], i) => HStack({ spacing: 12, height: rh, maxWidth: "infinity" }, t(i + 1 + ".", 15, "semibold", { width: 24, color: i ? S.gray : GOLD, monospacedDigit: true }), t(name, 15, i ? "regular" : "semibold", { privacy: true, ...LEFT }),
+      s.clubs.map(([name, n, fc], i) => HStack({ spacing: 12, height: rh, maxWidth: "infinity" }, t(i + 1 + ".", 15, "semibold", { width: 24, color: i ? S.gray : GOLD, monospacedDigit: true }), Capsule({ fill: clubColor(name), width: 5, height: 18 }), t(name, 15, i ? "regular" : "semibold", { privacy: true, ...LEFT }),
         t(num(n), 15, "semibold", { privacy: true, monospacedDigit: true, fixedSize: true, color: INK }), second("→ ~" + num(fc), 15, { privacy: true, monospacedDigit: true, width: 64, frameAlign: "trailing" }))))
       : VStack({ align: "leading", spacing: 4, ...FULL, frameAlign: "topLeading" }, t("Vereine heute", 17, "semibold"), second(has ? "Noch kein Verkauf heute" : "Kommt mit den ersten Zahlen"));
     // forecast of each hour against the count at that hour
