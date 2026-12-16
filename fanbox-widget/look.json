@@ -1,0 +1,8 @@
+{"level": 2, "use": "office", "core": "FanBox units sold today in total and per channel (Webshop, Amazon), trend vs yesterday at the same time, hourly forecast until midnight vs the actual count, club ranking with forecast", "asked": "same look as the webshop widget", "theme": false, "build": "rates",
+"things": ["stadium scoreboard", "departure board", "fan scarf", "match ticket", "half-time score", "price tag"],
+"ideas": [
+{"name": "Half-time score", "body": "deep red field, white digits, gold for the forecast track", "holds": "big total, two channel scores side by side like a scoreboard, track total vs forecast", "detail": "no club emblems", "own": false, "ground": "#9E0117 #810010 #FFFFFF #FFD57B, dark #69040D", "type": "default", "rows": "rank, club, units, forecast", "fit": 5, "calm": false},
+{"name": "Departure board", "body": "black board, white rows, gold numbers", "holds": "each channel a row with units and forecast", "detail": "no chart", "own": false, "ground": "#111111 #FFFFFF #FFD57B, dark #111111", "type": "monospaced", "rows": "channel, units, forecast", "fit": 4, "calm": false},
+{"name": "Ticket", "body": "ticket stub with a perforation between channels", "holds": "stub = total, body = channels", "detail": "no clubs in medium", "own": false, "ground": "#F6F4EF #1A1A1A #C8102E, dark #1C1C1C", "type": "default", "rows": "club, units", "fit": 3, "calm": false},
+{"name": "Plain card", "body": "white card, ink and gray, one red accent", "holds": "total hero, two numbers below, forecast line", "detail": "nothing decorative", "own": false, "ground": "#FFFFFF #111111 #E4002B, dark #000000", "type": "default", "rows": "club, units", "fit": 4, "calm": true}
+]}
