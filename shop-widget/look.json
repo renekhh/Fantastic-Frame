@@ -1,0 +1,8 @@
+{"level": 2, "use": "office", "core": "Webshop units sold today, trend vs yesterday at the same time, forecast until midnight, revenue, top clubs", "asked": "", "theme": false, "build": "rates",
+"things": ["departure board", "stadium scoreboard", "price tag", "receipt", "parcel label", "fan scarf"],
+"ideas": [
+{"name": "Scoreboard", "body": "black board, white digits, red accent for down", "holds": "big digits = units today, small line = yesterday same time, bar = progress to forecast", "detail": "no clubs logos", "own": false, "ground": "#111111 #FFFFFF #E4002B #8A8A8A, dark #111111", "type": "default", "rows": "club name left, units right, monospaced", "fit": 5, "calm": false},
+{"name": "Timetable", "body": "white card, black ink, red line like the Mac view", "holds": "units hero, forecast as track to midnight, clubs as rows", "detail": "no revenue chart", "own": false, "ground": "#FFFFFF #111111 #E4002B #6B6B6B, dark #121212", "type": "default", "rows": "rank, club, units", "fit": 5, "calm": false},
+{"name": "Receipt", "body": "paper strip with dashed rules", "holds": "lines of units, euro, forecast total", "detail": "no history", "own": false, "ground": "#F6F6F4 #1A1A1A #C8102E, dark #1C1C1C", "type": "monospaced", "rows": "dotted leaders", "fit": 3, "calm": false},
+{"name": "Plain card", "body": "white card, ink and gray, one red accent for the progress line", "holds": "units hero, forecast under it, hourly bars today vs yesterday", "detail": "nothing decorative", "own": false, "ground": "#FFFFFF #111111 #E4002B, dark #000000", "type": "default", "rows": "club, units", "fit": 4, "calm": true}
+]}

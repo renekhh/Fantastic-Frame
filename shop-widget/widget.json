@@ -1,0 +1,35 @@
+{
+ "skill": "90c5cee9.2fdf35a7",
+ "harness": "1.1",
+ "name": "Webshop heute",
+ "prompt": "Webshop-Verkäufe von heute aus Shopify: Stückzahl als große Zahl, Pfeil hoch oder runter gegenüber gestern zur selben Uhrzeit, Prognose bis Mitternacht und Umsatz, dazu die Vereine (FanBoxen) als Ranking. Muss ja fast realtime sein, also ungefähr alle 15 Minuten.",
+ "look": {
+  "level": 2,
+  "style": "Timetable",
+  "idea": "Webshop units today against yesterday, and forecast",
+  "hero": "units sold today with the trend arrow",
+  "archetype": "number",
+  "palette": "deep red, white ink, gold accent",
+  "type": "default, number 48 and 34"
+ },
+ "hosts": [],
+ "location": false,
+ "settings": [],
+ "connector": {
+  "name": "Shopify",
+  "tools": [
+   "graphql_query"
+  ],
+  "reads": [
+   "graphql_query"
+  ]
+ },
+ "updates": [
+  {
+   "kind": "poll",
+   "origin": "asked",
+   "words": "muss ja fast realtime sein",
+   "minutes": 15
+  }
+ ]
+}
