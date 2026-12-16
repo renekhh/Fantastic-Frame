@@ -1,8 +1,8 @@
 {
- "skill": "90c5cee9.f2945be7",
+ "skill": "90c5cee9.c3892ebf",
  "harness": "1.1",
  "name": "FanBox heute",
- "prompt": "FanBox-Verkäufe heute aus Webshop und Amazon, gesamt und je Kanal, mit Pfeil gegen gestern zur selben Zeit, der stündlichen Prognose bis Mitternacht neben dem aktuellen Stand und dem Vereins-Ranking. Die Mac-App schreibt die Zahlen in die Datei verkaufsmonitor.json im SharePoint-Ordner Verkaufsmonitor (General Management), das Widget liest sie über Microsoft 365. Der aktuelle Verkauf so aktuell wie möglich, die Prognose jede Stunde. Ein Tipp auf die Zahlen öffnet die Shopify-Statistik.",
+ "prompt": "FanBox-Verkäufe heute aus Webshop und Amazon, gesamt und je Kanal, mit Pfeil gegen gestern zur selben Zeit, der stündlichen Prognose bis Mitternacht neben dem aktuellen Stand und dem Vereins-Ranking. Die Mac-App schreibt die Zahlen in die Datei verkaufsmonitor.json im SharePoint-Ordner Verkaufsmonitor (General Management), das Widget liest sie über Microsoft 365. Der aktuelle Verkauf so aktuell wie möglich, die Prognose jede Stunde. Ein Tipp irgendwo auf das Widget öffnet die Live-Ansicht (Live View) von Shopify.",
  "look": {
   "level": 2,
   "style": "Departure board",

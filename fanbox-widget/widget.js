@@ -10,8 +10,8 @@ const P = (light, dark) => ({ light, dark });
 const INK = "#FFFFFF", BLUE = "#2F8FE5", GOLD = "#5AA8F0", UP = "#34C759", DOWN = "#FF6B5E", WARN = "#FF9F8A", TRACK = "#FFFFFF2E", LEFT = { maxWidth: "infinity", frameAlign: "leading" };
 // chart on black: forecast in dim gray, the count in white
 const C_FC = "#5C6676", C_NOW = "#2F8FE5";
-// a tap on the numbers opens the Shopify analytics of the shop (asked)
-const GO = "https://admin.shopify.com/store/szda8q-gu/analytics", go = n => Link(GO, n);
+// a tap anywhere opens the Shopify Live View of the shop (asked), so no refresh button
+const GO = "https://admin.shopify.com/store/szda8q-gu/dashboards/live", go = n => Link(GO, n);
 const CLUB = [["hsv", "#5B8FD6"], ["schalke", "#1F5FD1"], ["bvb", "#FDE100"], ["dortmund", "#FDE100"], ["bayern", "#DC052D"], ["gladbach", "#00A04F"]];
 const clubColor = n => (CLUB.find(([k]) => n.toLowerCase().includes(k)) || [0, "#A8B0BC"])[1];
 const S = system({ ground: "#000000", well: "#16181C", ink: INK, gray: "#A8B0BC", accent: INK, muted: "#A8B0BC" });
@@ -41,7 +41,7 @@ widget = {
       meta: o.meta && o.meta.st ? String(o.meta.st) : null, mpct: o.meta && typeof o.meta.pct === "number" ? o.meta.pct : null });
   },
   actions: { async refresh(ctx) { await widget.load(ctx); } },
-  leftOut: { small: ["refresh"] },
+  leftOut: { small: ["refresh"], medium: ["refresh"], large: ["refresh"], extraLarge: ["refresh"] },
   render(ctx) {
     const s = ctx.state, f = ctx.family, W = ctx.width, H = ctx.height, z = ctx.timeZone, col = { ...root, align: "leading", spacing: 0 };
     const has = s.at > 0 && (s.sh || s.am), sh = s.sh || { u: 0, yu: 0, g: 0, fu: null, fg: 0 }, am = s.am || { u: 0, yu: 0, g: 0, fu: null, fg: 0 };
@@ -67,20 +67,20 @@ widget = {
       metaWarn ? t("Meta-Traffic ⚠ " + s.mpct + " %", 13, "semibold", { color: WARN, ...LEFT }) : second(fu != null ? "Prognose ~" + num(fu) : "Prognose: –", 13, { privacy: true, ...LEFT }))));
     const gap = n => Spacer({ minLength: n, maxHeight: n });
     if (f === "medium") { const lw = W - 40 - 150 - 16;
-      return VStack(col, HStack({ spacing: 8, height: 32, maxWidth: "infinity" }, label({ ...LEFT }), again),
-        go(VStack({ align: "leading", spacing: 0, maxWidth: "infinity", maxHeight: "infinity" }, HStack({ spacing: 16, align: "top", maxWidth: "infinity" },
+      return VStack(col, go(VStack({ align: "leading", spacing: 0, maxWidth: "infinity", maxHeight: "infinity" }, HStack({ spacing: 8, height: 32, maxWidth: "infinity" }, label({ ...LEFT })),
+        HStack({ spacing: 16, align: "top", maxWidth: "infinity" },
           VStack({ align: "leading", spacing: 0, width: lw }, hero(34, false), second(has ? "Stück, gest. " + num(yu) : "Stück heute", 15, { privacy: true, ...LEFT })),
           VStack({ align: "leading", spacing: 4, width: 150 }, [["Webshop", s.sh], ["Amazon", s.am]].map(([n, c]) => HStack({ spacing: 4, width: 150, height: 18 }, t(n, 13, "semibold", { ...LEFT }), t(has && c ? num(c.u) : "–", 13, "semibold", { privacy: true, monospacedDigit: true, fixedSize: true }), t(has && c && c.fu != null ? "~" + num(c.fu) : "", 13, "semibold", { color: GOLD, privacy: true, monospacedDigit: true, width: 40, frameAlign: "trailing" }))))),
         Spacer({ minLength: 0 }), bar(W - 40), gap(3), second(metaWarn ? "Meta-Traffic eingebrochen (" + s.mpct + " % vom Normal)" : fcText(false), 13, { privacy: true, ...LEFT, color: metaWarn ? WARN : S.gray })))); }
     const top = (w, btn) => VStack({ align: "leading", spacing: 0, width: w },
-      HStack({ spacing: 8, height: 32, maxWidth: "infinity" }, label({ ...LEFT, words: "FanBox-Stück heute" }), btn ? again : null),
-      go(VStack({ align: "leading", spacing: 0, width: w }, HStack({ spacing: 12, height: 41, maxWidth: "infinity" }, hero(34, false), Spacer({ minLength: 0 }),
+      HStack({ spacing: 8, height: 32, maxWidth: "infinity" }, label({ ...LEFT, words: "FanBox-Stück heute" })),
+      HStack({ spacing: 12, height: 41, maxWidth: "infinity" }, hero(34, false), Spacer({ minLength: 0 }),
         VStack({ align: "trailing", spacing: 1 }, t(fu != null ? "~" + num(fu) + " bis 24 Uhr" : "Prognose: –", 15, "bold", { color: "#000000", background: BLUE, cornerRadius: 6, padding: { horizontal: 8 }, height: 24, privacy: true }),
           second(metaWarn ? "Meta-Traffic ⚠ " + s.mpct + " %" : fu != null && s.fh != null ? "Prognose von " + s.fh + " Uhr" : has ? "ab der vollen Stunde" : "", 13, { color: metaWarn ? WARN : S.gray }))),
-      gap(6), bar(w))));
+      gap(6), bar(w));
     const TOP = 32 + 41 + 6 + 10, BOARD = 2 * 22 + 2;
-    const clubList = (rh, btnPad) => s.clubs.length ? List({ id: "clubs", spacing: 0 }, Header({ height: 32, padding: { trailing: btnPad ? 32 : 0 } }, t("Vereine: Stand → 24 Uhr", 17, "semibold", { minScale: 0.8, ...LEFT })),
-      s.clubs.map(([name, n, fc], i) => (rh >= 32 ? go : x => x)(HStack({ spacing: 12, height: rh, maxWidth: "infinity" }, t(i + 1 + ".", 15, "semibold", { width: 24, color: i ? S.gray : GOLD, monospacedDigit: true }), Capsule({ fill: clubColor(name), width: 5, height: 18 }), t(name, 15, i ? "regular" : "semibold", { privacy: true, ...LEFT }),
+    const clubList = (rh, btnPad) => s.clubs.length ? List({ id: "clubs", spacing: 0 }, Header({ height: 32, padding: { trailing: btnPad ? 32 : 0 } }, go(t("Vereine: Stand → 24 Uhr", 17, "semibold", { minScale: 0.8, ...LEFT, height: 32 }))),
+      s.clubs.map(([name, n, fc], i) => go(HStack({ spacing: 12, height: rh, maxWidth: "infinity" }, t(i + 1 + ".", 15, "semibold", { width: 24, color: i ? S.gray : GOLD, monospacedDigit: true }), Capsule({ fill: clubColor(name), width: 5, height: 18 }), t(name, 15, i ? "regular" : "semibold", { privacy: true, ...LEFT }),
         t(num(n), 15, "semibold", { privacy: true, monospacedDigit: true, fixedSize: true, color: INK }), second("→ ~" + num(fc), 15, { privacy: true, monospacedDigit: true, width: 64, frameAlign: "trailing" })))))
       : VStack({ align: "leading", spacing: 4, ...FULL, frameAlign: "topLeading" }, t("Vereine heute", 17, "semibold"), second(has ? "Noch kein Verkauf heute" : "Kommt mit den ersten Zahlen"));
     // forecast of each hour against the count at that hour
@@ -88,10 +88,10 @@ widget = {
         Chart({ type: "line", lineWidth: 2.5, data: s.hist.map(x => ({ x: String(x[0]), y: x[1], series: "Prognose", color: C_FC })).concat(s.hist.map(x => ({ x: String(x[0]), y: x[2], series: "Stand", color: C_NOW }))), yAxis: false, legend: false, axisColor: S.gray, privacy: true, height: h - 22, maxWidth: "infinity" }))
       : VStack({ align: "leading", spacing: 4, width: w, height: h }, t("Prognose und Stand je Stunde", 15, "semibold"), second("Der Verlauf füllt sich mit jeder vollen Stunde.", 13, { lineLimit: 2 }));
     if (f === "extraWide") { const cw = (W - 72) / 2;
-      return HStack({ ...root, spacing: 32, align: "top" }, VStack({ align: "leading", spacing: 12, width: cw, maxHeight: "infinity" }, top(cw, false), go(board(cw)), go(chart(cw, H - 40 - TOP - BOARD - 24))),
-        ZStack({ align: "topTrailing", width: cw, maxHeight: "infinity" }, clubList((H - 72) / 7, true), again)); }
+      return HStack({ ...root, spacing: 32, align: "top" }, go(VStack({ align: "leading", spacing: 12, width: cw, maxHeight: "infinity" }, top(cw, false), board(cw), chart(cw, H - 40 - TOP - BOARD - 24))),
+        VStack({ align: "leading", spacing: 0, width: cw, maxHeight: "infinity" }, clubList((H - 72) / 7, false))); }
     const cw = W - 40, xl = f === "extraLarge", CH = 150, rest = H - 40 - TOP - 12 - BOARD - 12 - (xl ? CH + 12 : 0) - 32, rh = rest / (xl ? 6 : 4);
-    return VStack({ ...col, spacing: 12 }, top(cw, true), go(board(cw)), xl ? go(chart(cw, CH)) : null, clubList(rh, false));
+    return VStack({ ...col, spacing: 12 }, go(VStack({ align: "leading", spacing: 12, width: cw }, top(cw, true), board(cw), xl ? chart(cw, CH) : null)), clubList(rh, false));
   },
   extraWide: ctx => widget.render(ctx),
   lockScreen: {
