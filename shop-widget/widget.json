@@ -1,5 +1,5 @@
 {
- "skill": "90c5cee9.2fdf35a7",
+ "skill": "90c5cee9.46d0abfb",
  "harness": "1.1",
  "name": "Webshop heute",
  "prompt": "Webshop-Verkäufe von heute aus Shopify: Stückzahl als große Zahl, Pfeil hoch oder runter gegenüber gestern zur selben Uhrzeit, Prognose bis Mitternacht und Umsatz, dazu die Vereine (FanBoxen) als Ranking. Muss ja fast realtime sein, also ungefähr alle 15 Minuten.",
