@@ -6,11 +6,11 @@ const system = ({ ground = { light: "#FFFFFF", dark: "#1F1F1F" }, well = { light
   return { ground, well, ink, gray, accent, muted, t, second: (s, font = 15, o = {}) => t(s, font, "regular", { color: gray, ...o }),
     root: { containerBackground: { linear: [ground, ground] }, tint: accent, color: ink, lineGap: 3, padding: 4, ...FULL } }; };
 const P = (light, dark) => ({ light, dark });
-// Fantastic Frames design system: surface white, ink, muted; no brand color (accent = ink without a club). Dark mode = the cover: black, white, cover-muted
-const INK = P("#0B0B0D", "#FFFFFF"), BLUE = INK, GOLD = INK, WARN = P("#B3261E", "#FF9F8A"), TRACK = P("#D9DEE6", "#FFFFFF2E"), LEFT = { maxWidth: "infinity", frameAlign: "leading" };
-// the chart takes 1 color for both modes: grays that read on white and on black
-const C_FC = "#A8B0BC", C_NOW = "#5C6676";
-const S = system({ ground: P("#FFFFFF", "#000000"), well: P("#F2F3F5", "#16181C"), ink: INK, gray: P("#4E5663", "#A8B0BC"), accent: INK, muted: P("#4E5663", "#A8B0BC") });
+// Fantastic Frames design system, cover look in both modes (asked): black, white, cover-muted; no brand color (accent = ink without a club)
+const INK = "#FFFFFF", BLUE = INK, GOLD = INK, WARN = "#FF9F8A", TRACK = "#FFFFFF2E", LEFT = { maxWidth: "infinity", frameAlign: "leading" };
+// chart on black: forecast in dim gray, the count in white
+const C_FC = "#5C6676", C_NOW = "#FFFFFF";
+const S = system({ ground: "#000000", well: "#16181C", ink: INK, gray: "#A8B0BC", accent: INK, muted: "#A8B0BC" });
 const { t, second, root } = S;
 
 const FORMATS = new Map(), formatOf = (locale, options) => { const key = locale + JSON.stringify(options); if (!FORMATS.has(key)) FORMATS.set(key, new Intl.DateTimeFormat(locale, options)); return FORMATS.get(key); };
@@ -71,7 +71,7 @@ widget = {
     const top = (w, btn) => VStack({ align: "leading", spacing: 0, width: w },
       HStack({ spacing: 8, height: 32, maxWidth: "infinity" }, label({ ...LEFT, words: "FanBox-Stück heute" }), btn ? again : null),
       HStack({ spacing: 12, height: 41, maxWidth: "infinity" }, hero(34, false), Spacer({ minLength: 0 }),
-        VStack({ align: "trailing", spacing: 1 }, t(fu != null ? "~" + num(fu) + " bis 24 Uhr" : "Prognose: –", 15, "bold", { color: P("#FFFFFF", "#000000"), background: INK, cornerRadius: 6, padding: { horizontal: 8 }, height: 24, privacy: true }),
+        VStack({ align: "trailing", spacing: 1 }, t(fu != null ? "~" + num(fu) + " bis 24 Uhr" : "Prognose: –", 15, "bold", { color: "#000000", background: INK, cornerRadius: 6, padding: { horizontal: 8 }, height: 24, privacy: true }),
           second(metaWarn ? "Meta-Traffic ⚠ " + s.mpct + " %" : fu != null && s.fh != null ? "Prognose von " + s.fh + " Uhr" : has ? "ab der vollen Stunde" : "", 13, { color: metaWarn ? WARN : S.gray }))),
       gap(6), bar(w));
     const TOP = 32 + 41 + 6 + 10, BOARD = 2 * 22 + 2;
