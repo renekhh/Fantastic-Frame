@@ -398,9 +398,10 @@ function buildVolkspark(){
   const g=new THREE.Group(), N=120;
   const se=(a,b,n,t)=>{ const c=Math.cos(t), s=Math.sin(t); return [a*F*Math.sign(c)*Math.abs(c)**(2/n), b*F*Math.sign(s)*Math.abs(s)**(2/n)]; };
   const R=(a,b,n)=>Array.from({length:N},(_,i)=>se(a,b,n,i/N*Math.PI*2));
-  const out=R(119,101.5,4), open=R(82,66,5), pit=R(60,42,9);
-  // Ringe von außen unten über Dach und Tribüne bis zum Innenraum, zurück über den Boden: ein geschlossener Körper
-  const LV=[[out,0],[out,30*H],[open,36*H],[open,33*H],[pit,1.5*H],[pit,0]];
+  const out=R(119,101.5,4), open=R(82,66,5), mid=R(72,56,6), mid2=R(70.5,54.5,6), pit=R(60,42,9);
+  // Ringe von außen unten über Dach und Tribünen (Ober- und Unterrang mit Logenband) bis zum Innenraum,
+  // zurück über den Boden: ein geschlossener Körper
+  const LV=[[out,0],[out,30*H],[open,36*H],[open,33*H],[mid,16*H],[mid2,13*H],[pit,1.5*H],[pit,0]];
   const strip=(ra,ya,rb,yb,pos)=>{ for(let i=0;i<N;i++){ const j=(i+1)%N;
     const a=[ra[i][0],ya,-ra[i][1]], b=[ra[j][0],ya,-ra[j][1]], c=[rb[j][0],yb,-rb[j][1]], d=[rb[i][0],yb,-rb[i][1]];
     pos.push(...a,...b,...c,...a,...c,...d); } };
@@ -412,7 +413,8 @@ function buildVolkspark(){
   const ex=part(geo(fix(all)), M.facade); ex.visible=false; ex.userData.exportOnly=true; g.add(ex);
   // Sichtbare Teile in Farbe (nicht gedruckt, gleiche Flächen)
   const vis=(k,m)=>{ const p=[]; const [ra,ya]=LV[k], [rb,yb]=LV[k+1]; strip(ra,ya,rb,yb,p); g.add(noExp(part(geo(fix(p)), m))); };
-  vis(0,M.facade); vis(1,M.white); vis(2,M.white); vis(3,M.hsv); vis(4,M.hsv);
+  vis(0,M.facade); vis(1,M.white); vis(2,M.white); vis(3,M.hsv); vis(4,M.dark); vis(5,M.hsv); vis(6,M.hsv);
+  addStadiumDetail(g, out, open);
   // Spielfeld mit Linien (wird auf den Stoff gedruckt)
   const pf=noExp(part(box(105,0.08,68), M.pitch, 0, 0.04*H, 0)); pf.userData.pitchDecal=true; g.add(pf);
   const white=mat(0xffffff), lw=0.6, ln=(x,z,w,d)=>{ const o=noExp(part(new THREE.BoxGeometry(w*F,0.02,d*F), white, x*F, 0.1*H+0.01, z*F)); g.add(o); };
@@ -420,6 +422,43 @@ function buildVolkspark(){
   for (const sx of [1,-1]){ ln(sx*(52.5-8.25),0,lw,40.3); ln(sx*(52.5-16.5/2),20.15,16.5,lw); ln(sx*(52.5-16.5/2),-20.15,16.5,lw); }
   const cc=noExp(part(new THREE.RingGeometry((9.15-lw/2)*F,(9.15+lw/2)*F,48), white, 0, 0.1*H+0.012, 0)); cc.rotation.x=-Math.PI/2; g.add(cc);
   return g;
+}
+
+// Feinheiten aus Manifold (gedruckt): Wabenmuster auf dem Dach und Fassadenstützen.
+// Rasterweite in mm fest (wie das Wabenmuster des Rahmens), Stege 0,8 mm = zwei Düsenbahnen.
+const HEX = {cell:3.2, rib:0.8, up:0.5};
+function addStadiumDetail(g, out, open){
+  const h0=30*H, h1=36*H, Fm=F;
+  manifold().then(M3=>{
+    const {CrossSection, Manifold}=M3, P=r=>new CrossSection([r]);
+    const outer=P(out), inner=P(open), parts=[];
+    // Dachhöhe an Punkt (x,y): 0 am Außenrand (30 m) bis 1 an der Öffnung (36 m)
+    const sup=(x,y,a,b,n)=>(Math.abs(x/a)**n+Math.abs(y/b)**n)**(1/n);
+    const roofH=(x,y)=>{ const f1=sup(x,y,119*Fm,101.5*Fm,4), f2=sup(x,y,82*Fm,66*Fm,5); const u=Math.max(0,Math.min(1,(f2-1)/((f2-1)+(1-f1)||1))); return h1+(h0-h1)*u; };
+    const width=(66-0)*0+ (101.5-66)*Fm;   // schmalste Dachbreite in mm
+    if (width >= 6){
+      const band=outer.offset(-0.6,'Miter').subtract(inner.offset(0.6,'Miter'));
+      // Sechseck-Raster (Spitzen oben), Zellen um die halbe Stegbreite verkleinert
+      const c=HEX.cell, r=(c-HEX.rib)/Math.sqrt(3), dx=c, dy=c*Math.sqrt(3)/2, ext=125*Fm, cells=[];
+      for (let j=-Math.ceil(ext/dy); j<=Math.ceil(ext/dy); j++) for (let i=-Math.ceil(ext/dx)-1; i<=Math.ceil(ext/dx)+1; i++){
+        const cx=i*dx+(j&1?dx/2:0), cy=j*dy; if (Math.abs(cx)>ext||Math.abs(cy)>ext) continue;
+        cells.push(Array.from({length:6},(_,k)=>{ const a=Math.PI/6+k*Math.PI/3; return [cx+r*Math.cos(a), cy+r*Math.sin(a)]; })); }
+      const ribs=band.subtract(new CrossSection(cells,'Positive'));
+      parts.push(ribs.extrude(1).warp(v=>{ const t=v[2]; v[2]=roofH(v[0],v[1])-0.6+t*(0.6+HEX.up); }));
+    }
+    // Fassadenstützen: 0,8 mm breite Lisenen rundum, 0,5 mm vor der Fassade
+    const spokes=[]; const n=Math.round(2*Math.PI*110*Fm/6);   // etwa alle 6 mm
+    for (let k=0;k<n;k++){ const a=k/n*Math.PI*2, ca=Math.cos(a), sa=Math.sin(a), w=0.4, L=140*Fm;
+      spokes.push([[-sa*w,ca*w],[L*ca-sa*w,L*sa+ca*w],[L*ca+sa*w,L*sa-ca*w],[sa*w,-ca*w]]); }
+    const cols=outer.offset(0.5,'Miter').subtract(outer.offset(-0.3,'Miter')).intersect(new CrossSection(spokes,'NonZero'));
+    if (cols.area()>0) parts.push(cols.extrude(h0-0.3));
+    if (!parts.length) return;
+    const man=Manifold.union(parts); if (man.status()!=='NoError' || man.isEmpty()){ console.warn('Stadion-Details', man.status()); return; }
+    const mesh=man.getMesh(), v=mesh.vertProperties, t=mesh.triVerts, np=mesh.numProp, pos=new Float32Array(t.length*3);
+    for (let i=0;i<t.length;i++){ const j=t[i]*np; pos[i*3]=v[j]; pos[i*3+1]=v[j+2]; pos[i*3+2]=-v[j+1]; }
+    man.delete(); parts.forEach(p=>p.delete());
+    const o=part(geo(pos), M.white); o.userData.id=g.userData.id; g.add(o);
+  }).catch(e=>console.warn('Stadion-Details', e));
 }
 
 const LMS = [

@@ -22,7 +22,9 @@ Elbphilharmonie, Michel, Fernsehturm (Heinrich-Hertz-Turm) und Millerntor-Stadio
     Trainingsplätze, Arena, Volkspark) und Weit 1:6.000 (1,4 km, Stadion 40 mm, Höhen 1,5-fach).
     „Rasen offen“ spart das Spielfeld aus (grüner Stoff, Linien aufgedruckt); in Mittel und Weit bringt
     „Grün offen“ mehr Klangfläche (12 % bzw. 32 % des Lautsprechers). Das Stadion ist ein geschlossener Ring:
-    Fassade 30 m, Dach bis 36 m, Tribünen hinab zum Innenraum. Klang: Stadion, HSV-Rufe, Stadionhorn.
+    Fassade 30 m, Dach bis 36 m, Ober- und Unterrang mit Logenband. Gedruckte Details: Wabenmuster auf
+    dem Dach (Zellen 3,2 mm, Stege 0,8 mm, 0,5 mm erhaben – in Nah und Mittel, in Weit ist das Dach zu schmal)
+    und Fassadenstützen etwa alle 6 mm. Klang: Stadion, HSV-Rufe, Stadionhorn.
   - **Übersicht 1:12.500** – 2,8 × 2,8 km, alle vier Wahrzeichen am echten Ort, Höhen 2-fach überhöht.
 - **Druckprüfung**: Alles schmaler als 0,8 mm (zwei Bahnen der 0,4-mm-Düse) wird entfernt und in der
   Vorschau rot gezeigt. Detail: 24 von 503 Gebäuden zu schmal, Übersicht: 1.535 von 5.204.
