@@ -304,13 +304,17 @@ function buildElphi(foot){
   const roof=[]; waveCap(roof, dense, [minX,...cuts,maxX], x=>wave(x)+0.02, true);
   g.add(noExp(part(geo(pg), M.glass))); g.add(noExp(part(geo(roof), M.white)));
   for (let k=1;k<4;k++){ const bp=[]; wallTris(bp,[shrink(dense,-0.02)], y0+k*9*H, y0+k*9*H+0.25); g.add(noExp(part(geo(bp), M.dark))); }
-  // Druckkörper des Glasaufbaus: geschlossen, über der Plaza-Fuge (wie die dunkle Fuge in der Farbansicht)
+  // Druckkörper des Glasaufbaus: über der Plaza-Fuge, die drei dunklen Geschosslinien werden umlaufende Fugen
+  const G=Math.max(0.4, 0.25*H*4), lines=[1,2,3].map(k=>y0+k*9*H), inset=shrink(dense, 0.4), exo=[];
+  const prism=(r,a,b)=>{ const q=[]; wallTris(q,[r],a,b); capTris(q,[r],b); capTris(q,[r],a,false); return q; };
+  let yb=y0; for (const L of lines){ exo.push(prism(dense, yb, L-G/2)); exo.push(prism(inset, L-G/2-0.05, L+G/2+0.05)); yb=L+G/2; }
   const ex=[];
   for (let i=0;i<pts.length;i++){
     const p=pts[i], q=pts[(i+1)%pts.length], dx=q.x-p.x, dy=q.y-p.y, want=[dy*s,0,dx*s];
-    pushTri(ex,[p.x,y0,-p.y],[q.x,y0,-q.y],[q.x,wave(q.x),-q.y],want); pushTri(ex,[p.x,y0,-p.y],[q.x,wave(q.x),-q.y],[p.x,wave(p.x),-p.y],want);
+    pushTri(ex,[p.x,yb,-p.y],[q.x,yb,-q.y],[q.x,wave(q.x),-q.y],want); pushTri(ex,[p.x,yb,-p.y],[q.x,wave(q.x),-q.y],[p.x,wave(p.x),-p.y],want);
   }
-  waveCap(ex, dense, [minX,...cuts,maxX], wave, true); capTris(ex,[dense],y0,false);
+  waveCap(ex, dense, [minX,...cuts,maxX], wave, true); capTris(ex,[dense],yb,false);
+  for (const q of exo){ const o=part(geo(q), M.glass); o.visible=false; o.userData.exportOnly=true; g.add(o); }
   // Plaza: zurückgesetzter Kern, trägt den Glasaufbau, bildet im Druck die umlaufende Fuge
   const pz=[], core=shrink(ring, Math.max(0.6, 2*F)); wallTris(pz,[core],brickH-0.1,y0+0.1); capTris(pz,[core],y0+0.1); capTris(pz,[core],brickH-0.1,false);
   const pm=part(geo(pz), M.dark); pm.visible=false; pm.userData.exportOnly=true; g.add(pm);
@@ -383,18 +387,31 @@ function buildTower(){
   g.add(part(cyl(9.5,9.5,6,28), M.conc, 0, 3*H, 0));
   return g;
 }
+// Millerntor (FC St. Pauli): vier eigene Tribünen mit Backsteinfassade, offene Ecken.
+// Gegengerade zum Heiligengeistfeld (DOM) mit weißem Dach und Dreiecks-Bindern, Haupttribüne gegenüber mit Solardach.
 function buildStadium(){
-  const g=new THREE.Group();
-  const L=105, W=68, sd=22, sh=24;
+  const g=new THREE.Group(), L=105, W=68, gap=6;
   g.add(part(box(L+8,0.6,W+8), M.pitch, 0, 0.3*H, 0));
-  g.add(part(box(0.8,0.7,W), mat(0xffffff), 0, 0.35*H, 0));
-  const stand=len=>{ const s=new THREE.Shape(); s.moveTo(0,0); s.lineTo(sd*F,0); s.lineTo(sd*F,sh*H); s.lineTo(0,4*H); s.closePath();
-    const eg=new THREE.ExtrudeGeometry(s,{depth:len*F,bevelEnabled:false}); eg.translate(0,0,-len*F/2); return eg; };
-  for (const [x,z,ry,len] of [[L/2+4,0,0,W+8],[-(L/2+4),0,Math.PI,W+8],[0,W/2+4,-Math.PI/2,L+8+2*sd],[0,-(W/2+4),Math.PI/2,L+8+2*sd]]){
-    const s=part(stand(len), M.brown, x*F, 0, z*F); s.rotation.y=ry; g.add(s);
-    const roof=part(box(sd+8,1.2,len), M.white); roof.position.set((x? Math.sign(x)*(Math.abs(x)+sd/2-4):0)*F, (sh+1.5)*H, (z? Math.sign(z)*(Math.abs(z)+sd/2-4):0)*F);
-    if (!x) roof.rotation.y=Math.PI/2; g.add(roof);
-  }
+  const lite=mat(0x58a84c);   // Mähstreifen, nur Farbe
+  for (let i=0;i<12;i+=2) g.add(noExp(part(box(L/12,0.05,W), lite, (-L/2+L/24+i*L/12)*F, 0.62*H, 0)));
+  g.add(noExp(part(box(0.8,0.1,W), mat(0xffffff), 0, 0.64*H, 0)));
+  // Tribüne im Querschnitt: vorn niedrige Brüstung, Ränge steigen nach hinten, hinten Fassade; Dach liegt hinten auf
+  const stand=(len,d,hb,seat,roof,place)=>{ const [x,z,ry]=place, sg=new THREE.Group(); sg.position.set(x*F,0,z*F); sg.rotation.y=ry; g.add(sg);
+    const ex=(pts,depth,m,exp=true)=>{ const sh=new THREE.Shape(); sh.moveTo(pts[0][0]*F,pts[0][1]*H); for (const q of pts.slice(1)) sh.lineTo(q[0]*F,q[1]*H); sh.closePath();
+      const eg=new THREE.ExtrudeGeometry(sh,{depth:depth*F,bevelEnabled:false}); eg.translate(0,0,-depth*F/2); const o=part(eg,m); if(!exp) noExp(o); sg.add(o); return o; };
+    ex([[0,0],[d,0],[d,hb],[d-3,hb],[0,3]], len, M.brick);                                   // Körper mit Rängen
+    ex([[0.6,3.1],[d-3,hb+0.1],[d-3,hb+0.5],[0.6,3.5]], len-2, seat, false);                  // Sitzfarbe
+    ex([[d*0.3,hb-0.4],[d+1,hb-0.4],[d+1,hb+1.4],[d*0.3,hb+1.4]], len+2, roof.m);             // Dach
+    if (roof.binder) for (let k=-2;k<=2;k++){ const py=part(new THREE.ConeGeometry(Math.max(10*F,MINW), 9*H, 4), M.white, (d*0.65)*F, (hb+1.4+4.5)*H, k*len/5.4*F); py.rotation.y=Math.PI/4; sg.add(py); }
+    if (roof.solar) sg.add(noExp(part(new THREE.BoxGeometry((d*0.5)*F, 0.06, (len-6)*F), M.dark, (d*0.6)*F, (hb+1.4)*H+0.03, 0)));
+  };
+  const lx=L/2+gap, lz=W/2+gap;
+  stand(L+10, 26, 22, M.dark,  {m:M.white, binder:true}, [0,  lz, -Math.PI/2]);   // Gegengerade (zum DOM)
+  stand(L+10, 30, 26, M.dark,  {m:M.conc, solar:true},   [0, -lz,  Math.PI/2]);   // Haupttribüne
+  stand(W+10, 22, 20, M.red,   {m:M.conc},               [ lx, 0, 0]);            // Nordkurve
+  stand(W+10, 30, 24, M.conc,  {m:M.conc},               [-lx, 0, Math.PI]);      // Südkurve
+  // Eckgebäude zwischen Süd und Haupttribüne, die anderen Ecken bleiben offen
+  g.add(part(box(26, 18, 26), M.brick, -(lx+13)*F, 9*H, -(lz+13)*F));
   return g;
 }
 
@@ -490,13 +507,13 @@ function budeDach(pos, x0, x1, y0, y1, z0, zr){   // Satteldach entlang x (Karte
 const DOM_RAD = [-75, -205];
 const DOM_GASSE = [[-45,-330],[-62,-245],[-40,-140],[0,-20],[35,110],[70,260]];
 function buildDom(foot){
-  const g=new THREE.Group(), U=Math.max(F,H)*1.5;   // Riesenrad rund und etwas größer als echt, damit es druckbar bleibt
+  const g=new THREE.Group(), U=F*2.2;   // Riesenrad rund und gut doppelt so groß wie echt: der Blickfang des Motivs
   const Pm=MAP.mm_per_m;                              // Lage maßstabsgetreu, nur die Objekte wachsen mit der Größe
   const poly = foot ? foot.r_m.reduce((o,v,i)=>(i%2?o[o.length-1].push(v):o.push([v]),o),[]) : [[-110,-330],[200,-330],[200,330],[-110,330]];
   const at=(o,x,y)=>{ o.position.x=x*Pm; o.position.z=-y*Pm; return o; };
   // Riesenrad: Kranz, Speichen, Gondeln, A-Böcke und Sockel – Radebene Ost-West, von Süden gut zu sehen
   const rad=at(new THREE.Group(), ...DOM_RAD); rad.rotation.y=0.25; g.add(rad);
-  const Rw=27, hub=31, rim=2.6, d=Math.max(2*F, 1.2);
+  const Rw=27, hub=31, rim=3, d=Math.max(2*F, 1.4);
   const sh=new THREE.Shape(); sh.absarc(0,0,Rw*U,0,Math.PI*2,false);
   const ho=new THREE.Path(); ho.absarc(0,0,(Rw-rim)*U,0,Math.PI*2,true); sh.holes.push(ho);
   const wg=new THREE.ExtrudeGeometry(sh,{depth:d, bevelEnabled:false, curveSegments:64}); wg.translate(0,0,-d/2);
@@ -515,10 +532,13 @@ function buildDom(foot){
   const gasseD=(x,y)=>Math.min(...DOM_GASSE.slice(1).map((p,i)=>segD(x,y,DOM_GASSE[i],p)));
   const fc=foot?foot.c:[0,0], mf=MAP.lmfoot?.millerntor;
   const mill = mf ? {x:(mf.c[0]-fc[0])/Pm, y:(mf.c[1]-fc[1])/Pm, c:Math.cos(mf.a*Math.PI/180), s:Math.sin(mf.a*Math.PI/180)} : null;
-  const inMill=(x,y,m)=>{ if(!mill) return false; const dx=x-mill.x, dy=y-mill.y, lx=dx*mill.c+dy*mill.s, ly=-dx*mill.s+dy*mill.c; return Math.abs(lx)<82+m && Math.abs(ly)<64+m; };
+  const inMill=(x,y,m)=>{ if(!mill) return false; const dx=x-mill.x, dy=y-mill.y, lx=dx*mill.c+dy*mill.s, ly=-dx*mill.s+dy*mill.c; return Math.abs(lx)<90+m && Math.abs(ly)<72+m; };
   const blds = MAP.buildings.filter(b=>!b.lm).map(bboxOf);
   const onBld=(x,y,m)=>{ const X=fc[0]+x*Pm, Y=fc[1]+y*Pm, r=m*Pm; return blds.some(q=>X>q[0]-r&&X<q[2]+r&&Y>q[1]-r&&Y<q[3]+r); };
-  const free=(x,y,r)=>inPoly(x,y) && edgeD(x,y)>r+4 && gasseD(x,y)>r+5 && Math.hypot(x-DOM_RAD[0],y-DOM_RAD[1])>r+44 && !inMill(x,y,r+6) && !onBld(x,y,r+3);
+  const free=(x,y,r)=>inPoly(x,y) && edgeD(x,y)>r+4 && gasseD(x,y)>r+5 && !nearRad(x,y,r) && !inMill(x,y,r+6) && !onBld(x,y,r+3);
+  // Riesenrad freihalten: Rechteck in Radebene (Kranz plus Gondeln) und quer dazu (Böcke und Sockel)
+  const nearRad=(x,y,r)=>{ const dx=x-DOM_RAD[0], dy=y-DOM_RAD[1], c=Math.cos(rad.rotation.y), sn=Math.sin(rad.rotation.y);
+    const lx=dx*c+dy*sn, ly=-dx*sn+dy*c; return Math.abs(lx)<(Rw+4)*U/Pm+r+4 && Math.abs(ly)<Math.max(16, 9*U/Pm)+r; };
   let seed=7; const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
   const taken=[], ok=(x,y,r)=>free(x,y,r) && taken.every(t=>Math.hypot(x-t[0],y-t[1])>r+t[2]+1.5);
   // Fahrgeschäfte zuerst: Karussells (Pavillon mit Kegeldach)

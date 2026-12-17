@@ -26,10 +26,13 @@ Elbphilharmonie, Michel, Fernsehturm (Heinrich-Hertz-Turm) und Millerntor-Stadio
     Kissendach (44 Felder, 5 Reihen, bis 1,2 mm gewölbt, tiefe Fugen) und Fassadenfalten unter jeder Fuge –
     in Nah und Mittel; in Weit ist das Dach dafür zu schmal. Keine Masten. Klang: Stadion, HSV-Rufe, Stadionhorn.
   - **St. Pauli & DOM** – eigenes Motiv: Hamburger DOM auf dem Heiligengeistfeld über dem Lautsprecher
-    (Riesenrad 1,5-fach vergrößert an der Südspitze beim Eingang Millerntorplatz, Richtung Reeperbahn; Buden
+    (Riesenrad 2,2-fach vergrößert als Blickfang an der Südspitze beim Eingang Millerntorplatz, Richtung Reeperbahn; Buden
     und Karussells unregelmäßig über den ganzen Platz verteilt, mit Hauptgasse, frei von Stadion und Häusern), Millerntor und Tanzende Türme (85 m und 75 m mit
     Knick, auf gemeinsamem Sockel). Nah 1:5.000 (1,1 km) und Weit 1:7.500 (1,7 km, mit Reeperbahn,
     Landungsbrücken und Elbe, Höhen 1,5-fach). Klang: Jahrmarktsorgel, Stadionchor, Clubbass vom Kiez.
+  - **Millerntor** (in allen Motiven): vier eigene Tribünen mit Backsteinfassade und offenen Ecken, Gegengerade zum
+    DOM mit weißem Dach und Dreiecks-Bindern, Haupttribüne mit Solardach, Nordkurve mit roten Sitzen, Eckgebäude
+    an der Südkurve, Rasen mit Mähstreifen.
   - **Übersicht 1:12.500** – 2,8 × 2,8 km, alle vier Wahrzeichen am echten Ort, Höhen 2-fach überhöht.
 - **Druckprüfung**: Alles schmaler als 0,8 mm (zwei Bahnen der 0,4-mm-Düse) wird entfernt und in der
   Vorschau rot gezeigt. Detail: 24 von 503 Gebäuden zu schmal, Übersicht: 1.535 von 5.204.
@@ -53,7 +56,7 @@ Elbphilharmonie, Michel, Fernsehturm (Heinrich-Hertz-Turm) und Millerntor-Stadio
   bleibt 8 Sekunden sichtbar.
 - **Fugen statt Farben:** Wo in der Farbansicht zwei Farben aneinanderstoßen, hat das gedruckte Modell eine Stufe
   oder Fuge, damit es auch einfarbig Kontur hat: Volksparkstadion (Schattenfuge unter dem Dach außen und innen,
-  Umgang mit Logenwand zwischen Ober- und Unterrang), Elphi (Plaza-Fuge zwischen Backstein und Glas),
+  Umgang mit Logenwand zwischen Ober- und Unterrang), Elphi (Plaza-Fuge zwischen Backstein und Glas, die drei dunklen Geschosslinien als umlaufende Fugen 0,4 mm),
   Fernsehturm (rot-weiße Antenne abwechselnd dicker und dünner).
 - **Einstellungen je Motiv:** Rahmenfarbe, Kartenstil, Wahrzeichen bunt/weiß, Klangfläche und Stoff werden pro Motiv
   (Hafen, Volkspark, St. Pauli) gespeichert und nicht auf die anderen übertragen. „Originalgröße“ setzt ein einzelnes Wahrzeichen auf seine Größe zurück.
