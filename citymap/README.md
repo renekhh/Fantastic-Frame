@@ -58,6 +58,8 @@ Elbphilharmonie, Michel, Fernsehturm (Heinrich-Hertz-Turm) und Millerntor-Stadio
   oder Fuge, damit es auch einfarbig Kontur hat: Volksparkstadion (Schattenfuge unter dem Dach außen und innen,
   Umgang mit Logenwand zwischen Ober- und Unterrang), Elphi (Plaza-Fuge zwischen Backstein und Glas, die drei dunklen Geschosslinien als umlaufende Fugen 0,4 mm),
   Fernsehturm (rot-weiße Antenne abwechselnd dicker und dünner).
+- **Bedruckter Stoff (Standard):** Unter offenen Flächen liegt ein bedruckter Stoff – blau unter dem Wasser, grün
+  unter Grünflächen und Rasen. Einfarbige Stoffe (Blau, Grün, Schwarz, Rot, Sand) bleiben wählbar.
 - **Einstellungen je Motiv:** Rahmenfarbe, Kartenstil, Wahrzeichen bunt/weiß, Klangfläche und Stoff werden pro Motiv
   (Hafen, Volkspark, St. Pauli) gespeichert und nicht auf die anderen übertragen. „Originalgröße“ setzt ein einzelnes Wahrzeichen auf seine Größe zurück.
 - OSM-Häuser unter einem Wahrzeichen werden automatisch ausgeblendet (Vorschau und STL), z. B. beim frei

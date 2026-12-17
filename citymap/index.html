@@ -271,7 +271,7 @@ const STYLES = {
 };
 const FRAMES = {schwarz:{name:'Schwarz',c:0x1d1d1f}, weiss:{name:'Weiß',c:0xf1f1ef}, eiche:{name:'Eiche',c:0xb88b5c}};
 const mats = {plate:mat(0xf3f0e9), bld:mat(0xffffff), road:mat(0xe4dfd4), water:mat(0x8fb3cf,{roughness:0.35}), park:mat(0xdbe1cf),
-  bad:mat(0xe8452c,{emissive:0x5a0d05}), fab:mat(0x2c5a86,{roughness:1}), spk:new THREE.MeshBasicMaterial({color:0xe8452c, transparent:true, opacity:0.28, depthWrite:false})};
+  bad:mat(0xe8452c,{emissive:0x5a0d05}), fab:mat(0x2c5a86,{roughness:1}), fabW:mat(0x2c5a86,{roughness:1}), spk:new THREE.MeshBasicMaterial({color:0xe8452c, transparent:true, opacity:0.28, depthWrite:false})};
 
 /* ---------- Wahrzeichen ---------- */
 let F=1, H=1; // mm pro Meter (Grundriss / Höhe) inkl. Größe des Wahrzeichens
@@ -611,13 +611,13 @@ const DEF = {
 /* ---------- Zustand ---------- */
 let MAP=null, sel=null, mapGroup=null;
 const cache = {};
-const state = {fmt:'detail', frame:'schwarz', style:'papier', check:false, spk:false, open:'zu', halt:'gitter', stoff:'blau', lmc:'bunt', lm:{detail:null, alle:null, uebersicht:null}};
+const state = {stoffV:1, fmt:'detail', frame:'schwarz', style:'papier', check:false, spk:false, open:'zu', halt:'gitter', stoff:'farbig', lmc:'bunt', lm:{detail:null, alle:null, uebersicht:null}};
 // Wahrzeichen bunt (Anschauung) oder weiß wie gedruckt: dann nur die Teile, die auch in der STL landen
 const LMCS = {bunt:'Wahrzeichen bunt', weiss:'Wahrzeichen weiß (wie gedruckt)'};
 // Klangfläche: Wasser/Grün als Durchbruch, darunter Stoff. „Gitter“ hält alles in einem Teil.
 const OPENS = {zu:'Geschlossen', rasen:'Rasen offen', wasser:'Wasser offen', gruen:'Grün offen', beides:'Wasser + Grün'};
 const HALTS = {gitter:'Mit Gitter (ein Teil)', frei:'Ganz offen (Teile auf Stoff kleben)'};
-const STOFFS = {blau:['Blau',0x2c5a86], gruen:['Grün',0x4d7a45], schwarz:['Schwarz',0x1f2226], rot:['Rot',0xa3332c], sand:['Sand',0xcdb98f]};
+const STOFFS = {farbig:['Bedruckt: Wasser blau, Grün grün',0x4d7a45], blau:['Blau',0x2c5a86], gruen:['Grün',0x4d7a45], schwarz:['Schwarz',0x1f2226], rot:['Rot',0xa3332c], sand:['Sand',0xcdb98f]};
 const BRIDGE=1.2, RIM=3, GRID_P=4, GRID_W=0.8, GRID_H=0.6, SPK=[-49,49,-39,59];
 const objs = {}, lmHidden = {};
 const LMSTATE = () => state.lm[state.fmt] || {};
@@ -665,7 +665,7 @@ function apply(){
   });
   updateCleared();
   const op=state.open, U=mapGroup.userData;
-  mats.fab.color.setHex(STOFFS[state.stoff][1]);
+  mats.fab.color.setHex(STOFFS[state.stoff][1]); fabVis();
   U.water.visible = !(op==='wasser'||op==='beides'); U.park.visible = !(op==='gruen'||op==='beides');
   if (objs.volkspark) objs.volkspark.traverse(o=>{ if(o.userData.pitchDecal) o.visible = op!=='rasen' && state.lmc!=='weiss'; });
   scheduleOpen();
@@ -708,7 +708,7 @@ function renderUI(){
   $('chk').classList.toggle('on', state.check); $('spk').classList.toggle('on', state.spk);
   $('opens').innerHTML = Object.entries(OPENS).filter(([k])=>k!=='rasen'||MAP.pitch?.length).filter(([k])=>!['wasser','beides'].includes(k)||MAP.water.length).map(([k,n])=>`<button data-open="${k}" class="${state.open===k?'on':''}">${n}</button>`).join('');
   $('halts').innerHTML = state.open==='zu' ? '' : Object.entries(HALTS).map(([k,n])=>`<button data-halt="${k}" class="${state.halt===k?'on':''}">${n}</button>`).join('');
-  $('stoffs').innerHTML = state.open==='zu' ? '' : Object.entries(STOFFS).map(([k,[n,c]])=>`<button data-stoff="${k}" class="${state.stoff===k?'on':''}"><span class="sw" style="background:#${c.toString(16).padStart(6,'0')};width:12px;height:12px;display:inline-block;border-radius:3px;margin-right:6px;vertical-align:-1px"></span>${n}</button>`).join('');
+  $('stoffs').innerHTML = state.open==='zu' ? '' : Object.entries(STOFFS).map(([k,[n,c]])=>`<button data-stoff="${k}" class="${state.stoff===k?'on':''}"><span class="sw" style="background:${k==='farbig'?'linear-gradient(135deg,#2c5a86 50%,#4d7a45 50%)':'#'+c.toString(16).padStart(6,'0')};width:12px;height:12px;display:inline-block;border-radius:3px;margin-right:6px;vertical-align:-1px"></span>${n}</button>`).join('');
   renderKlang();
   $('frames').innerHTML = Object.entries(FRAMES).map(([k,f])=>`<button data-frame="${k}" class="${state.frame===k?'on':''}">${f.name}</button>`).join('');
   $('lmcols').innerHTML = Object.entries(LMCS).map(([k,n])=>`<button data-lmc="${k}" class="${state.lmc===k?'on':''}">${n}</button>`).join('');
@@ -738,6 +738,8 @@ function buildMap(m){
   U.bad = add(bad, mats.bad, false);
   const fab = new THREE.Mesh(new THREE.PlaneGeometry(PLATE-0.4, PLATE-0.4), mats.fab);
   fab.rotation.x=-Math.PI/2; fab.position.y=-RELIEF+0.3; fab.receiveShadow=true; fab.visible=false; mapGroup.add(fab); U.fab=fab;
+  // Bedruckter Stoff: unter dem Wasser blau, sonst grün (Grünflächen, Rasen) – nur durch die Öffnungen sichtbar
+  const fw=[]; for (const p of m.water) capTris(fw, p, 0); U.fabW=new THREE.Mesh(geo(fw), mats.fabW); U.fabW.position.y=-RELIEF+0.33; U.fabW.receiveShadow=true; U.fabW.visible=false; mapGroup.add(U.fabW);
   rebuildBld(new Set());
   for (const [k,v] of Object.entries(lmb)) lmHidden[k]=add(v, mats.bld);
 }
@@ -749,7 +751,7 @@ async function load(file){
   return cache[file]=JSON.parse(new TextDecoder().decode(buf));
 }
 // Farben und Klangfläche gelten je Motiv (Hafen, Volkspark, St. Pauli): jeder Rahmen behält seine eigene Einstellung
-const LOOK0 = {frame:'schwarz', style:'papier', lmc:'bunt', stoff:'blau', open:'zu', halt:'gitter'};
+const LOOK0 = {frame:'schwarz', style:'papier', lmc:'bunt', stoff:'farbig', open:'zu', halt:'gitter'};
 const lookOf = () => Object.fromEntries(Object.keys(LOOK0).map(k=>[k, state[k]]));
 async function setFormat(fmt){
   const og=FORMATS[state.fmt]?.grp, ng=FORMATS[fmt].grp;
@@ -823,7 +825,7 @@ $('reset').addEventListener('click', async ()=>{
   clearTimeout(undoTimer); drag=null; oc.enabled=true;
   undo = JSON.stringify(state);
   // Alle Wahrzeichen wieder auf die Karte, an ihren vorgesehenen Platz, in Originalgröße und -drehung.
-  Object.assign(state, {frame:'schwarz', style:'papier', check:false, spk:false, open:'zu', halt:'gitter', stoff:'blau', lmc:'bunt', lm:{detail:null, alle:null, uebersicht:null}});
+  Object.assign(state, {frame:'schwarz', style:'papier', check:false, spk:false, open:'zu', halt:'gitter', stoff:'farbig', lmc:'bunt', lm:{detail:null, alle:null, uebersicht:null}});
   await setFormat(state.fmt); view('tilt');
   $('undo').hidden=false;
   undoTimer=setTimeout(()=>{ undo=null; $('undo').hidden=true; }, 8000);
@@ -931,7 +933,7 @@ async function computeOpen(force=false){
   if (OPEN && OPEN.key===key && OPEN.map===MAP) return OPEN;
   if (OPEN?.base) try{ OPEN.base.delete(); }catch(e){}
   OPEN = {key, map:MAP, C, waterOpen: op==='wasser'||op==='beides', parkOpen: op==='gruen'||op==='beides', rasenOpen: op==='rasen'};
-  if (op==='zu'){ if (U.base.geometry!==U.boxGeo){ U.base.geometry.dispose(); U.base.geometry=U.boxGeo; U.base.position.y=-RELIEF/2; } U.fab.visible=false; return OPEN; }
+  if (op==='zu'){ if (U.base.geometry!==U.boxGeo){ U.base.geometry.dispose(); U.base.geometry=U.boxGeo; U.base.position.y=-RELIEF/2; } U.fab.visible=false; fabVis(); return OPEN; }
   let holes = OPEN.waterOpen && OPEN.parkOpen ? C.W.add(C.P) : OPEN.waterOpen ? C.W : OPEN.parkOpen ? C.P : emptyCS(CrossSection);
   // Wahrzeichen und Häuser brauchen festen Boden
   let solid = C.bld;
@@ -955,10 +957,11 @@ async function computeOpen(force=false){
   OPEN.pieces = state.halt==='frei' ? base.decompose().length : 1;
   if (job===openJob && mapNow===MAP){
     const old=U.base.geometry; U.base.geometry=mfToGeo(base); U.base.position.y=0; if(old!==U.boxGeo) old.dispose();
-    U.fab.visible=true;
+    U.fab.visible=true; fabVis();
   }
   return OPEN;
 }
+function fabVis(){ const U=mapGroup?.userData; if (U?.fabW) U.fabW.visible = !!U.fab.visible && state.stoff==='farbig'; }
 const pc = v => Math.round(v*100).toLocaleString('de-DE')+' %';
 function renderKlang(){
   const el=$('klang'); if(!el) return;
@@ -1116,6 +1119,8 @@ function frameLoop(){
 function start(saved){
   if (saved && saved.lm && 'detail' in saved.lm){
     Object.assign(state, saved);
+    // Einmalig: der alte Standardstoff Blau wird zum bedruckten Stoff (Wasser blau, Grün grün)
+    if (!saved.stoffV){ state.stoffV=1; if (state.stoff==='blau') state.stoff='farbig'; for (const l of Object.values(state.looks||{})) if (l.stoff==='blau') l.stoff='farbig'; }
     if(!OPENS[state.open]) state.open='zu'; if(!HALTS[state.halt]) state.halt='gitter'; if(!STOFFS[state.stoff]) state.stoff='blau'; if(!LMCS[state.lmc]) state.lmc='bunt';
     if(!FRAMES[state.frame]) state.frame='schwarz'; if(!STYLES[state.style]) state.style='papier'; if(!FORMATS[state.fmt]) state.fmt='detail';
   }
@@ -1125,7 +1130,7 @@ function start(saved){
   setFormat(state.fmt).then(()=>{ $('load')?.remove(); view('tilt'); })
     .catch(err=>{ $('load').textContent='Karte konnte nicht geladen werden: '+err.message; });
 }
-window.claude?.hot?.snapshot(()=>({fmt:state.fmt, frame:state.frame, style:state.style, check:state.check, spk:state.spk, open:state.open, halt:state.halt, stoff:state.stoff, lmc:state.lmc, lm:state.lm, looks:state.looks}));
+window.claude?.hot?.snapshot(()=>({fmt:state.fmt, frame:state.frame, style:state.style, check:state.check, spk:state.spk, open:state.open, halt:state.halt, stoff:state.stoff, lmc:state.lmc, lm:state.lm, looks:state.looks, stoffV:1}));
 let stored=null; try{ stored=JSON.parse(localStorage.getItem('cityframe-hh2')); }catch(e){}
 window.claude?.hot?.ready ? window.claude.hot.ready(d=>start(d&&d.lm?d:stored)) : start(window.claude?.hot?.data?.lm ? window.claude.hot.data : stored);
 }
