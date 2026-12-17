@@ -693,8 +693,15 @@ async function load(file){
   const buf=new Uint8Array(got); let o=0; for(const p of parts){ buf.set(p,o); o+=p.length; }
   return cache[file]=JSON.parse(new TextDecoder().decode(buf));
 }
+// Farben und Klangfläche gelten je Motiv (Hafen, Volkspark, St. Pauli): jeder Rahmen behält seine eigene Einstellung
+const LOOK0 = {frame:'schwarz', style:'papier', lmc:'bunt', stoff:'blau', open:'zu', halt:'gitter'};
+const lookOf = () => Object.fromEntries(Object.keys(LOOK0).map(k=>[k, state[k]]));
 async function setFormat(fmt){
-  state.fmt=fmt; sel=null; lastOf[FORMATS[fmt].grp]=fmt;
+  const og=FORMATS[state.fmt]?.grp, ng=FORMATS[fmt].grp;
+  state.looks = state.looks || {};
+  if (og) state.looks[og] = lookOf();
+  if (og!==ng) Object.assign(state, LOOK0, state.looks[ng]||{});
+  state.fmt=fmt; sel=null; lastOf[ng]=fmt;
   MAP = await load(FORMATS[fmt].file);
   buildMap(MAP);
   if (!state.lm[fmt]){ const L={}; for (const l of LMS) if (DEF[fmt][l.id]?.[1]) L[l.id]=defaultLm(l.id); state.lm[fmt]=L; }
@@ -1063,7 +1070,7 @@ function start(saved){
   setFormat(state.fmt).then(()=>{ $('load')?.remove(); view('tilt'); })
     .catch(err=>{ $('load').textContent='Karte konnte nicht geladen werden: '+err.message; });
 }
-window.claude?.hot?.snapshot(()=>({fmt:state.fmt, frame:state.frame, style:state.style, check:state.check, spk:state.spk, open:state.open, halt:state.halt, stoff:state.stoff, lmc:state.lmc, lm:state.lm}));
+window.claude?.hot?.snapshot(()=>({fmt:state.fmt, frame:state.frame, style:state.style, check:state.check, spk:state.spk, open:state.open, halt:state.halt, stoff:state.stoff, lmc:state.lmc, lm:state.lm, looks:state.looks}));
 let stored=null; try{ stored=JSON.parse(localStorage.getItem('cityframe-hh2')); }catch(e){}
 window.claude?.hot?.ready ? window.claude.hot.ready(d=>start(d&&d.lm?d:stored)) : start(window.claude?.hot?.data?.lm ? window.claude.hot.data : stored);
 }

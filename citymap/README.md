@@ -49,8 +49,10 @@ Elbphilharmonie, Michel, Fernsehturm (Heinrich-Hertz-Turm) und Millerntor-Stadio
   (manifold-3d als WebAssembly, `lib/`). Detail-Export ist geschlossen; in der Übersicht kann es
   einzelne berührende Gebäudekanten geben, die der Slicer automatisch repariert.
 - **Zurücksetzen** holt alle Wahrzeichen des Ausschnitts zurück auf die Karte, an ihren vorgesehenen Platz, in
-  Originalgröße und -drehung (dazu Rahmen, Stil, Klangfläche auf Standard); „Rückgängig“ bleibt 8 Sekunden
-  sichtbar. „Originalgröße“ setzt ein einzelnes Wahrzeichen auf seine Größe zurück.
+  Originalgröße und -drehung (dazu Rahmen, Stil, Klangfläche des aktuellen Motivs auf Standard); „Rückgängig“
+  bleibt 8 Sekunden sichtbar.
+- **Einstellungen je Motiv:** Rahmenfarbe, Kartenstil, Wahrzeichen bunt/weiß, Klangfläche und Stoff werden pro Motiv
+  (Hafen, Volkspark, St. Pauli) gespeichert und nicht auf die anderen übertragen. „Originalgröße“ setzt ein einzelnes Wahrzeichen auf seine Größe zurück.
 - OSM-Häuser unter einem Wahrzeichen werden automatisch ausgeblendet (Vorschau und STL), z. B. beim frei
   platzierten Millerntor in der Detailkarte.
 - **Klangfläche**: Wasser, Grün oder beides offen drucken; darunter liegt farbiger Stoff (Farbe wählbar),
