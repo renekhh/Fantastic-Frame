@@ -68,7 +68,7 @@ footer{background:var(--sea);color:#c7d6e2;font-size:13px;padding:14px 20px}
 footer .in{max-width:1400px;margin:0 auto;display:flex;flex-wrap:wrap;gap:6px 20px;justify-content:space-between}
 footer a{color:#fff}
 #out{width:100%;font:13px/1.4 ui-monospace,monospace;height:110px;margin-top:8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:8px}
-#out[hidden]{display:none}
+#out[hidden],#undo[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -85,7 +85,7 @@ footer a{color:#fff}
   <div class="fmt" id="fmts"></div>
   <div class="views">
    <button data-v="top">Von vorn</button><button data-v="tilt">Schräg</button><button data-v="low">Flach</button>
-   <button id="reset">Zurücksetzen</button>
+   <button id="reset">Zurücksetzen</button><button id="undo" hidden>Rückgängig</button>
   </div>
   <div class="hint">Wahrzeichen anfassen und ziehen · Hintergrund ziehen dreht die Ansicht · Zwei Finger / Mausrad zoomt</div>
  </section>
@@ -97,7 +97,7 @@ footer a{color:#fff}
    <div id="selbox" hidden>
     <h3 id="selname"></h3>
     <label class="sl">Drehen <input type="range" id="rot" min="0" max="359" step="1"><span id="rotv"></span></label>
-    <label class="sl">Größe <input type="range" id="scl" min="0.4" max="3" step="0.05"><span id="sclv"></span></label>
+    <label class="sl">Größe <input type="range" id="scl" min="0.3" max="3" step="0.05"><span id="sclv"></span></label>
     <div class="row" style="margin-top:8px">
      <button id="home">Echter Standort</button>
      <button id="play1">Klang anhören</button>
@@ -130,7 +130,8 @@ footer a{color:#fff}
 
   <div>
    <h2>Für die Fertigung</h2>
-   <button id="copy">Konfiguration kopieren</button>
+   <div class="row"><button id="stl" class="pri">Als STL exportieren</button><button id="copy">Konfiguration kopieren</button></div>
+   <p class="note" id="stlmsg" aria-live="polite"></p>
    <textarea id="out" readonly hidden></textarea>
    <p class="note">Positionen in mm ab Bildmitte. Daraus entsteht die Druckdatei: Relief plus gewählte Wahrzeichen.</p>
   </div>
@@ -149,6 +150,7 @@ footer a{color:#fff}
 <script type="module">
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
 {
 const $ = id => document.getElementById(id);
 // Maße aus cad/analyse/ANALYSE.md (STEP-Datei)
@@ -188,12 +190,16 @@ function pushTri(pos, a, b, c, want){
   if (nx*want[0]+ny*want[1]+nz*want[2] < 0) pos.push(...a,...c,...b); else pos.push(...a,...b,...c);
 }
 const vec2 = r => { const o=[]; for (let i=0;i<r.length;i+=2) o.push(new THREE.Vector2(r[i], r[i+1])); return o; };
-function capTris(pos, rings, y){
+function capTris(pos, rings, y, up=true, yf=null){
   const outer = vec2(rings[0]); if (outer.length<3) return;
   const holes = rings.slice(1).map(vec2).filter(h=>h.length>2);
-  const all = outer.concat(...holes);
-  for (const [i,j,k] of THREE.ShapeUtils.triangulateShape(outer, holes))
-    pushTri(pos, [all[i].x,y,-all[i].y], [all[j].x,y,-all[j].y], [all[k].x,y,-all[k].y], [0,1,0]);
+  const all = outer.concat(...holes), Y = v => yf ? yf(v.x) : y;
+  const tris = THREE.ShapeUtils.triangulateShape(outer, holes).map(t=>t.map(i=>[all[i].x, Y(all[i]), -all[i].y]));
+  // Eine Ausrichtung für den ganzen Deckel (nach dem größten Dreieck), damit auch entartete Dreiecke passen
+  let best=0, flip=false;
+  for (const [a,b,c] of tris){ const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];
+    const ny=uz*vx-ux*vz, ar=Math.abs(ny); if (ar>best){ best=ar; flip=(ny<0)===up; } }
+  for (const [a,b,c] of tris) flip ? pos.push(...a,...c,...b) : pos.push(...a,...b,...c);
 }
 function wallTris(pos, rings, y0, y1){
   rings.forEach((r, ri) => {
@@ -251,6 +257,7 @@ const mats = {plate:mat(0xf3f0e9), bld:mat(0xffffff), road:mat(0xe4dfd4), water:
 let F=1, H=1; // mm pro Meter (Grundriss / Höhe) inkl. Größe des Wahrzeichens
 const C = {brick:0x8f4632, brick2:0xa45a40, copper:0x5f9f89, stone:0xe9e1cf, glass:0xcfe0ea, dark:0x2c3a44, conc:0xd9d6cf, white:0xf5f5f2, gold:0xd9a640, pitch:0x3f8f3a, brown:0x5a3a28, red:0xc8372d};
 const M = Object.fromEntries(Object.entries(C).map(([k,v])=>[k, mat(v, k==='glass'?{roughness:0.15,metalness:0.35}:k==='gold'?{metalness:0.7,roughness:0.3}:{})]));
+const noExp = o => (o.userData.noExport=true, o);
 function part(g, m, x=0, y=0, z=0){ const o=new THREE.Mesh(g,m); o.position.set(x,y,z); o.castShadow=o.receiveShadow=true; return o; }
 const rr = r => Math.max(r*F, MINW/2);                 // Radius, nie dünner als druckbar
 const cyl = (r0,r1,h,s=24)=>new THREE.CylinderGeometry(rr(r1),rr(r0),h*H,s);
@@ -260,8 +267,8 @@ function buildElphi(foot){
   const g = new THREE.Group();
   const ring = (foot ? foot.r_m : [-66,24,40,32,47,-50,-65,3]).map(v=>v*F);
   const brickH = 37*H, gapH = 3*H;
-  const pos=[]; wallTris(pos,[ring],0,brickH); capTris(pos,[ring],brickH); g.add(part(geo(pos), M.brick));
-  const p2=[]; wallTris(p2,[shrink(ring, 2*F)],brickH,brickH+gapH); g.add(part(geo(p2), M.dark));
+  const pos=[]; wallTris(pos,[ring],0,brickH); capTris(pos,[ring],brickH); capTris(pos,[ring],0,false); g.add(part(geo(pos), M.brick));
+  const p2=[]; wallTris(p2,[shrink(ring, 2*F)],brickH,brickH+gapH); g.add(noExp(part(geo(p2), M.dark)));
   const dense = densify(ring, 4*F), xs=dense.filter((_,i)=>i%2===0), minX=Math.min(...xs), maxX=Math.max(...xs);
   const wave = x => { const t=(x-minX)/(maxX-minX); return (78 + 26*Math.sin(Math.PI*(t*1.15+0.05))**2 + 8*Math.sin(t*Math.PI*5)*Math.sin(t*Math.PI))*H; };
   const y0 = brickH+gapH, pts = vec2(dense), pg=[], s = THREE.ShapeUtils.isClockWise(pts)?-1:1;
@@ -269,9 +276,17 @@ function buildElphi(foot){
     const p=pts[i], q=pts[(i+1)%pts.length], dx=q.x-p.x, dy=q.y-p.y, want=[dy*s,0,dx*s];
     pushTri(pg,[p.x,y0,-p.y],[q.x,y0,-q.y],[q.x,wave(q.x),-q.y],want); pushTri(pg,[p.x,y0,-p.y],[q.x,wave(q.x),-q.y],[p.x,wave(p.x),-p.y],want);
   }
-  const roof=[]; for (const [i,j,k] of THREE.ShapeUtils.triangulateShape(pts, [])){ const P=[pts[i],pts[j],pts[k]].map(v=>[v.x,wave(v.x)+0.02,-v.y]); pushTri(roof,P[0],P[1],P[2],[0,1,0]); }
-  g.add(part(geo(pg), M.glass)); g.add(part(geo(roof), M.white));
-  for (let k=1;k<4;k++){ const bp=[]; wallTris(bp,[shrink(dense,-0.02)], y0+k*9*H, y0+k*9*H+0.25); g.add(part(geo(bp), M.dark)); }
+  const roof=[]; capTris(roof,[dense],0,true,x=>wave(x)+0.02);
+  g.add(noExp(part(geo(pg), M.glass))); g.add(noExp(part(geo(roof), M.white)));
+  for (let k=1;k<4;k++){ const bp=[]; wallTris(bp,[shrink(dense,-0.02)], y0+k*9*H, y0+k*9*H+0.25); g.add(noExp(part(geo(bp), M.dark))); }
+  // Druckkörper des Glasaufbaus: geschlossen, sitzt direkt auf dem Backstein (ohne Plaza-Fuge)
+  const ex=[];
+  for (let i=0;i<pts.length;i++){
+    const p=pts[i], q=pts[(i+1)%pts.length], dx=q.x-p.x, dy=q.y-p.y, want=[dy*s,0,dx*s];
+    pushTri(ex,[p.x,brickH,-p.y],[q.x,brickH,-q.y],[q.x,wave(q.x),-q.y],want); pushTri(ex,[p.x,brickH,-p.y],[q.x,wave(q.x),-q.y],[p.x,wave(p.x),-p.y],want);
+  }
+  capTris(ex,[dense],0,true,wave); capTris(ex,[dense],brickH,false);
+  const em=part(geo(ex), M.glass); em.visible=false; em.userData.exportOnly=true; g.add(em);
   return g;
 }
 function shrink(r, d){
@@ -298,7 +313,7 @@ function buildMichel(){
   g.add(part(box(20,72,20), M.brick2, tx, 36*H, 0));
   g.add(part(box(16,12,16), M.stone, tx, 78*H, 0));
   for (const [dx,dz,ry] of [[8.1,0,Math.PI/2],[-8.1,0,-Math.PI/2],[0,8.1,0],[0,-8.1,Math.PI]]){
-    const cl=part(new THREE.CircleGeometry(4.2*F,20), M.white, tx+dx*F, 78*H, dz*F); cl.rotation.y=ry; g.add(cl);
+    const cl=noExp(part(new THREE.CircleGeometry(4.2*F,20), M.white, tx+dx*F, 78*H, dz*F)); cl.rotation.y=ry; g.add(cl);
   }
   g.add(part(cyl(7.2,7.2,14,8), M.stone, tx, 91*H, 0));
   for (let i=0;i<8;i++){ const a=i/8*Math.PI*2; g.add(part(cyl(0.9,0.9,12,6), M.copper, tx+Math.cos(a)*8.2*F, 91*H, Math.sin(a)*8.2*F)); }
@@ -342,8 +357,8 @@ const LMS = [
 const byId = Object.fromEntries(LMS.map(l=>[l.id,l]));
 // Startwerte je Maßstab: Größe, an/aus, freie Position (mm) für Wahrzeichen außerhalb des Ausschnitts
 const DEF = {
-  detail:     {elphi:[1,1], michel:[1,1], tower:[0.6,0,[-80,70]], millerntor:[1.2,0,[-75,25]]},
-  uebersicht: {elphi:[1.6,1], michel:[1.5,1], tower:[1,1], millerntor:[1.7,1]},
+  detail:     {elphi:[1,1], michel:[1,1], tower:[0.6,0,[-80,70]], millerntor:[0.5,0,[-75,25]]},
+  uebersicht: {elphi:[1.6,1], michel:[1.5,1], tower:[1,1], millerntor:[1,1]},
 };
 
 /* ---------- Zustand ---------- */
@@ -506,17 +521,22 @@ $('home').addEventListener('click', ()=>{ const s=LMSTATE()[sel]; const d=defaul
 $('rem').addEventListener('click', ()=>{ delete LMSTATE()[sel]; sel=null; apply(); });
 $('play1').addEventListener('click', ()=> sel && sound.one(sel));
 $('chk').addEventListener('click', ()=>{ state.check=!state.check; apply(); });
-// Zurücksetzen: alles auf Anfang, 8 Sekunden lang rückgängig machbar
+// Zurücksetzen: Wahrzeichen (Auswahl, Position, Drehung, Größe), Rahmen, Karte und Ansicht auf Anfang.
+// Daneben 8 Sekunden lang ein eigener Knopf „Rückgängig“.
 let undo=null, undoTimer;
 $('reset').addEventListener('click', async ()=>{
   if (!MAP) return;
-  clearTimeout(undoTimer);
-  if (undo){ const prev=JSON.parse(undo); undo=null; Object.assign(state, prev); await setFormat(state.fmt); $('reset').textContent='Zurücksetzen'; return; }
+  clearTimeout(undoTimer); drag=null; oc.enabled=true;
   undo = JSON.stringify(state);
   Object.assign(state, {frame:'schwarz', style:'papier', check:false, spk:false, lm:{detail:null, uebersicht:null}});
   await setFormat(state.fmt); view('tilt');
-  $('reset').textContent='Rückgängig';
-  undoTimer=setTimeout(()=>{ undo=null; $('reset').textContent='Zurücksetzen'; }, 8000);
+  $('undo').hidden=false;
+  undoTimer=setTimeout(()=>{ undo=null; $('undo').hidden=true; }, 8000);
+});
+$('undo').addEventListener('click', async ()=>{
+  if (!undo) return; clearTimeout(undoTimer);
+  Object.assign(state, JSON.parse(undo)); undo=null; $('undo').hidden=true;
+  await setFormat(state.fmt);
 });
 $('spk').addEventListener('click', ()=>{ state.spk=!state.spk; apply(); });
 $('copy').addEventListener('click', async ()=>{
@@ -527,6 +547,86 @@ $('copy').addEventListener('click', async ()=>{
   try{ await navigator.clipboard.writeText(txt); $('copy').textContent='Kopiert'; }catch(err){ o.select(); $('copy').textContent='Text markiert – bitte kopieren'; }
   setTimeout(()=>$('copy').textContent='Konfiguration kopieren', 2500);
 });
+
+/* ---------- STL-Export: Relief + Wahrzeichen als ein geschlossener Körper ---------- */
+const WATER = 0.6;   // Wasser-Vertiefung im 1,6-mm-Sockel
+let MF = null;
+async function manifold(){
+  if (!MF){ const mod = await import('./lib/manifold.js'); MF = await mod.default(); MF.setup(); }
+  return MF;
+}
+function stlBinary(mesh){
+  const n = mesh.triVerts.length/3, np = mesh.numProp, v = mesh.vertProperties, t = mesh.triVerts;
+  const buf = new ArrayBuffer(84 + n*50), dv = new DataView(buf);
+  const head = 'City Frame Hamburg - Fantastic Frame'; for (let i=0;i<head.length;i++) dv.setUint8(i, head.charCodeAt(i));
+  dv.setUint32(80, n, true);
+  for (let f=0, o=84; f<n; f++, o+=50){
+    const P=[0,1,2].map(k=>{ const i=t[f*3+k]*np; return [v[i],v[i+1],v[i+2]]; });
+    const ux=P[1][0]-P[0][0], uy=P[1][1]-P[0][1], uz=P[1][2]-P[0][2], wx=P[2][0]-P[0][0], wy=P[2][1]-P[0][1], wz=P[2][2]-P[0][2];
+    let nx=uy*wz-uz*wy, ny=uz*wx-ux*wz, nz=ux*wy-uy*wx; const L=Math.hypot(nx,ny,nz)||1;
+    [nx/L,ny/L,nz/L, ...P.flat()].forEach((x,k)=>dv.setFloat32(o+k*4, x, true));
+  }
+  return buf;
+}
+// Three-Netz (Szene, Y oben) → Manifold (STL: Z oben, Unterseite Sockel = 0)
+function meshToManifold(o, k=0){
+  const {Mesh, Manifold} = MF;
+  let g = o.geometry.clone(); g.applyMatrix4(o.matrixWorld);
+  for (const k of Object.keys(g.attributes)) if (k!=='position') g.deleteAttribute(k);
+  g = mergeVertices(g, 1e-4);
+  const p = g.attributes.position.array, vp = new Float32Array(p.length);
+  for (let i=0;i<p.length;i+=3){ vp[i]=p[i]; vp[i+1]=-p[i+2]; vp[i+2]=p[i+1]-CARRIER; }
+  const idx = g.index ? Uint32Array.from(g.index.array) : Uint32Array.from({length:p.length/3},(_, i)=>i);
+  const mesh = new Mesh({numProp:3, vertProperties:vp, triVerts:idx}); mesh.merge();
+  try { const m = new Manifold(mesh); if (m.status()==='NoError' && !m.isEmpty()){
+      // minimal vergrößern (um die eigene Mitte) und 0,05 mm in den Sockel senken: Bauteile überlappen statt sich nur zu berühren
+      const b=m.boundingBox(), c=[0,1,2].map(i=>(b.min[i]+b.max[i])/2), f=1+0.002*(1+k%3);
+      return m.translate([-c[0],-c[1],-c[2]]).scale([f,f,f]).translate([c[0],c[1],c[2]-0.05]); } console.warn('STL status', m.status()); } catch(e){ console.warn('STL err', e.message); }
+  return null;
+}
+async function exportSTL(){
+  const msg=$('stlmsg'), btn=$('stl');
+  btn.disabled=true; msg.textContent='Lade Geometrie-Werkzeug …';
+  try{
+    const {Manifold, CrossSection} = await manifold();
+    const L=LMSTATE(), wait=()=>new Promise(r=>setTimeout(r,0));
+    msg.textContent=`Rechne ${MAP.buildings.length.toLocaleString('de-DE')} Gebäude …`; await wait();
+    const cs = rings => new CrossSection(rings.map(r=>{ const a=[]; for(let i=0;i<r.length;i+=2) a.push([r[i],r[i+1]]); return a; }), 'EvenOdd');
+    let base = Manifold.cube([PLATE,PLATE,RELIEF]).translate([-PLATE/2,-PLATE/2,0]);
+    if (MAP.water.length){
+      base = base.subtract(CrossSection.union(MAP.water.map(cs)).offset(0.03,'Miter').extrude(WATER+0.5).translate([0,0,RELIEF-WATER]));
+    }
+    const parts=[base];
+    // Gebäude reichen bis zum Wassergrund (Pontons) und sind minimal unterschiedlich aufgedickt,
+    // damit sich keine zwei Flächen exakt berühren – so bleibt der Körper sauber geschlossen.
+    MAP.buildings.forEach((b,i)=>{ if (b.lm && L[b.lm]) return;
+      parts.push(cs(b.r).offset(0.05+(i%7)*0.004,'Miter').extrude(b.h+WATER+0.01+(i%5)*0.003).translate([0,0,RELIEF-WATER-0.01-(i%3)*0.003])); });
+    let skipped=0, lmCount=0;
+    world.updateMatrixWorld(true);
+    for (const id of Object.keys(L)){
+      const g=objs[id]; if(!g||!g.visible) continue; lmCount++;
+      let k=0; g.traverse(o=>{ if(!o.isMesh || (!o.userData.exportOnly && o.userData.noExport)) return; const m=meshToManifold(o, k++); if(m) parts.push(m); else { skipped++; console.warn('STL: nicht geschlossen', id, o.geometry.type, o.material.color.getHexString()); } });
+    }
+    msg.textContent='Vereinige alles zu einem Körper …'; await wait();
+    let solid = Manifold.union(parts);
+    solid = solid.intersect(Manifold.cube([PLATE,PLATE,400]).translate([-PLATE/2,-PLATE/2,0]));
+    const mesh = solid.getMesh(), buf = stlBinary(mesh), tri = mesh.triVerts.length/3, bb = solid.boundingBox();
+    const name = `cityframe-hamburg-${state.fmt}-1-${MAP.scale}.stl`;
+    const info = `${nf(bb.max[0]-bb.min[0])} × ${nf(bb.max[1]-bb.min[1])} × ${nf(bb.max[2])} mm, ${tri.toLocaleString('de-DE')} Dreiecke, ${lmCount} Wahrzeichen`+(skipped?`, ${skipped} Zierteile ausgelassen`:'');
+    solid.delete(); parts.forEach(p=>{ try{p.delete();}catch(e){} });
+    if (window.claude?.use){
+      const dl = await window.claude.use('downloads');
+      if (!dl){ msg.textContent='Download ist in dieser Ansicht nicht verfügbar. Öffne das Artifact in claude.ai im Browser.'; return; }
+      try{ await dl.save({filename:name, data:buf}); msg.textContent='Gespeichert: '+name+' – '+info; }
+      catch(e){ msg.textContent = e?.code==='declined' ? 'Download abgebrochen.' : 'Download nicht möglich ('+(e?.code||e)+').'; }
+    } else {
+      const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([buf],{type:'model/stl'})); a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+      msg.textContent='Gespeichert: '+name+' – '+info;
+    }
+  }catch(e){ msg.textContent='Export fehlgeschlagen: '+(e?.message||e); }
+  finally{ btn.disabled=false; }
+}
+$('stl').addEventListener('click', exportSTL);
 
 /* ---------- City Sound (Web Audio, synthetisch) ---------- */
 const sound = (()=>{

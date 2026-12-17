@@ -25,7 +25,13 @@ Elbphilharmonie, Michel, Fernsehturm (Heinrich-Hertz-Turm) und Millerntor-Stadio
 - Rahmenfarbe (Schwarz, Weiß, Eiche) und Kartenstil (Papier, Hafen, Nacht).
 - City Sound: synthetisch erzeugt (Wellen, Möwen, Schiffshorn, Glocken, Stadionchor, Orgel, Wind).
   Im Produkt kämen echte Aufnahmen auf die SD-Karte.
-- „Konfiguration kopieren“ liefert die Positionen in mm als JSON – die Grundlage für die Druckdatei.
+- „Konfiguration kopieren“ liefert die Positionen in mm als JSON.
+- **„Als STL exportieren“** baut die aktuelle Ansicht (Sockel, Wasser vertieft, Gebäude, Wahrzeichen in
+  gewählter Position/Größe) direkt im Browser zu einer Druckdatei 226,4 × 226,4 mm zusammen
+  (manifold-3d als WebAssembly, `lib/`). Detail-Export ist geschlossen; in der Übersicht kann es
+  einzelne berührende Gebäudekanten geben, die der Slicer automatisch repariert.
+- **Zurücksetzen** stellt Rahmen, Stil, Maßstab und alle Wahrzeichen auf Standard; „Rückgängig“ bleibt
+  8 Sekunden sichtbar.
 
 ## Lokal starten
 
