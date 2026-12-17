@@ -9,8 +9,17 @@ Elbphilharmonie, Michel, Fernsehturm (Heinrich-Hertz-Turm) und Millerntor-Stadio
 
 ## Was der Prototyp kann
 
-- Echte Karte aus OpenStreetMap: ca. 3,3 × 3,3 km Innenstadt/Hafen, rund 5.600 Gebäude,
-  Elbe, Alster, Fleete, Parks, Straßen. Maßstab ca. 1:13.900 auf 240 × 240 mm, Höhen 2,2-fach überhöht.
+- Gerechnet auf die echte **Bildfläche des Fantastic Frame: 226,4 × 226,4 mm** (aus der STEP-Analyse,
+  `cad/analyse/ANALYSE.md`). Der Rahmen in der Vorschau ist das echte CAD-Netz (`rahmen.json`,
+  aus `cad/animation/teile.json`). Das Relief liegt mit 1,6 mm Sockel in der Tasche auf der Trägerplatte.
+- Zwei Maßstäbe aus OpenStreetMap:
+  - **Detail 1:4.000** – 0,9 × 0,9 km, Hafen bis Michel, Höhen echt (ähnlich wie gängige 3D-City-Prints).
+    Elphi und Michel stehen am echten Ort, Fernsehturm und Millerntor lassen sich frei dazusetzen.
+  - **Übersicht 1:12.500** – 2,8 × 2,8 km, alle vier Wahrzeichen am echten Ort, Höhen 2-fach überhöht.
+- **Druckprüfung**: Alles schmaler als 0,8 mm (zwei Bahnen der 0,4-mm-Düse) wird entfernt und in der
+  Vorschau rot gezeigt. Detail: 24 von 503 Gebäuden zu schmal, Übersicht: 1.535 von 5.204.
+  Wahrzeichen werden nie dünner als 0,8 mm gebaut (z. B. Antenne des Fernsehturms).
+- Lautsprecherfeld (98 × 98 mm) einblendbar – dort muss das Relief Schall durchlassen.
 - Wahrzeichen hinzufügen/entfernen, **mit der Maus oder dem Finger verschieben**, drehen, vergrößern,
   zurück an den echten Standort setzen. Am echten Standort wird das einfache OSM-Gebäude ausgeblendet.
 - Rahmenfarbe (Schwarz, Weiß, Eiche) und Kartenstil (Papier, Hafen, Nacht).
@@ -33,18 +42,22 @@ Dann im Browser `http://localhost:8000` öffnen.
 ## Karte neu erzeugen (anderer Ausschnitt / andere Stadt)
 
 `tools/build_map.py` liest OSM-Kacheln (`*.osm`, z. B. von
-`https://api.openstreetmap.org/api/0.6/map?bbox=…`) und schreibt die kompakte `hamburg.json`.
-Ausschnitt und Wahrzeichen-Koordinaten stehen oben im Skript.
+`https://api.openstreetmap.org/api/0.6/map?bbox=…`) und schreibt die kompakte Karte.
+Wahrzeichen-Koordinaten stehen oben im Skript, `--tiles` muss das von den Kacheln abgedeckte Gebiet nennen.
 
 ```bash
 pip install shapely
-python3 tools/build_map.py <ordner-mit-osm-kacheln> hamburg.json
+python3 tools/build_map.py <osm-ordner> hamburg_detail.json --center 53.5450 9.9815 --scale 4000 --exag 1.0
+```
+
+```bash
+python3 tools/build_map.py <osm-ordner> hamburg_uebersicht.json --center 53.55215 9.9760 --scale 12500 --exag 2.0
 ```
 
 ## Nächste Schritte (Vorschlag)
 
 1. STL-Export: Relief + Wahrzeichen als Druckdatei (Bambu X1C, Multicolor über AMS).
-2. Testdruck 1:1 auf dem Rahmen – Lesbarkeit der Gebäude bei 1:13.900 prüfen, ggf. Ausschnitt verkleinern.
+2. Testdruck eines 60 × 60-mm-Stücks in beiden Maßstäben auf dem X1C (0,4- und 0,2-mm-Düse vergleichen).
 3. Wahrzeichen als eigene, detailliertere Druckteile (zum Einstecken/Kleben), damit der
    Kunde sie wirklich frei anordnen kann.
 4. City Sound: echte Aufnahmen (Lizenz klären), Wiedergabe über den Lautsprecher der Fanbox.
