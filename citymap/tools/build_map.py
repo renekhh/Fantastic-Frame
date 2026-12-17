@@ -69,8 +69,8 @@ def ring_out(poly, tol, mina=MINA):
 # ---------- Wahrzeichen (echte Positionen) ----------
 LM = {"elphi": (9.98418, 53.54133), "michel": (9.97880, 53.54839),
       "tower": (9.97611, 53.56300), "millerntor": (9.96781, 53.55456),
-      "volkspark": (9.89869, 53.58718)}
-LMR = {"elphi": 85, "michel": 50, "tower": 35, "millerntor": 125, "volkspark": 110}  # Meter: hier ersetzt das Modell die OSM-Gebaeude
+      "volkspark": (9.89869, 53.58718), "dom": (9.97057, 53.55415), "tanzend": (9.96819, 53.54962)}
+LMR = {"elphi": 85, "michel": 50, "tower": 35, "millerntor": 125, "volkspark": 110, "dom": 150, "tanzend": 30}  # Meter: hier ersetzt das Modell die OSM-Gebaeude
 lm_xy = {k: proj(*v) for k, v in LM.items()}
 
 # ---------- Gebaeude ----------
@@ -190,8 +190,10 @@ for wid, (refs, tags) in ways.items():
         roads.setdefault(k, []).append([r2(v) for xy in l.simplify(0.1).coords for v in xy])
 
 # ---------- Stadionflächen und Spielfelder ----------
-spolys, pitch = [], []
+spolys, pitch, fpolys = [], [], []
 for wid, (refs, tags) in ways.items():
+    if refs and refs[0] == refs[-1] and tags.get("landuse") == "fairground" and coords(wid):
+        fpolys.append(Polygon(coords(wid)).buffer(0))  # Dom-Gelaende (Heiligengeistfeld)
     if refs and refs[0] == refs[-1] and tags.get("leisure") in ("stadium", "pitch"):
         c = coords(wid)
         if not c or len(c) < 4:
@@ -206,9 +208,10 @@ pitch_out = ring_out(unary_union(pitch).intersection(BBOX), 0.05) if pitch else 
 # ---------- Grundrisse der Wahrzeichen ----------
 lmfoot = {}
 for k, (x, y) in lm_xy.items():
-    cands = [p for p, h in bpolys if math.hypot(p.centroid.x - x, p.centroid.y - y) < LMR[k] * F]
+    near = lambda ps: [p for p in ps if math.hypot(p.centroid.x - x, p.centroid.y - y) < LMR[k] * F]
+    cands = near(fpolys) if k == "dom" else near([p for p, h in bpolys])
     if not cands:  # Stadion ohne Gebäude-Umriss in OSM: Stadionfläche nehmen
-        cands = [p for p in spolys if math.hypot(p.centroid.x - x, p.centroid.y - y) < LMR[k] * F]
+        cands = near(spolys)
     if not cands:
         continue
     big = max(cands, key=lambda p: p.area)

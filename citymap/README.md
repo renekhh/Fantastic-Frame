@@ -25,6 +25,11 @@ Elbphilharmonie, Michel, Fernsehturm (Heinrich-Hertz-Turm) und Millerntor-Stadio
     Fassade 30 m, Dach bis 36 m, Ober- und Unterrang mit Logenband. Gedruckte Details im Stil der HSV-Fanbox:
     Kissendach (44 Felder, 5 Reihen, bis 1,2 mm gewölbt, tiefe Fugen) und Fassadenfalten unter jeder Fuge –
     in Nah und Mittel; in Weit ist das Dach dafür zu schmal. Keine Masten. Klang: Stadion, HSV-Rufe, Stadionhorn.
+  - **St. Pauli & DOM** – eigenes Motiv: Hamburger DOM auf dem Heiligengeistfeld über dem Lautsprecher
+    (Riesenrad 1,5-fach vergrößert und quer gestellt, damit es von vorn zu sehen und druckbar ist; vier
+    Budengassen mit bunten Satteldächern, zwei Karussells), Millerntor und Tanzende Türme (85 m und 75 m mit
+    Knick, auf gemeinsamem Sockel). Nah 1:5.000 (1,1 km) und Weit 1:7.500 (1,7 km, mit Reeperbahn,
+    Landungsbrücken und Elbe, Höhen 1,5-fach). Klang: Jahrmarktsorgel, Stadionchor, Clubbass vom Kiez.
   - **Übersicht 1:12.500** – 2,8 × 2,8 km, alle vier Wahrzeichen am echten Ort, Höhen 2-fach überhöht.
 - **Druckprüfung**: Alles schmaler als 0,8 mm (zwei Bahnen der 0,4-mm-Düse) wird entfernt und in der
   Vorschau rot gezeigt. Detail: 24 von 503 Gebäuden zu schmal, Übersicht: 1.535 von 5.204.
@@ -85,6 +90,11 @@ python3 tools/build_map.py <osm-ordner> hamburg_uebersicht.json --center 53.5521
 
 ```bash
 python3 tools/build_map.py <osm-ordner> hamburg_alle.json --center 53.55215 9.9760 --scale 11500 --exag 1.5
+```
+
+```bash
+# St. Pauli & DOM (Hafen-Kacheln); ebenso 7500 mit --center 53.5525 9.9690 --exag 1.5
+python3 tools/build_map.py <osm-ordner> hamburg_stpauli_5000.json --center 53.5537 9.9700 --scale 5000 --exag 1.0
 ```
 
 ```bash
