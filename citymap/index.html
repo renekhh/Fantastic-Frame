@@ -129,6 +129,7 @@ footer a{color:#fff}
    <h2>Rahmen &amp; Karte</h2>
    <div class="row" id="frames"></div>
    <div class="row" id="styles" style="margin-top:8px"></div>
+   <div class="row" id="lmcols" style="margin-top:8px"></div>
   </div>
 
   <div>
@@ -373,12 +374,14 @@ const DEF = {
 /* ---------- Zustand ---------- */
 let MAP=null, sel=null, mapGroup=null;
 const cache = {};
-const state = {fmt:'detail', frame:'schwarz', style:'papier', check:false, spk:false, open:'zu', halt:'gitter', stoff:'blau', lm:{detail:null, uebersicht:null}};
+const state = {fmt:'detail', frame:'schwarz', style:'papier', check:false, spk:false, open:'zu', halt:'gitter', stoff:'blau', lmc:'bunt', lm:{detail:null, uebersicht:null}};
+// Wahrzeichen bunt (Anschauung) oder weiß wie gedruckt: dann nur die Teile, die auch in der STL landen
+const LMCS = {bunt:'Wahrzeichen bunt', weiss:'Wahrzeichen weiß (wie gedruckt)'};
 // Klangfläche: Wasser/Grün als Durchbruch, darunter Stoff. „Gitter“ hält alles in einem Teil.
 const OPENS = {zu:'Geschlossen', wasser:'Wasser offen', gruen:'Grün offen', beides:'Wasser + Grün'};
 const HALTS = {gitter:'Mit Gitter (ein Teil)', frei:'Ganz offen (Teile auf Stoff kleben)'};
 const STOFFS = {blau:['Blau',0x2c5a86], gruen:['Grün',0x4d7a45], schwarz:['Schwarz',0x1f2226], rot:['Rot',0xa3332c], sand:['Sand',0xcdb98f]};
-const RIM=3, GRID_P=4, GRID_W=0.8, GRID_H=0.6, SPK=[-49,49,-39,59];
+const BRIDGE=1.2, RIM=3, GRID_P=4, GRID_W=0.8, GRID_H=0.6, SPK=[-49,49,-39,59];
 const objs = {}, lmHidden = {};
 const LMSTATE = () => state.lm[state.fmt] || {};
 const ring = new THREE.Mesh(new THREE.RingGeometry(9,10.5,48), new THREE.MeshBasicMaterial({color:0xe8452c, transparent:true, opacity:0.9}));
@@ -415,6 +418,13 @@ function apply(){
     if (lmHidden[l.id]) lmHidden[l.id].visible = !on;
     if (on){ const s=L[l.id], g=objs[l.id]; g.position.set(s.x,0,-s.y); g.rotation.y = s.rot*Math.PI/180; }
   }
+  const white = state.lmc==='weiss';
+  for (const [k,m] of Object.entries(M)){
+    m.color.setHex(white ? st.bld : C[k]);
+    m.metalness = white ? 0 : k==='glass'?0.35:k==='gold'?0.7:0; m.roughness = white ? 0.85 : k==='glass'?0.15:k==='gold'?0.3:0.85; }
+  for (const g of Object.values(objs)) g.traverse(o=>{ if(!o.isMesh) return;
+    o.visible = white ? (!o.userData.noExport || !!o.userData.exportOnly) : !o.userData.exportOnly;
+  });
   updateCleared();
   const op=state.open, U=mapGroup.userData;
   mats.fab.color.setHex(STOFFS[state.stoff][1]);
@@ -460,6 +470,7 @@ function renderUI(){
   $('stoffs').innerHTML = state.open==='zu' ? '' : Object.entries(STOFFS).map(([k,[n,c]])=>`<button data-stoff="${k}" class="${state.stoff===k?'on':''}"><span class="sw" style="background:#${c.toString(16).padStart(6,'0')};width:12px;height:12px;display:inline-block;border-radius:3px;margin-right:6px;vertical-align:-1px"></span>${n}</button>`).join('');
   renderKlang();
   $('frames').innerHTML = Object.entries(FRAMES).map(([k,f])=>`<button data-frame="${k}" class="${state.frame===k?'on':''}">${f.name}</button>`).join('');
+  $('lmcols').innerHTML = Object.entries(LMCS).map(([k,n])=>`<button data-lmc="${k}" class="${state.lmc===k?'on':''}">${n}</button>`).join('');
   $('styles').innerHTML = Object.entries(STYLES).map(([k,f])=>`<button data-style="${k}" class="${state.style===k?'on':''}">Karte ${f.name}</button>`).join('');
   $('tags').innerHTML = LMS.filter(l=>L[l.id]).map(l=>`<span class="tag ${sel===l.id?'on':''}" data-t="${l.id}">${l.name}</span>`).join('')
     + (state.spk?'<span class="tag" data-t="spk">Lautsprecher 98 × 98 mm</span>':'');
@@ -541,6 +552,7 @@ document.addEventListener('click', e=>{
   if (t.dataset.frame){ state.frame=t.dataset.frame; apply(); }
   if (t.dataset.style){ state.style=t.dataset.style; apply(); }
   if (t.dataset.open){ state.open=t.dataset.open; if(t.dataset.open==='gruen' && state.stoff==='blau') state.stoff='gruen'; if(t.dataset.open==='wasser' && state.stoff==='gruen') state.stoff='blau'; apply(); }
+  if (t.dataset.lmc){ state.lmc=t.dataset.lmc; apply(); }
   if (t.dataset.halt){ state.halt=t.dataset.halt; apply(); }
   if (t.dataset.stoff){ state.stoff=t.dataset.stoff; apply(); }
   if (t.dataset.v) view(t.dataset.v);
@@ -560,7 +572,7 @@ $('reset').addEventListener('click', async ()=>{
   clearTimeout(undoTimer); drag=null; oc.enabled=true;
   undo = JSON.stringify(state);
   // Alle Wahrzeichen wieder auf die Karte, an ihren vorgesehenen Platz, in Originalgröße und -drehung.
-  Object.assign(state, {frame:'schwarz', style:'papier', check:false, spk:false, open:'zu', halt:'gitter', stoff:'blau', lm:{detail:null, uebersicht:null}});
+  Object.assign(state, {frame:'schwarz', style:'papier', check:false, spk:false, open:'zu', halt:'gitter', stoff:'blau', lmc:'bunt', lm:{detail:null, uebersicht:null}});
   await setFormat(state.fmt); view('tilt');
   $('undo').hidden=false;
   undoTimer=setTimeout(()=>{ undo=null; $('undo').hidden=true; }, 8000);
@@ -635,7 +647,15 @@ function mapUnions(M){
   const un = list => list.length ? CrossSection.union(list.map(cs)).intersect(inner).subtract(bld) : new CrossSection([]);
   const spk = new CrossSection([[[SPK[0],SPK[2]],[SPK[1],SPK[2]],[SPK[1],SPK[3]],[SPK[0],SPK[3]]]]);
   const W=un(MAP.water), P=un(MAP.parks), A=(SPK[1]-SPK[0])*(SPK[3]-SPK[2]);
-  c = {inner, bld, W, P, spk, spkW: W.intersect(spk).area()/A, spkP: P.intersect(spk).area()/A, totW: W.area(), totP: P.area()};
+  // Straßen und Bahn als Streifen: wo sie über offene Flächen laufen, bleiben sie als Brücken-Stege stehen
+  const Q=[];
+  for (const r of MAP.roads){ const w=Math.max(r.w*MAP.mm_per_m, BRIDGE)/2;
+    for (const l of r.l){
+      for (let i=0;i+3<l.length;i+=2){ const ax=l[i],ay=l[i+1],bx=l[i+2],by=l[i+3],L=Math.hypot(bx-ax,by-ay); if(L<1e-6) continue;
+        const nx=-(by-ay)/L*w, ny=(bx-ax)/L*w; Q.push([[ax+nx,ay+ny],[ax-nx,ay-ny],[bx-nx,by-ny],[bx+nx,by+ny]]); }
+      for (let i=0;i<l.length;i+=2) Q.push([[l[i]-w,l[i+1]-w],[l[i]+w,l[i+1]-w],[l[i]+w,l[i+1]+w],[l[i]-w,l[i+1]+w]]); } }
+  const roads = Q.length ? new CrossSection(Q,'Positive') : new CrossSection([]);
+  c = {inner, bld, W, P, spk, roads, spkW: W.intersect(spk).area()/A, spkP: P.intersect(spk).area()/A, totW: W.area(), totP: P.area()};
   MAPCACHE.set(MAP, c); return c;
 }
 function mfToGeo(man){
@@ -658,7 +678,7 @@ async function computeOpen(force=false){
   let solid = C.bld;
   for (const f of feet) solid = solid.add(new CrossSection([[[f.x0,f.y0],[f.x1,f.y0],[f.x1,f.y1],[f.x0,f.y1]]]).offset(1,'Miter').rotate(f.s.rot).translate([f.s.x,f.s.y]));
   // Stege < 0,8 mm schließen, danach Schlitze < 0,8 mm weglassen (Öffnen wächst nie zurück an die Häuser)
-  holes = holes.subtract(solid).offset(MINW/2,'Round').offset(-MINW/2,'Round').subtract(solid)
+  holes = holes.subtract(solid).offset(MINW/2,'Round').offset(-MINW/2,'Round').subtract(solid.add(C.roads))
     .offset(-MINW/2,'Round').offset(MINW/2,'Round').offset(0.02,'Miter').simplify(0.02).intersect(C.inner);
   let base = Manifold.cube([PLATE,PLATE,RELIEF]).translate([-PLATE/2,-PLATE/2,0]).subtract(holes.extrude(RELIEF+2).translate([0,0,-1]));
   if (state.halt==='gitter'){
@@ -688,7 +708,7 @@ function renderKlang(){
   if (state.open!=='zu' && OPEN.holes){
     rows.push(['Offen über Lautsprecher', pc(OPEN.spkOpen)+(state.halt==='gitter'?' (Gitter abgezogen)':'')]);
     rows.push(['Druckteile', OPEN.pieces===1 ? '1 – Gitter 0,6 mm hält alles zusammen' : `${OPEN.pieces.toLocaleString('de-DE')} – auf den Stoff kleben`]);
-    rows.push(['Rand', `${RIM} mm umlaufend geschlossen`]);
+    rows.push(['Rand', `${RIM} mm umlaufend geschlossen, Brücken als Stege (mind. ${nf(BRIDGE)} mm)`]);
   }
   el.innerHTML = rows.map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('');
 }
@@ -820,7 +840,7 @@ function frameLoop(){
 function start(saved){
   if (saved && saved.lm && 'detail' in saved.lm){
     Object.assign(state, saved);
-    if(!OPENS[state.open]) state.open='zu'; if(!HALTS[state.halt]) state.halt='gitter'; if(!STOFFS[state.stoff]) state.stoff='blau';
+    if(!OPENS[state.open]) state.open='zu'; if(!HALTS[state.halt]) state.halt='gitter'; if(!STOFFS[state.stoff]) state.stoff='blau'; if(!LMCS[state.lmc]) state.lmc='bunt';
     if(!FRAMES[state.frame]) state.frame='schwarz'; if(!STYLES[state.style]) state.style='papier'; if(!FORMATS[state.fmt]) state.fmt='detail';
   }
   camera.position.set(...VIEWS.tilt);
@@ -829,7 +849,7 @@ function start(saved){
   setFormat(state.fmt).then(()=>{ $('load')?.remove(); view('tilt'); })
     .catch(err=>{ $('load').textContent='Karte konnte nicht geladen werden: '+err.message; });
 }
-window.claude?.hot?.snapshot(()=>({fmt:state.fmt, frame:state.frame, style:state.style, check:state.check, spk:state.spk, open:state.open, halt:state.halt, stoff:state.stoff, lm:state.lm}));
+window.claude?.hot?.snapshot(()=>({fmt:state.fmt, frame:state.frame, style:state.style, check:state.check, spk:state.spk, open:state.open, halt:state.halt, stoff:state.stoff, lmc:state.lmc, lm:state.lm}));
 let stored=null; try{ stored=JSON.parse(localStorage.getItem('cityframe-hh2')); }catch(e){}
 window.claude?.hot?.ready ? window.claude.hot.ready(d=>start(d&&d.lm?d:stored)) : start(window.claude?.hot?.data?.lm ? window.claude.hot.data : stored);
 }

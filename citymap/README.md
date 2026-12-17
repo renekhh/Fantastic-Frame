@@ -23,6 +23,8 @@ Elbphilharmonie, Michel, Fernsehturm (Heinrich-Hertz-Turm) und Millerntor-Stadio
 - Wahrzeichen hinzufügen/entfernen, **mit der Maus oder dem Finger verschieben**, drehen, vergrößern,
   zurück auf Original setzen. Am echten Standort wird das einfache OSM-Gebäude ausgeblendet.
 - Rahmenfarbe (Schwarz, Weiß, Eiche) und Kartenstil (Papier, Hafen, Nacht).
+- **Wahrzeichen bunt / weiß (wie gedruckt)**: weiß zeigt nur die Teile, die auch in der STL landen
+  (ohne Fensterbänder, Uhren usw.), in der Hausfarbe der Karte.
 - City Sound: synthetisch erzeugt (Wellen, Möwen, Schiffshorn, Glocken, Stadionchor, Orgel, Wind).
   Im Produkt kämen echte Aufnahmen auf die SD-Karte.
 - „Konfiguration kopieren“ liefert die Positionen in mm als JSON.
@@ -38,7 +40,8 @@ Elbphilharmonie, Michel, Fernsehturm (Heinrich-Hertz-Turm) und Millerntor-Stadio
 - **Klangfläche**: Wasser, Grün oder beides offen drucken; darunter liegt farbiger Stoff (Farbe wählbar),
   der Schall geht durch. „Mit Gitter“ legt ein 0,6 mm hohes Gitter (0,8-mm-Stege, 4 mm Raster) in die
   Öffnungen, so bleibt das Relief ein Teil; „Ganz offen“ ergibt Einzelteile zum Aufkleben auf den Stoff.
-  3 mm Rand bleiben geschlossen, unter Häusern und Wahrzeichen bleibt immer Boden. Angezeigt wird, wie viel
+  3 mm Rand bleiben geschlossen, unter Häusern und Wahrzeichen bleibt immer Boden. Straßen und Bahn über
+  offenen Flächen bleiben als Brücken-Stege stehen (mind. 1,2 mm breit). Angezeigt wird, wie viel
   Wasser bzw. Grün über dem Lautsprecherfeld liegt (Detail: Wasser 23 %, Grün 6 %; Übersicht: Wasser 1 %,
   Grün 16 %).
 
