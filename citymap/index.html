@@ -1082,6 +1082,18 @@ async function exportSTL(){
 $('stl').addEventListener('click', exportSTL);
 
 // Szene als GLB für Blender: Rahmen, Relief, Wahrzeichen, Stoff – Materialnamen zeigen, was was ist (cityframe_…)
+// Minimales ZIP (eine Datei, ohne Kompression)
+const CRC_T=(()=>{ const t=new Uint32Array(256); for(let n=0;n<256;n++){ let c=n; for(let k=0;k<8;k++) c=c&1?0xEDB88320^(c>>>1):c>>>1; t[n]=c>>>0; } return t; })();
+function zipStore(fname, data){
+  let crc=0xFFFFFFFF; for (let i=0;i<data.length;i++) crc=CRC_T[(crc^data[i])&255]^(crc>>>8); crc=(crc^0xFFFFFFFF)>>>0;
+  const nm=new TextEncoder().encode(fname), n=data.length;
+  const lh=new DataView(new ArrayBuffer(30)), ch=new DataView(new ArrayBuffer(46)), eo=new DataView(new ArrayBuffer(22));
+  [[0,0x04034b50,4],[4,20,2],[6,0,2],[8,0,2],[10,0,2],[12,0x21,2],[14,crc,4],[18,n,4],[22,n,4],[26,nm.length,2],[28,0,2]].forEach(([o,v,l])=>l===4?lh.setUint32(o,v,true):lh.setUint16(o,v,true));
+  [[0,0x02014b50,4],[4,20,2],[6,20,2],[8,0,2],[10,0,2],[12,0,2],[14,0x21,2],[16,crc,4],[20,n,4],[24,n,4],[28,nm.length,2],[30,0,2],[32,0,2],[34,0,2],[36,0,2],[38,0,4],[42,0,4]].forEach(([o,v,l])=>l===4?ch.setUint32(o,v,true):ch.setUint16(o,v,true));
+  const cdOff=30+nm.length+n;
+  [[0,0x06054b50,4],[4,0,2],[6,0,2],[8,1,2],[10,1,2],[12,46+nm.length,4],[16,cdOff,4],[20,0,2]].forEach(([o,v,l])=>l===4?eo.setUint32(o,v,true):eo.setUint16(o,v,true));
+  return new Blob([lh.buffer, nm, data, ch.buffer, nm, eo.buffer], {type:'application/zip'});
+}
 async function exportGLB(){
   const msg=$('stlmsg'), btn=$('glb'); btn.disabled=true; msg.textContent='Erzeuge 3D-Szene …';
   try{
@@ -1097,7 +1109,9 @@ async function exportGLB(){
     if (window.claude?.use){
       const dl = await window.claude.use('downloads');
       if (!dl){ msg.textContent='Download ist in dieser Ansicht nicht verfügbar. Öffne das Artifact in claude.ai im Browser.'; return; }
-      try{ await dl.save({filename:name, data:buf}); msg.textContent='Gespeichert: '+name+' – '+info; }
+      // claude.ai lässt .glb nicht als Download zu, .zip schon: GLB unkomprimiert in ein ZIP packen
+      const zname=name.replace(/\.glb$/,'.zip');
+      try{ await dl.save({filename:zname, data:zipStore(name, new Uint8Array(buf))}); msg.textContent='Gespeichert: '+zname+' (entpacken ergibt '+name+') – '+info; }
       catch(e){ msg.textContent = e?.code==='declined' ? 'Download abgebrochen.' : 'Download nicht möglich ('+(e?.code||e)+').'; }
     } else {
       const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([buf],{type:'model/gltf-binary'})); a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),5000);

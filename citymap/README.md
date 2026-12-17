@@ -79,7 +79,8 @@ Elbphilharmonie, Michel, Fernsehturm (Heinrich-Hertz-Turm) und Millerntor-Stadio
 ## Fotorealistisch rendern (Blender)
 
 „3D-Szene für Blender (GLB)“ speichert die aktuelle Ansicht mit Rahmen, Relief, Wahrzeichen und Stoff
-(Materialnamen `cityframe_…`). `tools/render_blender.py` macht daraus ein Produktfoto mit Cycles: mattes PLA mit
+(Materialnamen `cityframe_…`). Im claude.ai-Artifact kommt die Datei als `.zip` (dort sind `.glb`-Downloads nicht
+erlaubt); Doppelklick entpackt die `.glb`. `tools/render_blender.py` macht daraus ein Produktfoto mit Cycles: mattes PLA mit
 feinen 0,2-mm-Schichtlinien, Stoff mit Webstruktur, Rahmen mit leichtem Glanz, Studiolicht und Hohlkehle.
 
 ```bash
