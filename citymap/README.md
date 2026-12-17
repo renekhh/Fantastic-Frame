@@ -20,7 +20,7 @@ Elbphilharmonie, Michel, Fernsehturm (Heinrich-Hertz-Turm) und Millerntor-Stadio
   - **Volkspark (HSV)** – eigenes Motiv mit drei Zoomstufen, Volksparkstadion jeweils über dem Lautsprecher:
     Nah 1:2.500 (0,57 km, Stadion 95 mm, Barclays Arena am Rand), Mittel 1:4.000 (0,9 km, Stadion 60 mm,
     Trainingsplätze, Arena, Volkspark) und Weit 1:6.000 (1,4 km, Stadion 40 mm, Höhen 1,5-fach).
-    „Rasen offen“ spart das Spielfeld aus (grüner Stoff, Linien aufgedruckt); in Mittel und Weit bringt
+    Das Spielfeld ist immer offen (dahinter sitzt der Lautsprecher, wie bei der Fanbox); in Mittel und Weit bringt
     „Grün offen“ mehr Klangfläche (12 % bzw. 32 % des Lautsprechers). Das Stadion ist ein geschlossener Ring:
     Fassade 30 m, Dach bis 36 m, Ober- und Unterrang mit Logenband. Gedruckte Details im Stil der HSV-Fanbox:
     Kissendach (44 Felder, 5 Reihen, bis 1,2 mm gewölbt, tiefe Fugen) und Fassadenfalten unter jeder Fuge –
@@ -33,6 +33,10 @@ Elbphilharmonie, Michel, Fernsehturm (Heinrich-Hertz-Turm) und Millerntor-Stadio
   - **Millerntor** (in allen Motiven): vier eigene Tribünen mit Backsteinfassade und offenen Ecken, Gegengerade zum
     DOM mit weißem Dach und Dreiecks-Bindern, Haupttribüne mit Solardach, Nordkurve mit roten Sitzen, Eckgebäude
     an der Südkurve, Rasen mit Mähstreifen.
+  - **Spielfeld immer offen**: Bei Volkspark und Millerntor ist das Spielfeld (105 × 68 m) stets ausgespart,
+    auch bei „Geschlossen“, weil dahinter der Lautsprecher sitzt wie bei der HSV-Fanbox. Rasen, Mähstreifen und
+    Linien sind auf den Stoff gedruckt; Gitter oder ganz offen gilt auch für das Spielfeld. Die frühere Option
+    „Rasen offen“ entfällt (gespeicherte Einstellungen werden umgestellt).
   - **Übersicht 1:12.500** – 2,8 × 2,8 km, alle vier Wahrzeichen am echten Ort, Höhen 2-fach überhöht.
 - **Druckprüfung**: Alles schmaler als 0,8 mm (zwei Bahnen der 0,4-mm-Düse) wird entfernt und in der
   Vorschau rot gezeigt. Detail: 24 von 503 Gebäuden zu schmal, Übersicht: 1.535 von 5.204.
@@ -71,6 +75,21 @@ Elbphilharmonie, Michel, Fernsehturm (Heinrich-Hertz-Turm) und Millerntor-Stadio
   offenen Flächen bleiben als Brücken-Stege stehen (mind. 1,2 mm breit). Angezeigt wird, wie viel
   Wasser bzw. Grün über dem Lautsprecherfeld liegt (Detail: Wasser 23 %, Grün 6 %; Übersicht: Wasser 1 %,
   Grün 16 %).
+
+## Fotorealistisch rendern (Blender)
+
+„3D-Szene für Blender (GLB)“ speichert die aktuelle Ansicht mit Rahmen, Relief, Wahrzeichen und Stoff
+(Materialnamen `cityframe_…`). `tools/render_blender.py` macht daraus ein Produktfoto mit Cycles: mattes PLA mit
+feinen 0,2-mm-Schichtlinien, Stoff mit Webstruktur, Rahmen mit leichtem Glanz, Studiolicht und Hohlkehle.
+
+```bash
+blender -b -P tools/render_blender.py -- cityframe-hamburg-detail-bunt.glb bild.png --samples 128 --res 1600 1200
+```
+
+Ansichten: `--view konfig` (wie „Schräg“ im Konfigurator, Standard), `schraeg`, `vorn`, `oben`. `--gpu` nutzt die
+Grafikkarte (auf dem Mac Metal), `--blend szene.blend` speichert die Szene zum Weiterbearbeiten. Ohne Blender-App
+geht es auch mit dem Python-Modul `bpy` (`pip install bpy`, dann `python tools/render_blender.py …`).
+Auf 4 CPU-Kernen dauert 1600 × 1200 mit 128 Samples gut 3 Minuten. Beispiel: `renders/hafencity-detail.png`.
 
 ## Lokal starten
 

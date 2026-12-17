@@ -142,7 +142,7 @@ footer a{color:#fff}
 
   <div>
    <h2>Für die Fertigung</h2>
-   <div class="row"><button id="stl" class="pri">Als STL exportieren</button><button id="copy">Konfiguration kopieren</button></div>
+   <div class="row"><button id="stl" class="pri">Als STL exportieren</button><button id="copy">Konfiguration kopieren</button><button id="glb" title="Ganze Szene mit Rahmen und benannten Materialien, zum fotorealistischen Rendern in Blender">3D-Szene für Blender (GLB)</button></div>
    <p class="note" id="stlmsg" aria-live="polite"></p>
    <textarea id="out" readonly hidden></textarea>
    <p class="note">Positionen in mm ab Bildmitte. Daraus entsteht die Druckdatei: Relief plus gewählte Wahrzeichen.</p>
@@ -163,6 +163,7 @@ footer a{color:#fff}
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
+import {GLTFExporter} from 'three/addons/exporters/GLTFExporter.js';
 {
 const $ = id => document.getElementById(id);
 // Maße aus cad/analyse/ANALYSE.md (STEP-Datei)
@@ -170,6 +171,7 @@ const PLATE = 226.4;          // Bildfläche / Tasche
 const CARRIER = 1.14;         // Oberkante Trägerplatte (Z)
 const RELIEF = 1.6;           // Sockelstärke des Reliefs
 const GROUND = CARRIER + RELIEF;
+const PITCHY = -RELIEF+0.36;   // Höhe des aufgedruckten Spielfelds (auf dem Stoff, unter dem offenen Rasen)
 const LIP = 7.08;             // Vorderkante Rahmen (Z)
 const MINW = 0.8;             // kleinste druckbare Breite (mm)
 const FORMATS = {
@@ -391,10 +393,11 @@ function buildTower(){
 // Gegengerade zum Heiligengeistfeld (DOM) mit weißem Dach und Dreiecks-Bindern, Haupttribüne gegenüber mit Solardach.
 function buildStadium(){
   const g=new THREE.Group(), L=105, W=68, gap=6;
-  g.add(part(box(L+8,0.6,W+8), M.pitch, 0, 0.3*H, 0));
-  const lite=mat(0x58a84c);   // Mähstreifen, nur Farbe
-  for (let i=0;i<12;i+=2) g.add(noExp(part(box(L/12,0.05,W), lite, (-L/2+L/24+i*L/12)*F, 0.62*H, 0)));
-  g.add(noExp(part(box(0.8,0.1,W), mat(0xffffff), 0, 0.64*H, 0)));
+  // Spielfeld ist immer offen (Lautsprecher dahinter, wie bei der Fanbox): Rasen und Linien sind auf den Stoff gedruckt
+  const pf=noExp(part(new THREE.BoxGeometry(L*F,0.04,W*F), M.pitch, 0, PITCHY, 0)); pf.userData.pitchDecal=true; g.add(pf);
+  const lite=mat(0x58a84c);   // Mähstreifen
+  for (let i=0;i<12;i+=2){ const o=noExp(part(new THREE.BoxGeometry(L/12*F,0.02,W*F), lite, (-L/2+L/24+i*L/12)*F, PITCHY+0.025, 0)); o.userData.pitchDecal=true; g.add(o); }
+  const cl=noExp(part(new THREE.BoxGeometry(0.8*F,0.02,W*F), mat(0xffffff), 0, PITCHY+0.035, 0)); cl.userData.pitchDecal=true; g.add(cl);
   // Tribüne im Querschnitt: vorn niedrige Brüstung, Ränge steigen nach hinten, hinten Fassade; Dach liegt hinten auf
   const stand=(len,d,hb,seat,roof,place)=>{ const [x,z,ry]=place, sg=new THREE.Group(); sg.position.set(x*F,0,z*F); sg.rotation.y=ry; g.add(sg);
     const ex=(pts,depth,m,exp=true)=>{ const sh=new THREE.Shape(); sh.moveTo(pts[0][0]*F,pts[0][1]*H); for (const q of pts.slice(1)) sh.lineTo(q[0]*F,q[1]*H); sh.closePath();
@@ -444,11 +447,11 @@ function buildVolkspark(){
   LV.forEach((l,k)=>{ if (l[2] && k<LV.length-1) vis(k, M[l[2]]); });
   addStadiumDetail(g, out, open);
   // Spielfeld mit Linien (wird auf den Stoff gedruckt)
-  const pf=noExp(part(box(105,0.08,68), M.pitch, 0, 0.04*H, 0)); pf.userData.pitchDecal=true; g.add(pf);
-  const white=mat(0xffffff), lw=0.6, ln=(x,z,w,d)=>{ const o=noExp(part(new THREE.BoxGeometry(w*F,0.02,d*F), white, x*F, 0.1*H+0.01, z*F)); g.add(o); };
+  const pf=noExp(part(new THREE.BoxGeometry(105*F,0.04,68*F), M.pitch, 0, PITCHY, 0)); pf.userData.pitchDecal=true; g.add(pf);
+  const white=mat(0xffffff), lw=0.6, ln=(x,z,w,d)=>{ const o=noExp(part(new THREE.BoxGeometry(w*F,0.02,d*F), white, x*F, PITCHY+0.03, z*F)); o.userData.pitchDecal=true; g.add(o); };
   ln(0,34,105,lw); ln(0,-34,105,lw); ln(52.5,0,lw,68); ln(-52.5,0,lw,68); ln(0,0,lw,68);
   for (const sx of [1,-1]){ ln(sx*(52.5-8.25),0,lw,40.3); ln(sx*(52.5-16.5/2),20.15,16.5,lw); ln(sx*(52.5-16.5/2),-20.15,16.5,lw); }
-  const cc=noExp(part(new THREE.RingGeometry((9.15-lw/2)*F,(9.15+lw/2)*F,48), white, 0, 0.1*H+0.012, 0)); cc.rotation.x=-Math.PI/2; g.add(cc);
+  const cc=noExp(part(new THREE.RingGeometry((9.15-lw/2)*F,(9.15+lw/2)*F,48), white, 0, PITCHY+0.035, 0)); cc.rotation.x=-Math.PI/2; cc.userData.pitchDecal=true; g.add(cc);
   return g;
 }
 
@@ -615,11 +618,11 @@ const state = {stoffV:1, fmt:'detail', frame:'schwarz', style:'papier', check:fa
 // Wahrzeichen bunt (Anschauung) oder weiß wie gedruckt: dann nur die Teile, die auch in der STL landen
 const LMCS = {bunt:'Wahrzeichen bunt', weiss:'Wahrzeichen weiß (wie gedruckt)'};
 // Klangfläche: Wasser/Grün als Durchbruch, darunter Stoff. „Gitter“ hält alles in einem Teil.
-const OPENS = {zu:'Geschlossen', rasen:'Rasen offen', wasser:'Wasser offen', gruen:'Grün offen', beides:'Wasser + Grün'};
+const OPENS = {zu:'Geschlossen', wasser:'Wasser offen', gruen:'Grün offen', beides:'Wasser + Grün'};
 const HALTS = {gitter:'Mit Gitter (ein Teil)', frei:'Ganz offen (Teile auf Stoff kleben)'};
 const STOFFS = {farbig:['Bedruckt: Wasser blau, Grün grün',0x4d7a45], blau:['Blau',0x2c5a86], gruen:['Grün',0x4d7a45], schwarz:['Schwarz',0x1f2226], rot:['Rot',0xa3332c], sand:['Sand',0xcdb98f]};
 const BRIDGE=1.2, RIM=3, GRID_P=4, GRID_W=0.8, GRID_H=0.6, SPK=[-49,49,-39,59];
-const objs = {}, lmHidden = {};
+const objs = {}, lmHidden = {}
 const LMSTATE = () => state.lm[state.fmt] || {};
 const ring = new THREE.Mesh(new THREE.RingGeometry(9,10.5,48), new THREE.MeshBasicMaterial({color:0xe8452c, transparent:true, opacity:0.9}));
 ring.rotation.x=-Math.PI/2; ring.position.y=0.25; ring.visible=false; world.add(ring);
@@ -667,7 +670,7 @@ function apply(){
   const op=state.open, U=mapGroup.userData;
   mats.fab.color.setHex(STOFFS[state.stoff][1]); fabVis();
   U.water.visible = !(op==='wasser'||op==='beides'); U.park.visible = !(op==='gruen'||op==='beides');
-  if (objs.volkspark) objs.volkspark.traverse(o=>{ if(o.userData.pitchDecal) o.visible = op!=='rasen' && state.lmc!=='weiss'; });
+  for (const id of STADIA) if (objs[id]) objs[id].traverse(o=>{ if(o.userData.pitchDecal) o.visible = true; });   // Druck auf dem Stoff, auch bei weißen Wahrzeichen
   scheduleOpen();
   if (sel && !L[sel]) sel=null;
   ring.visible=!!sel;
@@ -706,9 +709,9 @@ function renderUI(){
     ['Druckbett X1C', `256 × 256 mm – Relief passt in einem Stück`],
   ].map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('');
   $('chk').classList.toggle('on', state.check); $('spk').classList.toggle('on', state.spk);
-  $('opens').innerHTML = Object.entries(OPENS).filter(([k])=>k!=='rasen'||MAP.pitch?.length).filter(([k])=>!['wasser','beides'].includes(k)||MAP.water.length).map(([k,n])=>`<button data-open="${k}" class="${state.open===k?'on':''}">${n}</button>`).join('');
-  $('halts').innerHTML = state.open==='zu' ? '' : Object.entries(HALTS).map(([k,n])=>`<button data-halt="${k}" class="${state.halt===k?'on':''}">${n}</button>`).join('');
-  $('stoffs').innerHTML = state.open==='zu' ? '' : Object.entries(STOFFS).map(([k,[n,c]])=>`<button data-stoff="${k}" class="${state.stoff===k?'on':''}"><span class="sw" style="background:${k==='farbig'?'linear-gradient(135deg,#2c5a86 50%,#4d7a45 50%)':'#'+c.toString(16).padStart(6,'0')};width:12px;height:12px;display:inline-block;border-radius:3px;margin-right:6px;vertical-align:-1px"></span>${n}</button>`).join('');
+  $('opens').innerHTML = Object.entries(OPENS).filter(([k])=>!['wasser','beides'].includes(k)||MAP.water.length).map(([k,n])=>`<button data-open="${k}" class="${state.open===k?'on':''}">${n}</button>`).join('');
+  $('halts').innerHTML = state.open==='zu' && !OPEN?.pitch ? '' : Object.entries(HALTS).map(([k,n])=>`<button data-halt="${k}" class="${state.halt===k?'on':''}">${n}</button>`).join('');
+  $('stoffs').innerHTML = state.open==='zu' && !OPEN?.pitch ? '' : Object.entries(STOFFS).map(([k,[n,c]])=>`<button data-stoff="${k}" class="${state.stoff===k?'on':''}"><span class="sw" style="background:${k==='farbig'?'linear-gradient(135deg,#2c5a86 50%,#4d7a45 50%)':'#'+c.toString(16).padStart(6,'0')};width:12px;height:12px;display:inline-block;border-radius:3px;margin-right:6px;vertical-align:-1px"></span>${n}</button>`).join('');
   renderKlang();
   $('frames').innerHTML = Object.entries(FRAMES).map(([k,f])=>`<button data-frame="${k}" class="${state.frame===k?'on':''}">${f.name}</button>`).join('');
   $('lmcols').innerHTML = Object.entries(LMCS).map(([k,n])=>`<button data-lmc="${k}" class="${state.lmc===k?'on':''}">${n}</button>`).join('');
@@ -734,7 +737,7 @@ function buildMap(m){
   const base = new THREE.Mesh(new THREE.BoxGeometry(PLATE, RELIEF, PLATE), mats.plate); base.position.y=-RELIEF/2; base.receiveShadow=true; mapGroup.add(base);
   const U = mapGroup.userData;
   U.base = base; U.boxGeo = base.geometry;
-  U.water = add(water, mats.water, false); U.park = add(park, mats.park, false); add(road, mats.road, false);
+  U.water = add(water, mats.water, false); U.park = add(park, mats.park, false); U.parkGeo = U.park.geometry; add(road, mats.road, false);
   U.bad = add(bad, mats.bad, false);
   const fab = new THREE.Mesh(new THREE.PlaneGeometry(PLATE-0.4, PLATE-0.4), mats.fab);
   fab.rotation.x=-Math.PI/2; fab.position.y=-RELIEF+0.3; fab.receiveShadow=true; fab.visible=false; mapGroup.add(fab); U.fab=fab;
@@ -804,7 +807,7 @@ document.addEventListener('click', e=>{
   if (t.dataset.fmt && t.dataset.fmt!==state.fmt) setFormat(t.dataset.fmt);
   if (t.dataset.frame){ state.frame=t.dataset.frame; apply(); }
   if (t.dataset.style){ state.style=t.dataset.style; apply(); }
-  if (t.dataset.open){ state.open=t.dataset.open; if(['gruen','rasen'].includes(t.dataset.open) && state.stoff==='blau') state.stoff='gruen'; if(t.dataset.open==='wasser' && state.stoff==='gruen') state.stoff='blau'; apply(); }
+  if (t.dataset.open){ state.open=t.dataset.open; if(t.dataset.open==='gruen' && state.stoff==='blau') state.stoff='gruen'; if(t.dataset.open==='wasser' && state.stoff==='gruen') state.stoff='blau'; apply(); }
   if (t.dataset.lmc){ state.lmc=t.dataset.lmc; apply(); }
   if (t.dataset.halt){ state.halt=t.dataset.halt; apply(); }
   if (t.dataset.stoff){ state.stoff=t.dataset.stoff; apply(); }
@@ -890,7 +893,7 @@ function updateCleared(){
 /* ---------- Klangfläche: offene Bereiche ---------- */
 let OPEN=null, openJob=0;
 const MAPCACHE = new WeakMap();   // je Karte: Vereinigungen von Wasser, Grün, Gebäuden
-function scheduleOpen(){ clearTimeout(scheduleOpen.t); scheduleOpen.t=setTimeout(()=>computeOpen().then(()=>renderKlang()), drag?500:20); }
+function scheduleOpen(){ clearTimeout(scheduleOpen.t); scheduleOpen.t=setTimeout(()=>computeOpen().then(()=>renderUI()), drag?500:20); }
 function csRings(CrossSection, list){ return new CrossSection(list.flatMap(rings=>rings.map(r=>{ const a=[]; for(let i=0;i<r.length;i+=2) a.push([r[i],r[i+1]]); return a; })), 'EvenOdd'); }
 function mapUnions(M){
   let c=MAPCACHE.get(MAP); if (c) return c;
@@ -900,7 +903,6 @@ function mapUnions(M){
   const un = list => list.length ? CrossSection.union(list.map(cs)).intersect(inner).subtract(bld) : emptyCS(CrossSection);
   const spk = new CrossSection([[[SPK[0],SPK[2]],[SPK[1],SPK[2]],[SPK[1],SPK[3]],[SPK[0],SPK[3]]]]);
   const W=un(MAP.water), P=un(MAP.parks), A=(SPK[1]-SPK[0])*(SPK[3]-SPK[2]);
-  const Rr = pitchCS(CrossSection).intersect(inner);
   // Straßen und Bahn als Streifen: wo sie über offene Flächen laufen, bleiben sie als Brücken-Stege stehen
   const Q=[];
   for (const r of MAP.roads){ const w=Math.max(r.w*MAP.mm_per_m, BRIDGE)/2;
@@ -909,15 +911,18 @@ function mapUnions(M){
         const nx=-(by-ay)/L*w, ny=(bx-ax)/L*w; Q.push([[ax+nx,ay+ny],[ax-nx,ay-ny],[bx-nx,by-ny],[bx+nx,by+ny]]); }
       for (let i=0;i<l.length;i+=2) Q.push([[l[i]-w,l[i+1]-w],[l[i]+w,l[i+1]-w],[l[i]+w,l[i+1]+w],[l[i]-w,l[i+1]+w]]); } }
   const roads = Q.length ? new CrossSection(Q,'Positive') : emptyCS(CrossSection);
-  c = {inner, bld, W, P, R:Rr, spkR: Rr.intersect(spk).area()/A, spk, roads, spkW: W.intersect(spk).area()/A, spkP: P.intersect(spk).area()/A, totW: W.area(), totP: P.area()};
+  c = {inner, bld, W, P, spk, roads, spkW: W.intersect(spk).area()/A, spkP: P.intersect(spk).area()/A, totW: W.area(), totP: P.area()};
   MAPCACHE.set(MAP, c); return c;
 }
 const emptyCS = CS => CS.square([1,1]).subtract(CS.square([1,1]));   // leere Fläche (manifold mag keine leere Liste)
-// Spielfeld des Stadionmodells (105 × 68 m) als Fläche, genau unter dem Modell
+// Spielfelder der Stadionmodelle (105 × 68 m) als Fläche, genau unter dem Modell.
+// Sie sind immer offen: dahinter sitzt der Lautsprecher, wie bei der HSV-Fanbox.
+const STADIA = ['volkspark','millerntor'];
 function pitchCS(CrossSection){
-  if (!MAP.pitch?.length || !DEF[state.fmt].volkspark) return emptyCS(CrossSection);
-  const s = LMSTATE().volkspark || defaultLm('volkspark'), f=MAP.mm_per_m*s.s, a=52.5*f, b=34*f;
-  return new CrossSection([[[-a,-b],[a,-b],[a,b],[-a,b]]]).rotate(s.rot).translate([s.x,s.y]);
+  const L=LMSTATE(), list=STADIA.filter(id=>L[id] && DEF[state.fmt][id]).map(id=>{
+    const s=L[id], f=MAP.mm_per_m*s.s, a=52.5*f, b=34*f;
+    return new CrossSection([[[-a,-b],[a,-b],[a,b],[-a,b]]]).rotate(s.rot).translate([s.x,s.y]); });
+  return list.length ? CrossSection.union(list) : emptyCS(CrossSection);
 }
 function mfToGeo(man){
   const mesh=man.getMesh(), v=mesh.vertProperties, t=mesh.triVerts, np=mesh.numProp, pos=new Float32Array(t.length*3);
@@ -932,8 +937,11 @@ async function computeOpen(force=false){
   const key=[state.fmt, op, state.halt, feet.map(f=>[f.id,f.s.x,f.s.y,f.s.rot,f.s.s].join(':')).join(';')].join('|');
   if (OPEN && OPEN.key===key && OPEN.map===MAP) return OPEN;
   if (OPEN?.base) try{ OPEN.base.delete(); }catch(e){}
-  OPEN = {key, map:MAP, C, waterOpen: op==='wasser'||op==='beides', parkOpen: op==='gruen'||op==='beides', rasenOpen: op==='rasen'};
-  if (op==='zu'){ if (U.base.geometry!==U.boxGeo){ U.base.geometry.dispose(); U.base.geometry=U.boxGeo; U.base.position.y=-RELIEF/2; } U.fab.visible=false; fabVis(); return OPEN; }
+  const pitch = pitchCS(CrossSection).intersect(C.inner);
+  OPEN = {key, map:MAP, C, waterOpen: op==='wasser'||op==='beides', parkOpen: op==='gruen'||op==='beides',
+    pitch: pitch.area()>0, spkR: pitch.intersect(C.spk).area()/((SPK[1]-SPK[0])*(SPK[3]-SPK[2]))};
+  parkOverPitch(M, pitch);
+  if (op==='zu' && !OPEN.pitch){ if (U.base.geometry!==U.boxGeo){ U.base.geometry.dispose(); U.base.geometry=U.boxGeo; U.base.position.y=-RELIEF/2; } U.fab.visible=false; fabVis(); return OPEN; }
   let holes = OPEN.waterOpen && OPEN.parkOpen ? C.W.add(C.P) : OPEN.waterOpen ? C.W : OPEN.parkOpen ? C.P : emptyCS(CrossSection);
   // Wahrzeichen und Häuser brauchen festen Boden
   let solid = C.bld;
@@ -941,7 +949,7 @@ async function computeOpen(force=false){
   // Stege < 0,8 mm schließen, danach Schlitze < 0,8 mm weglassen (Öffnen wächst nie zurück an die Häuser)
   holes = holes.subtract(solid).offset(MINW/2,'Round').offset(-MINW/2,'Round').subtract(solid.add(C.roads))
     .offset(-MINW/2,'Round').offset(MINW/2,'Round');
-  if (OPEN.rasenOpen) holes = holes.add(pitchCS(CrossSection).intersect(C.inner));   // Spielfeld liegt im Stadion-Innenraum, dort ist kein Wahrzeichen-Boden nötig
+  holes = holes.add(pitch);   // Spielfeld liegt im Stadion-Innenraum, dort ist kein Wahrzeichen-Boden nötig
   holes = holes.offset(0.02,'Miter').simplify(0.02).intersect(C.inner);
   let base = Manifold.cube([PLATE,PLATE,RELIEF]).translate([-PLATE/2,-PLATE/2,0]).subtract(holes.extrude(RELIEF+2).translate([0,0,-1]));
   if (state.halt==='gitter'){
@@ -961,16 +969,29 @@ async function computeOpen(force=false){
   }
   return OPEN;
 }
+// Grünflächen der Karte liegen als Farbe auf dem Sockel: über dem offenen Spielfeld ausschneiden, sonst decken sie das Loch ab
+function parkOverPitch(Mf, pitch){
+  const U=mapGroup.userData, C=OPEN.C;
+  if (U.park.geometry!==U.parkGeo){ U.park.geometry.dispose(); U.park.geometry=U.parkGeo; }
+  if (!OPEN.pitch || !MAP.parks.length) return;
+  C.Praw ||= Mf.CrossSection.union(MAP.parks.map(r=>csRings(Mf.CrossSection,[r])));
+  const cut=C.Praw.subtract(pitch.offset(0.05,'Miter'));
+  const m=cut.extrude(0.01).getMesh(), v=m.vertProperties, t=m.triVerts, np=m.numProp, pos=[];
+  for (let i=0;i<t.length;i+=3){ if ([0,1,2].some(k=>v[t[i+k]*np+2]<0.005)) continue;
+    for (let k=0;k<3;k++){ const j=t[i+k]*np; pos.push(v[j], 0.02, -v[j+1]); } }
+  U.park.geometry=geo(pos);
+}
 function fabVis(){ const U=mapGroup?.userData; if (U?.fabW) U.fabW.visible = !!U.fab.visible && state.stoff==='farbig'; }
 const pc = v => Math.round(v*100).toLocaleString('de-DE')+' %';
 function renderKlang(){
   const el=$('klang'); if(!el) return;
   const C = OPEN && OPEN.map===MAP ? OPEN.C : null;
   if (!C){ el.innerHTML='<dt>Lautsprecher</dt><dd>wird berechnet …</dd>'; return; }
-  const opts=[['Wasser',C.spkW],['Grün',C.spkP]]; if (MAP.pitch?.length) opts.unshift(['Rasen',C.spkR]);
+  const opts=[['Wasser',C.spkW],['Grün',C.spkP]];
   const best = opts.reduce((a,b)=>b[1]>a[1]?b:a)[0];
   const rows=[['Über dem Lautsprecher', opts.map(([n,v])=>`${n} ${pc(v)}`).join(', ')+` – mehr Klang mit „${best} offen“`]];
-  if (state.open!=='zu' && OPEN.holes){
+  if (OPEN.pitch) rows.push(['Spielfeld', `immer offen, Rasen auf den Stoff gedruckt (${pc(OPEN.spkR)} der Lautsprecherfläche)`]);
+  if ((state.open!=='zu' || OPEN.pitch) && OPEN.holes){
     rows.push(['Offen über Lautsprecher', pc(OPEN.spkOpen)+(state.halt==='gitter'?' (Gitter abgezogen)':'')]);
     rows.push(['Druckteile', OPEN.pieces===1 ? '1 – Gitter 0,6 mm hält alles zusammen' : `${OPEN.pieces.toLocaleString('de-DE')} – auf den Stoff kleben`]);
     rows.push(['Rand', `${RIM} mm umlaufend geschlossen, Brücken als Stege (mind. ${nf(BRIDGE)} mm)`]);
@@ -1043,7 +1064,7 @@ async function exportSTL(){
     const mesh = solid.getMesh(), buf = stlBinary(mesh), tri = mesh.triVerts.length/3, bb = solid.boundingBox();
     const name = `cityframe-hamburg-${state.fmt}-1-${MAP.scale}.stl`;
     let info = `${nf(bb.max[0]-bb.min[0])} × ${nf(bb.max[1]-bb.min[1])} × ${nf(bb.max[2])} mm, ${tri.toLocaleString('de-DE')} Dreiecke, ${lmCount} Wahrzeichen`+(skipped?`, ${skipped} Zierteile ausgelassen`:'');
-    const pieces = state.open!=='zu' && state.halt==='frei' ? solid.decompose().length : 1;
+    const pieces = (state.open!=='zu' || O?.pitch) && state.halt==='frei' ? solid.decompose().length : 1;
     solid.delete(); parts.forEach(p=>{ if(p!==(O&&O.base)) try{p.delete();}catch(e){} });
     if (pieces>1) info += `, ${pieces} Einzelteile`;
     if (window.claude?.use){
@@ -1059,6 +1080,33 @@ async function exportSTL(){
   finally{ btn.disabled=false; }
 }
 $('stl').addEventListener('click', exportSTL);
+
+// Szene als GLB für Blender: Rahmen, Relief, Wahrzeichen, Stoff – Materialnamen zeigen, was was ist (cityframe_…)
+async function exportGLB(){
+  const msg=$('stlmsg'), btn=$('glb'); btn.disabled=true; msg.textContent='Erzeuge 3D-Szene …';
+  try{
+    for (const [k,m] of Object.entries(mats)) m.name='cityframe_'+k;
+    for (const [k,m] of Object.entries(M)) m.name='cityframe_lm_'+k;
+    frameMat.name='cityframe_rahmen'; backMat.name='cityframe_rueckwand';
+    const hidden=[ring, spk].filter(o=>o.visible); hidden.forEach(o=>o.visible=false);
+    const roots=[world, ...scene.children.filter(o=>o.isMesh)];
+    const buf = await new GLTFExporter().parseAsync(roots, {binary:true, onlyVisible:true});
+    hidden.forEach(o=>o.visible=true);
+    const name=`cityframe-hamburg-${state.fmt}-${state.lmc}.glb`;
+    const info=`Maße in mm, Y nach oben · Farben ${state.lmc==='weiss'?'wie gedruckt (weiß)':'bunt'} · Rahmen ${FRAMES[state.frame].name}`;
+    if (window.claude?.use){
+      const dl = await window.claude.use('downloads');
+      if (!dl){ msg.textContent='Download ist in dieser Ansicht nicht verfügbar. Öffne das Artifact in claude.ai im Browser.'; return; }
+      try{ await dl.save({filename:name, data:buf}); msg.textContent='Gespeichert: '+name+' – '+info; }
+      catch(e){ msg.textContent = e?.code==='declined' ? 'Download abgebrochen.' : 'Download nicht möglich ('+(e?.code||e)+').'; }
+    } else {
+      const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([buf],{type:'model/gltf-binary'})); a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+      msg.textContent='Gespeichert: '+name+' – '+info;
+    }
+  }catch(e){ msg.textContent='Export fehlgeschlagen: '+(e?.message||e); }
+  finally{ btn.disabled=false; }
+}
+$('glb').addEventListener('click', exportGLB);
 
 /* ---------- City Sound (Web Audio, synthetisch) ---------- */
 const sound = (()=>{
@@ -1121,6 +1169,8 @@ function start(saved){
     Object.assign(state, saved);
     // Einmalig: der alte Standardstoff Blau wird zum bedruckten Stoff (Wasser blau, Grün grün)
     if (!saved.stoffV){ state.stoffV=1; if (state.stoff==='blau') state.stoff='farbig'; for (const l of Object.values(state.looks||{})) if (l.stoff==='blau') l.stoff='farbig'; }
+    // „Rasen offen“ gibt es nicht mehr als Option: das Spielfeld ist immer offen
+    if (state.open==='rasen') state.open='zu'; for (const l of Object.values(state.looks||{})) if (l.open==='rasen') l.open='zu';
     if(!OPENS[state.open]) state.open='zu'; if(!HALTS[state.halt]) state.halt='gitter'; if(!STOFFS[state.stoff]) state.stoff='blau'; if(!LMCS[state.lmc]) state.lmc='bunt';
     if(!FRAMES[state.frame]) state.frame='schwarz'; if(!STYLES[state.style]) state.style='papier'; if(!FORMATS[state.fmt]) state.fmt='detail';
   }
