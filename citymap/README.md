@@ -17,6 +17,11 @@ Elbphilharmonie, Michel, Fernsehturm (Heinrich-Hertz-Turm) und Millerntor-Stadio
     Elphi und Michel am echten Ort; Fernsehturm und Millerntor liegen außerhalb und stehen an einem festen Platz.
   - **Alle vier 1:11.500** – 2,6 × 2,6 km, der engste Ausschnitt, in dem Elphi, Michel, Millerntor und
     Fernsehturm alle am echten Ort stehen; Höhen 1,5-fach.
+  - **Volkspark (HSV) 1:1.250** – 283 × 283 m, Volksparkstadion in der Mitte. Das Spielfeld (105 × 68 m =
+    84 × 54 mm) liegt über dem Lautsprecher; mit „Rasen offen“ wird es ausgespart, darunter grüner Stoff, auf den
+    die Spielfeldlinien gedruckt werden können (48 % der Lautsprecherfläche, mit Gitter 30 % offen). Das Stadion
+    ist ein geschlossener Ring: Fassade 30 m, Dach bis 36 m, Tribünen hinab zum Innenraum. Klang: Stadion,
+    HSV-Rufe, Stadionhorn.
   - **Übersicht 1:12.500** – 2,8 × 2,8 km, alle vier Wahrzeichen am echten Ort, Höhen 2-fach überhöht.
 - **Druckprüfung**: Alles schmaler als 0,8 mm (zwei Bahnen der 0,4-mm-Düse) wird entfernt und in der
   Vorschau rot gezeigt. Detail: 24 von 503 Gebäuden zu schmal, Übersicht: 1.535 von 5.204.
@@ -77,6 +82,11 @@ python3 tools/build_map.py <osm-ordner> hamburg_uebersicht.json --center 53.5521
 
 ```bash
 python3 tools/build_map.py <osm-ordner> hamburg_alle.json --center 53.55215 9.9760 --scale 11500 --exag 1.5
+```
+
+```bash
+python3 tools/build_map.py <osm-volkspark> hamburg_volkspark.json --center 53.58707 9.89869 --scale 1250 --exag 1.0 \
+  --tiles 53.5815 9.8870 53.5930 9.9100
 ```
 
 ## Nächste Schritte (Vorschlag)

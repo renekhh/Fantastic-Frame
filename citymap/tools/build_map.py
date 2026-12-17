@@ -68,8 +68,9 @@ def ring_out(poly, tol, mina=MINA):
 
 # ---------- Wahrzeichen (echte Positionen) ----------
 LM = {"elphi": (9.98418, 53.54133), "michel": (9.97880, 53.54839),
-      "tower": (9.97611, 53.56300), "millerntor": (9.96781, 53.55456)}
-LMR = {"elphi": 85, "michel": 50, "tower": 35, "millerntor": 125}  # Meter: hier ersetzt das Modell die OSM-Gebaeude
+      "tower": (9.97611, 53.56300), "millerntor": (9.96781, 53.55456),
+      "volkspark": (9.89869, 53.58718)}
+LMR = {"elphi": 85, "michel": 50, "tower": 35, "millerntor": 125, "volkspark": 110}  # Meter: hier ersetzt das Modell die OSM-Gebaeude
 lm_xy = {k: proj(*v) for k, v in LM.items()}
 
 # ---------- Gebaeude ----------
@@ -156,7 +157,8 @@ water_out = ring_out(water_u, 0.1)
 
 # ---------- Parks ----------
 def is_park(tags):
-    return tags.get("leisure") in ("park", "garden") or tags.get("landuse") in ("grass", "cemetery", "recreation_ground", "village_green")
+    return (tags.get("leisure") in ("park", "garden") or tags.get("landuse") in ("grass", "cemetery", "recreation_ground", "village_green", "forest")
+            or tags.get("natural") == "wood")
 pp = []
 for wid, (refs, tags) in ways.items():
     if is_park(tags) and refs and refs[0] == refs[-1]:
@@ -187,10 +189,26 @@ for wid, (refs, tags) in ways.items():
             continue
         roads.setdefault(k, []).append([r2(v) for xy in l.simplify(0.1).coords for v in xy])
 
+# ---------- Stadionflächen und Spielfelder ----------
+spolys, pitch = [], []
+for wid, (refs, tags) in ways.items():
+    if refs and refs[0] == refs[-1] and tags.get("leisure") in ("stadium", "pitch"):
+        c = coords(wid)
+        if not c or len(c) < 4:
+            continue
+        p = Polygon(c).buffer(0)
+        if tags["leisure"] == "stadium":
+            spolys.append(p)
+        elif any(math.hypot(p.centroid.x - x, p.centroid.y - y) < 40 * F for x, y in lm_xy.values()):
+            pitch.append(p)  # Spielfeld im Stadion eines Wahrzeichens
+pitch_out = ring_out(unary_union(pitch).intersection(BBOX), 0.05) if pitch else []
+
 # ---------- Grundrisse der Wahrzeichen ----------
 lmfoot = {}
 for k, (x, y) in lm_xy.items():
     cands = [p for p, h in bpolys if math.hypot(p.centroid.x - x, p.centroid.y - y) < LMR[k] * F]
+    if not cands:  # Stadion ohne Gebäude-Umriss in OSM: Stadionfläche nehmen
+        cands = [p for p in spolys if math.hypot(p.centroid.x - x, p.centroid.y - y) < LMR[k] * F]
     if not cands:
         continue
     big = max(cands, key=lambda p: p.area)
@@ -208,10 +226,10 @@ out = {
     "center": [LAT0, LON0], "minfeat": A.minfeat,
     "inside": {k: abs(x) < half - 3 and abs(y) < half - 3 for k, (x, y) in lm_xy.items()},
     "landmarks": {k: [r2(x), r2(y)] for k, (x, y) in lm_xy.items()},
-    "lmfoot": lmfoot, "water": water_out, "parks": parks_out,
+    "lmfoot": lmfoot, "water": water_out, "parks": parks_out, "pitch": pitch_out,
     "roads": [{"k": k, "w": W[k], "l": v} for k, v in roads.items()],
     "buildings": buildings, "removed": rm,
-    "stats": {"osm": len(clip), "removed": removed, "maxh": max(b["h"] for b in buildings)},
+    "stats": {"osm": len(clip), "removed": removed, "maxh": max([b["h"] for b in buildings if not b.get("lm")] or [0])},
 }
 json.dump(out, open(A.out, "w"), separators=(",", ":"))
 print(f"1:{A.scale:.0f}  {out['size_m']} m  Gebaeude {len(clip)} -> {len(buildings)} Teile, {removed} zu klein entfernt, "
