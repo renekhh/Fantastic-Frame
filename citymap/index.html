@@ -85,6 +85,7 @@ footer a{color:#fff}
   <div class="fmt" id="fmts"></div>
   <div class="views">
    <button data-v="top">Von vorn</button><button data-v="tilt">Schräg</button><button data-v="low">Flach</button>
+   <button id="reset">Zurücksetzen</button>
   </div>
   <div class="hint">Wahrzeichen anfassen und ziehen · Hintergrund ziehen dreht die Ansicht · Zwei Finger / Mausrad zoomt</div>
  </section>
@@ -505,6 +506,18 @@ $('home').addEventListener('click', ()=>{ const s=LMSTATE()[sel]; const d=defaul
 $('rem').addEventListener('click', ()=>{ delete LMSTATE()[sel]; sel=null; apply(); });
 $('play1').addEventListener('click', ()=> sel && sound.one(sel));
 $('chk').addEventListener('click', ()=>{ state.check=!state.check; apply(); });
+// Zurücksetzen: alles auf Anfang, 8 Sekunden lang rückgängig machbar
+let undo=null, undoTimer;
+$('reset').addEventListener('click', async ()=>{
+  if (!MAP) return;
+  clearTimeout(undoTimer);
+  if (undo){ const prev=JSON.parse(undo); undo=null; Object.assign(state, prev); await setFormat(state.fmt); $('reset').textContent='Zurücksetzen'; return; }
+  undo = JSON.stringify(state);
+  Object.assign(state, {frame:'schwarz', style:'papier', check:false, spk:false, lm:{detail:null, uebersicht:null}});
+  await setFormat(state.fmt); view('tilt');
+  $('reset').textContent='Rückgängig';
+  undoTimer=setTimeout(()=>{ undo=null; $('reset').textContent='Zurücksetzen'; }, 8000);
+});
 $('spk').addEventListener('click', ()=>{ state.spk=!state.spk; apply(); });
 $('copy').addEventListener('click', async ()=>{
   const cfg={format:FORMATS[state.fmt].name, massstab:'1:'+MAP.scale, mitte_lat_lon:MAP.center, bildflaeche_mm:PLATE, ueberhoehung:MAP.exag,

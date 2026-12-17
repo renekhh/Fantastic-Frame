@@ -56,7 +56,7 @@ python3 tools/build_map.py <osm-ordner> hamburg_uebersicht.json --center 53.5521
 
 ## Nächste Schritte (Vorschlag)
 
-1. STL-Export: Relief + Wahrzeichen als Druckdatei (Bambu X1C, Multicolor über AMS).
+1. STL-Export für den ganzen Rahmen (226,4 mm) aus der Konfiguration – Teststücke gibt es schon in `druck/`.
 2. Testdruck eines 60 × 60-mm-Stücks in beiden Maßstäben auf dem X1C (0,4- und 0,2-mm-Düse vergleichen).
 3. Wahrzeichen als eigene, detailliertere Druckteile (zum Einstecken/Kleben), damit der
    Kunde sie wirklich frei anordnen kann.
