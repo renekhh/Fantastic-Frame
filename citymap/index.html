@@ -424,27 +424,31 @@ function buildVolkspark(){
   return g;
 }
 
-// Feinheiten aus Manifold (gedruckt): Wabenmuster auf dem Dach und Fassadenstützen.
-// Rasterweite in mm fest (wie das Wabenmuster des Rahmens), Stege 0,8 mm = zwei Düsenbahnen.
-const HEX = {cell:3.2, rib:0.8, up:0.5};
+// Feinheiten aus Manifold (gedruckt): Membrandach aus Kissen, Masten und Fassadenstützen.
+// Wie das Original: radiale Seile teilen das Dach in Felder, jedes Feld wölbt sich in Reihen nach oben.
+const ROOF = {cols:44, rows:4, bulge:1.0, step:0.5};
 function addStadiumDetail(g, out, open){
   const h0=30*H, h1=36*H, Fm=F;
   manifold().then(M3=>{
     const {CrossSection, Manifold}=M3, P=r=>new CrossSection([r]);
-    const outer=P(out), inner=P(open), parts=[];
-    // Dachhöhe an Punkt (x,y): 0 am Außenrand (30 m) bis 1 an der Öffnung (36 m)
+    const outer=P(out), inner=P(open), parts=[]; let roof=null;
     const sup=(x,y,a,b,n)=>(Math.abs(x/a)**n+Math.abs(y/b)**n)**(1/n);
-    const roofH=(x,y)=>{ const f1=sup(x,y,119*Fm,101.5*Fm,4), f2=sup(x,y,82*Fm,66*Fm,5); const u=Math.max(0,Math.min(1,(f2-1)/((f2-1)+(1-f1)||1))); return h1+(h0-h1)*u; };
-    const width=(66-0)*0+ (101.5-66)*Fm;   // schmalste Dachbreite in mm
+    // u: 0 am Innenrand (36 m) bis 1 am Außenrand (30 m); θ wie die Ringe parametrisiert
+    const U=(x,y)=>{ const f1=sup(x,y,119*Fm,101.5*Fm,4), f2=sup(x,y,82*Fm,66*Fm,5); return Math.max(0,Math.min(1,(f2-1)/((f2-1)+(1-f1)||1))); };
+    const roofH=(x,y)=>h1+(h0-h1)*U(x,y);
+    const TH=(x,y)=>{ const cx=Math.sign(x)*(x/(119*Fm))**2, cy=Math.sign(y)*(y/(101.5*Fm))**2; return (Math.atan2(cy,cx)/(2*Math.PI)+1)%1; };
+    const width=(101.5-66)*Fm;   // schmalste Dachbreite in mm
     if (width >= 6){
-      const band=outer.offset(-0.6,'Miter').subtract(inner.offset(0.6,'Miter'));
-      // Sechseck-Raster (Spitzen oben), Zellen um die halbe Stegbreite verkleinert
-      const c=HEX.cell, r=(c-HEX.rib)/Math.sqrt(3), dx=c, dy=c*Math.sqrt(3)/2, ext=125*Fm, cells=[];
-      for (let j=-Math.ceil(ext/dy); j<=Math.ceil(ext/dy); j++) for (let i=-Math.ceil(ext/dx)-1; i<=Math.ceil(ext/dx)+1; i++){
-        const cx=i*dx+(j&1?dx/2:0), cy=j*dy; if (Math.abs(cx)>ext||Math.abs(cy)>ext) continue;
-        cells.push(Array.from({length:6},(_,k)=>{ const a=Math.PI/6+k*Math.PI/3; return [cx+r*Math.cos(a), cy+r*Math.sin(a)]; })); }
-      const ribs=band.subtract(new CrossSection(cells,'Positive'));
-      parts.push(ribs.extrude(1).warp(v=>{ const t=v[2]; v[2]=roofH(v[0],v[1])-0.6+t*(0.6+HEX.up); }));
+      const band=outer.offset(-0.3,'Miter').subtract(inner.offset(0.3,'Miter'));
+      const bump=(x,y)=>{ const u=U(x,y)*ROOF.rows, w=TH(x,y)*ROOF.cols, fu=u-Math.floor(u), fw=w-Math.floor(w);
+        return ROOF.bulge*(Math.sin(Math.PI*fu)**0.6)*(Math.sin(Math.PI*fw)**0.6); };
+      roof=(band.extrude(1).refineToLength(ROOF.step).warp(v=>{ const t=v[2], h=roofH(v[0],v[1]);
+        v[2]= t>0.5 ? h+0.05+bump(v[0],v[1]) : h-0.6; }));
+      // Masten an jedem Seil, an der Fassade angesetzt, ragen über das Dach
+      const mw=Math.max(0.9, 1.6*Fm), top=46*H;
+      for (let k=0;k<ROOF.cols;k++){ const t=k/ROOF.cols*Math.PI*2, c=Math.cos(t), s2=Math.sin(t);
+        const q=1+mw*0.25/(101.5*Fm), x=119*Fm*q*Math.sign(c)*Math.abs(c)**0.5, y=101.5*Fm*q*Math.sign(s2)*Math.abs(s2)**0.5;
+        parts.push(Manifold.cube([mw,mw,top],true).translate([x,y,top/2])); }
     }
     // Fassadenstützen: 0,8 mm breite Lisenen rundum, 0,5 mm vor der Fassade
     const spokes=[]; const n=Math.round(2*Math.PI*110*Fm/6);   // etwa alle 6 mm
@@ -452,12 +456,14 @@ function addStadiumDetail(g, out, open){
       spokes.push([[-sa*w,ca*w],[L*ca-sa*w,L*sa+ca*w],[L*ca+sa*w,L*sa-ca*w],[sa*w,-ca*w]]); }
     const cols=outer.offset(0.5,'Miter').subtract(outer.offset(-0.3,'Miter')).intersect(new CrossSection(spokes,'NonZero'));
     if (cols.area()>0) parts.push(cols.extrude(h0-0.3));
-    if (!parts.length) return;
-    const man=Manifold.union(parts); if (man.status()!=='NoError' || man.isEmpty()){ console.warn('Stadion-Details', man.status()); return; }
-    const mesh=man.getMesh(), v=mesh.vertProperties, t=mesh.triVerts, np=mesh.numProp, pos=new Float32Array(t.length*3);
-    for (let i=0;i<t.length;i++){ const j=t[i]*np; pos[i*3]=v[j]; pos[i*3+1]=v[j+2]; pos[i*3+2]=-v[j+1]; }
-    man.delete(); parts.forEach(p=>p.delete());
-    const o=part(geo(pos), M.white); o.userData.id=g.userData.id; g.add(o);
+    // Kissendach weich schattiert, Masten und Stützen kantig – zwei geschlossene Teile
+    const add=(man, smooth)=>{ if (man.status()!=='NoError' || man.isEmpty()){ console.warn('Stadion-Details', man.status()); return; }
+      const mesh=man.getMesh(), v=mesh.vertProperties, t=mesh.triVerts, np=mesh.numProp, pos=new Float32Array(t.length*3);
+      for (let i=0;i<t.length;i++){ const j=t[i]*np; pos[i*3]=v[j]; pos[i*3+1]=v[j+2]; pos[i*3+2]=-v[j+1]; }
+      let gg=geo(pos); if (smooth){ gg.deleteAttribute('normal'); gg=mergeVertices(gg,1e-5); gg.computeVertexNormals(); }
+      const o=part(gg, M.white); o.userData.id=g.userData.id; g.add(o); man.delete(); };
+    if (roof) add(roof, true);
+    if (parts.length){ add(Manifold.union(parts), false); parts.forEach(p=>p.delete()); }
   }).catch(e=>console.warn('Stadion-Details', e));
 }
 
