@@ -21,7 +21,7 @@ Elbphilharmonie, Michel, Fernsehturm (Heinrich-Hertz-Turm) und Millerntor-Stadio
   Wahrzeichen werden nie dünner als 0,8 mm gebaut (z. B. Antenne des Fernsehturms).
 - Lautsprecherfeld (98 × 98 mm) einblendbar – dort muss das Relief Schall durchlassen.
 - Wahrzeichen hinzufügen/entfernen, **mit der Maus oder dem Finger verschieben**, drehen, vergrößern,
-  zurück an den echten Standort setzen. Am echten Standort wird das einfache OSM-Gebäude ausgeblendet.
+  zurück auf Original setzen. Am echten Standort wird das einfache OSM-Gebäude ausgeblendet.
 - Rahmenfarbe (Schwarz, Weiß, Eiche) und Kartenstil (Papier, Hafen, Nacht).
 - City Sound: synthetisch erzeugt (Wellen, Möwen, Schiffshorn, Glocken, Stadionchor, Orgel, Wind).
   Im Produkt kämen echte Aufnahmen auf die SD-Karte.
@@ -30,8 +30,17 @@ Elbphilharmonie, Michel, Fernsehturm (Heinrich-Hertz-Turm) und Millerntor-Stadio
   gewählter Position/Größe) direkt im Browser zu einer Druckdatei 226,4 × 226,4 mm zusammen
   (manifold-3d als WebAssembly, `lib/`). Detail-Export ist geschlossen; in der Übersicht kann es
   einzelne berührende Gebäudekanten geben, die der Slicer automatisch repariert.
-- **Zurücksetzen** stellt Rahmen, Stil, Maßstab und alle Wahrzeichen auf Standard; „Rückgängig“ bleibt
-  8 Sekunden sichtbar.
+- **Zurücksetzen** holt alle vier Wahrzeichen zurück auf die Karte, an ihren vorgesehenen Platz, in
+  Originalgröße und -drehung (dazu Rahmen, Stil, Klangfläche auf Standard); „Rückgängig“ bleibt 8 Sekunden
+  sichtbar. „Zurück auf Original“ macht dasselbe für ein einzelnes Wahrzeichen.
+- OSM-Häuser unter einem Wahrzeichen werden automatisch ausgeblendet (Vorschau und STL), z. B. beim frei
+  platzierten Millerntor in der Detailkarte.
+- **Klangfläche**: Wasser, Grün oder beides offen drucken; darunter liegt farbiger Stoff (Farbe wählbar),
+  der Schall geht durch. „Mit Gitter“ legt ein 0,6 mm hohes Gitter (0,8-mm-Stege, 4 mm Raster) in die
+  Öffnungen, so bleibt das Relief ein Teil; „Ganz offen“ ergibt Einzelteile zum Aufkleben auf den Stoff.
+  3 mm Rand bleiben geschlossen, unter Häusern und Wahrzeichen bleibt immer Boden. Angezeigt wird, wie viel
+  Wasser bzw. Grün über dem Lautsprecherfeld liegt (Detail: Wasser 23 %, Grün 6 %; Übersicht: Wasser 1 %,
+  Grün 16 %).
 
 ## Lokal starten
 
