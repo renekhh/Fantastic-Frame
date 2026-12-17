@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>City Frame Hamburg</title>
+<meta name="claude:search" content="Interaktiver 3D-Konfigurator für einen Bilderrahmen mit 3D-gedruckter Stadtkarte von Hamburg. Man setzt Wahrzeichen wie Elbphilharmonie, Michel, Fernsehturm und Millerntor-Stadion auf ein Kartenrelief, verschiebt, dreht und skaliert sie und hört einen passenden Stadtklang. Ähnlich wie 3D City Maps oder Stadtrelief-Wandbilder.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+ --bg:light-dark(#ffffff,#0f1a24);--ink:light-dark(#121a22,#e8eef3);--mut:light-dark(#566270,#9fb0bf);
+ --sea:light-dark(#0f3550,#0f3550);--panel:light-dark(#f3f5f7,#16242f);--line:light-dark(#d8dee4,#2a3a47);
+ --brick:#b5452b;--acc:#e8452c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Semi Condensed",Barlow,sans-serif;line-height:1.05;margin:0}
+header{background:var(--sea);color:#fff;padding:18px 20px 16px}
+header .in{max-width:1400px;margin:0 auto;display:flex;flex-wrap:wrap;gap:6px 24px;align-items:baseline;justify-content:space-between}
+header h1{font-size:clamp(30px,4vw,44px);font-weight:700}
+header p{margin:0;color:#c7d6e2;font-size:16px}
+.app{max-width:1400px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:0;min-height:calc(100vh - 140px)}
+@media(max-width:900px){.app{grid-template-columns:minmax(0,1fr)}}
+#stage{position:relative;background:light-dark(#dfe6ec,#0b141c);min-height:62vh;touch-action:none;overflow:hidden}
+#c{position:absolute;inset:0;width:100%;height:100%;display:block;outline:none}
+#load{position:absolute;inset:0;display:grid;place-items:center;font-weight:600;color:var(--mut)}
+.tag{position:absolute;left:0;top:0;pointer-events:none;transform:translate(-50%,-130%);background:#121a22e6;color:#fff;font:600 13px/1 Barlow,sans-serif;padding:5px 8px;border-radius:4px;white-space:nowrap}
+.tag.on{background:var(--acc)}
+.hint{position:absolute;left:12px;bottom:12px;right:12px;font-size:13px;color:var(--mut);pointer-events:none}
+.views{position:absolute;right:12px;top:12px;display:flex;gap:6px}
+aside{background:var(--panel);border-left:1px solid var(--line);padding:18px 18px 28px;display:flex;flex-direction:column;gap:22px}
+@media(max-width:900px){aside{border-left:0;border-top:1px solid var(--line)}}
+aside h2{font-size:22px;margin-bottom:10px}
+.lm{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px;border-radius:8px;border:2px solid transparent;cursor:pointer;background:var(--bg)}
+.lm+.lm{margin-top:8px}
+.lm.sel{border-color:var(--acc)}
+.lm .sw{width:44px;height:44px;border-radius:6px;display:grid;place-items:center;color:#fff;font:700 15px "Barlow Semi Condensed",sans-serif}
+.lm b{display:block;font-weight:600;line-height:1.2}
+.lm small{color:var(--mut);font-size:13px;line-height:1.3;display:block}
+button{font:600 15px Barlow,sans-serif;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:focus-visible,input:focus-visible,.lm:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.views button{min-height:36px;padding:0 10px;font-size:13px;background:#ffffffd9;color:#121a22;border-color:#0002}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+label.sl{display:grid;grid-template-columns:70px minmax(0,1fr) 48px;align-items:center;gap:10px;font-size:15px;margin-top:6px}
+input[type=range]{width:100%;accent-color:var(--acc);height:32px}
+#selbox{border-top:1px solid var(--line);padding-top:14px;margin-top:14px}
+#selbox[hidden]{display:none}
+#selbox h3{font-size:19px;margin-bottom:4px}
+.note{font-size:14px;color:var(--mut);margin:8px 0 0}
+#snd{width:100%;justify-content:center;display:flex;align-items:center;gap:10px;font-size:16px}
+.eq{display:inline-flex;gap:2px;height:16px;align-items:flex-end}
+.eq i{width:3px;background:currentColor;height:30%}
+.playing .eq i{animation:eq .8s infinite ease-in-out alternate}
+.playing .eq i:nth-child(2){animation-delay:-.3s}.playing .eq i:nth-child(3){animation-delay:-.6s}
+@keyframes eq{to{height:100%}}
+@media(prefers-reduced-motion:reduce){.playing .eq i{animation:none;height:80%}}
+footer{background:var(--sea);color:#c7d6e2;font-size:13px;padding:14px 20px}
+footer .in{max-width:1400px;margin:0 auto;display:flex;flex-wrap:wrap;gap:6px 20px;justify-content:space-between}
+footer a{color:#fff}
+#out{width:100%;font:13px/1.4 ui-monospace,monospace;height:110px;margin-top:8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:8px}
+#out[hidden]{display:none}
+</style>
+</head>
+<body>
+<header><div class="in">
+ <h1>City Frame Hamburg</h1>
+ <p>3D-Stadtrelief 24 × 24 cm im Fantastic Frame · Prototyp</p>
+</div></header>
+
+<main class="app">
+ <section id="stage" aria-label="3D-Vorschau des Rahmens">
+  <canvas id="c" tabindex="0"></canvas>
+  <div id="tags"></div>
+  <div id="load">Lade Karte …</div>
+  <div class="views">
+   <button data-v="top">Von vorn</button><button data-v="tilt">Schräg</button><button data-v="low">Flach</button>
+  </div>
+  <div class="hint">Wahrzeichen anfassen und ziehen · Hintergrund ziehen dreht die Ansicht · Zwei Finger / Mausrad zoomt</div>
+ </section>
+
+ <aside>
+  <div>
+   <h2>Wahrzeichen</h2>
+   <div id="lms"></div>
+   <div id="selbox" hidden>
+    <h3 id="selname"></h3>
+    <label class="sl">Drehen <input type="range" id="rot" min="0" max="359" step="1"><span id="rotv"></span></label>
+    <label class="sl">Größe <input type="range" id="scl" min="0.6" max="3" step="0.05"><span id="sclv"></span></label>
+    <div class="row" style="margin-top:8px">
+     <button id="home">Echter Standort</button>
+     <button id="play1">Klang anhören</button>
+     <button id="rem">Entfernen</button>
+    </div>
+   </div>
+  </div>
+
+  <div>
+   <h2>Rahmen &amp; Karte</h2>
+   <div class="row" id="frames"></div>
+   <div class="row" id="styles" style="margin-top:8px"></div>
+  </div>
+
+  <div>
+   <h2>City Sound</h2>
+   <button id="snd" class="pri"><span class="eq"><i></i><i></i><i></i></span><span id="sndt">Stadtklang abspielen</span></button>
+   <p class="note">Der Lautsprecher im Rahmen spielt den Klang der gewählten Orte: Hafen und Möwen als Grundton, dazu Glocken vom Michel, Stadionchor vom Millerntor, Orgel aus der Elphi, Wind am Fernsehturm. Hier synthetisch erzeugt, im Produkt echte Aufnahmen.</p>
+  </div>
+
+  <div>
+   <h2>Für die Fertigung</h2>
+   <button id="copy">Konfiguration kopieren</button>
+   <textarea id="out" readonly hidden></textarea>
+   <p class="note">Positionen in mm ab Kartenmitte. Daraus entsteht die Druckdatei: Relief plus gewählte Wahrzeichen.</p>
+  </div>
+ </aside>
+</main>
+
+<footer><div class="in">
+ <span>Kartendaten © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap-Mitwirkende</a> (ODbL) · Ausschnitt ca. 3,3 × 3,3 km · Maßstab ca. 1:13.900, Höhen 2,2-fach überhöht</span>
+ <span>Wahrzeichen vereinfacht modelliert</span>
+</div></footer>
+
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+"three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+{
+const $ = id => document.getElementById(id);
+const PLATE = 240, FRAME = 250.7, DEPTH = 49;
+const F = PLATE / (0.03 * 111195);     // mm pro Meter (Grundriss)
+const H = F * 2.2;                      // mm pro Meter (Höhe, überhöht)
+
+/* ---------- Szene ---------- */
+const canvas = $('c'), stage = $('stage');
+const renderer = new THREE.WebGLRenderer({canvas, antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(35, 1, 1, 4000);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8899aa, 1.6));
+const sun = new THREE.DirectionalLight(0xffffff, 2.2);
+sun.position.set(-160, 260, 140);
+sun.castShadow = true;
+sun.shadow.mapSize.set(4096, 4096);
+Object.assign(sun.shadow.camera, {left:-140, right:140, top:140, bottom:-140, near:50, far:700});
+sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.25;
+scene.add(sun);
+
+/* ---------- Geometrie-Helfer ---------- */
+// Dreieck so ausrichten, dass die Normale zu "want" zeigt
+function pushTri(pos, a, b, c, want){
+  const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];
+  const nx=uy*vz-uz*vy, ny=uz*vx-ux*vz, nz=ux*vy-uy*vx;
+  if (nx*want[0]+ny*want[1]+nz*want[2] < 0) pos.push(...a,...c,...b); else pos.push(...a,...b,...c);
+}
+const vec2 = (r) => { const o=[]; for (let i=0;i<r.length;i+=2) o.push(new THREE.Vector2(r[i], r[i+1])); return o; };
+function capTris(pos, rings, y, up=true){
+  let outer = vec2(rings[0]); if (outer.length<3) return;
+  const holes = rings.slice(1).map(vec2).filter(h=>h.length>2);
+  const tris = THREE.ShapeUtils.triangulateShape(outer, holes);
+  const all = outer.concat(...holes);
+  for (const [i,j,k] of tris) pushTri(pos, [all[i].x,y,-all[i].y], [all[j].x,y,-all[j].y], [all[k].x,y,-all[k].y], [0,up?1:-1,0]);
+}
+function wallTris(pos, rings, y0, y1){
+  rings.forEach((r, ri) => {
+    const pts = vec2(r); if (pts.length<3) return;
+    const cw = THREE.ShapeUtils.isClockWise(pts);
+    const outerSign = (ri===0) === !cw ? 1 : -1; // CCW-Außenring: Normale (dy,-dx)
+    for (let i=0;i<pts.length;i++){
+      const p=pts[i], q=pts[(i+1)%pts.length], dx=q.x-p.x, dy=q.y-p.y;
+      const want=[dy*outerSign, 0, dx*outerSign];
+      const a=[p.x,y0,-p.y], b=[q.x,y0,-q.y], c=[q.x,y1,-q.y], d=[p.x,y1,-p.y];
+      pushTri(pos,a,b,c,want); pushTri(pos,a,c,d,want);
+    }
+  });
+}
+function geo(pos){ const g=new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos,3)); g.computeVertexNormals(); return g; }
+function ribbon(pos, l, w, y){
+  for (let i=0;i<l.length-2;i+=2){
+    const x0=l[i],y0=l[i+1],x1=l[i+2],y1=l[i+3], dx=x1-x0, dy=y1-y0, L=Math.hypot(dx,dy)||1;
+    const nx=-dy/L*w/2, ny=dx/L*w/2, ex=dx/L*w/2*0.9, ey=dy/L*w/2*0.9;
+    const a=[x0-nx-ex,y,-(y0-ny-ey)], b=[x1-nx+ex,y,-(y1-ny+ey)], c=[x1+nx+ex,y,-(y1+ny+ey)], d=[x0+nx-ex,y,-(y0+ny-ey)];
+    pushTri(pos,a,b,c,[0,1,0]); pushTri(pos,a,c,d,[0,1,0]);
+  }
+}
+const mat = (color, o={}) => new THREE.MeshStandardMaterial({color, roughness:0.85, metalness:0, ...o});
+
+/* ---------- Rahmen ---------- */
+const frameMat = mat(0x1d1d1f, {roughness:0.6});
+const frame = new THREE.Mesh(new THREE.BoxGeometry(FRAME, DEPTH, FRAME), frameMat);
+frame.position.y = -3 - DEPTH/2; frame.receiveShadow = true; scene.add(frame);
+const plateMat = mat(0xf2efe8);
+const plate = new THREE.Mesh(new THREE.BoxGeometry(PLATE, 3, PLATE), plateMat);
+plate.position.y = -1.5; plate.receiveShadow = true; scene.add(plate);
+// Lautsprecher-Schlitze an der Rahmenseite
+const slotMat = mat(0x000000, {roughness:1});
+for (let i=0;i<7;i++){ const s=new THREE.Mesh(new THREE.BoxGeometry(1.6,22,0.6), slotMat); s.position.set(-90+i*4, -3-DEPTH/2, FRAME/2+0.05); scene.add(s); }
+
+const STYLES = {
+  papier:{name:'Papier', plate:0xf3f0e9, bld:0xffffff, road:0xe4dfd4, water:0x7fa8c9, park:0xd5dcc8},
+  hafen: {name:'Hafen',  plate:0xe8e2d6, bld:0xd6cfc2, road:0xfbfaf7, water:0x2f6f9f, park:0x93bd82},
+  nacht: {name:'Nacht',  plate:0x2b2f35, bld:0x4d535b, road:0x3c4249, water:0x0f2740, park:0x2f3b33},
+};
+const FRAMES = {schwarz:{name:'Schwarz',c:0x1d1d1f}, weiss:{name:'Weiß',c:0xf1f1ef}, eiche:{name:'Eiche',c:0xb88b5c}};
+const mats = {bld:mat(0xffffff), road:mat(0xe4dfd4), water:mat(0x7fa8c9,{roughness:0.35}), park:mat(0xd5dcc8)};
+const lmHidden = {}; // Original-Gebäude, die das Wahrzeichen ersetzt
+
+/* ---------- Wahrzeichen ---------- */
+const C = {brick:0x8f4632, brick2:0xa45a40, copper:0x5f9f89, stone:0xe9e1cf, glass:0xcfe0ea, dark:0x2c3a44, conc:0xd9d6cf, white:0xf5f5f2, gold:0xd9a640, pitch:0x3f8f3a, brown:0x5a3a28, red:0xc8372d};
+const M = Object.fromEntries(Object.entries(C).map(([k,v])=>[k, mat(v, k==='glass'?{roughness:0.15,metalness:0.35}:k==='copper'?{roughness:0.55}:k==='gold'?{metalness:0.7,roughness:0.3}:{})]));
+function part(g, m, x=0, y=0, z=0){ const o=new THREE.Mesh(g,m); o.position.set(x,y,z); o.castShadow=o.receiveShadow=true; return o; }
+const cyl = (r0,r1,h,s=24)=>new THREE.CylinderGeometry(r1*F,r0*F,h*H,s);
+const box = (x,y,z)=>new THREE.BoxGeometry(x*F,y*H,z*F);
+
+function buildElphi(foot){
+  const g = new THREE.Group();
+  // Grundriss aus OSM (mm, relativ), um eigenen Ausrichtungswinkel gedreht → lokales System
+  const ring = foot ? foot.r : [-4.8,1.7,2.9,2.3,3.4,-3.6,-4.7,0.2];
+  const brickH = 37*H, gapH = 3*H;
+  const pos=[]; wallTris(pos,[ring],0,brickH); capTris(pos,[ring],brickH);
+  g.add(part(geo(pos), M.brick));
+  // eingezogene Plaza-Fuge
+  const inset = shrink(ring, 0.25);
+  const p2=[]; wallTris(p2,[inset],brickH,brickH+gapH); g.add(part(geo(p2), M.dark));
+  // Glaskörper mit Wellendach
+  const dense = densify(ring, 0.35); const xs=dense.filter((_,i)=>i%2===0); const minX=Math.min(...xs), maxX=Math.max(...xs);
+  const wave = x => { const t=(x-minX)/(maxX-minX); return (78 + 26*Math.pow(Math.sin(Math.PI*(t*1.15+0.05)),2) + 8*Math.sin(t*Math.PI*5)*Math.sin(t*Math.PI))*H; };
+  const y0 = brickH+gapH, pts = vec2(dense), pg=[];
+  const cw = THREE.ShapeUtils.isClockWise(pts);
+  for (let i=0;i<pts.length;i++){
+    const p=pts[i], q=pts[(i+1)%pts.length], dx=q.x-p.x, dy=q.y-p.y, s=cw?-1:1, want=[dy*s,0,dx*s];
+    const a=[p.x,y0,-p.y], b=[q.x,y0,-q.y], c=[q.x,wave(q.x),-q.y], d=[p.x,wave(p.x),-p.y];
+    pushTri(pg,a,b,c,want); pushTri(pg,a,c,d,want);
+  }
+  const tris = THREE.ShapeUtils.triangulateShape(pts, []);
+  const roof=[]; for (const [i,j,k] of tris){ const P=[pts[i],pts[j],pts[k]].map(v=>[v.x,wave(v.x)+0.02,-v.y]); pushTri(roof,P[0],P[1],P[2],[0,1,0]); }
+  g.add(part(geo(pg), M.glass)); g.add(part(geo(roof), M.white));
+  // Fensterbänder
+  for (let k=1;k<4;k++){ const bp=[]; wallTris(bp,[shrink(dense,-0.02)], y0+k*9*H, y0+k*9*H+0.25); g.add(part(geo(bp), M.dark)); }
+  return g;
+}
+function shrink(r, d){ // Polygon grob nach innen/außen versetzen (zum Schwerpunkt)
+  let cx=0, cy=0; const n=r.length/2; for(let i=0;i<r.length;i+=2){cx+=r[i];cy+=r[i+1];} cx/=n; cy/=n;
+  const o=[]; for(let i=0;i<r.length;i+=2){ const dx=r[i]-cx, dy=r[i+1]-cy, L=Math.hypot(dx,dy)||1; o.push(r[i]-dx/L*d, r[i+1]-dy/L*d); } return o;
+}
+function densify(r, step){
+  const o=[], n=r.length/2;
+  for (let i=0;i<n;i++){ const x0=r[2*i],y0=r[2*i+1],x1=r[(2*i+2)%r.length],y1=r[(2*i+3)%r.length], k=Math.max(1,Math.ceil(Math.hypot(x1-x0,y1-y0)/step));
+    for (let j=0;j<k;j++) o.push(x0+(x1-x0)*j/k, y0+(y1-y0)*j/k); }
+  return o;
+}
+function gable(L, W, h, roofH, mWall, mRoof){ // Kirchenschiff mit Satteldach entlang X
+  const g=new THREE.Group(); g.add(part(box(L,h,W), mWall, 0, h*H/2, 0));
+  const s=new THREE.Shape(); s.moveTo(-W/2*F,0); s.lineTo(W/2*F,0); s.lineTo(0,roofH*H); s.closePath();
+  const rg=new THREE.ExtrudeGeometry(s,{depth:L*F, bevelEnabled:false}); rg.rotateY(Math.PI/2); rg.translate(-L*F/2, h*H, 0);
+  g.add(part(rg, mRoof)); return g;
+}
+function buildMichel(){
+  const g=new THREE.Group();
+  const nave=gable(56,34,26,16,M.brick2,M.copper); nave.position.x=-6*F; g.add(nave);
+  const tr=gable(30,52,26,16,M.brick2,M.copper); tr.rotation.y=Math.PI/2; tr.position.x=-4*F; g.add(tr);
+  const tx=26*F; // Turm am Westende (+X Richtung)
+  g.add(part(box(20,72,20), M.brick2, tx, 36*H, 0));
+  g.add(part(box(16,12,16), M.stone, tx, 78*H, 0));
+  for (const [dx,dz,ry] of [[8.1,0,Math.PI/2],[-8.1,0,-Math.PI/2],[0,8.1,0],[0,-8.1,Math.PI]]){
+    const cl=part(new THREE.CircleGeometry(4.2*F,20), M.white, tx+dx*F, 78*H, dz*F); cl.rotation.y=ry; g.add(cl);
+    const hd=part(new THREE.CircleGeometry(1.2*F,10), M.dark, tx+dx*F*1.01, 78*H, dz*F*1.01); hd.rotation.y=ry; g.add(hd);
+  }
+  g.add(part(cyl(8,8,14,8), M.stone, tx, 91*H, 0));
+  for (let i=0;i<8;i++){ const a=i/8*Math.PI*2; g.add(part(cyl(0.9,0.9,12,6), M.copper, tx+Math.cos(a)*8.2*F, 91*H, Math.sin(a)*8.2*F)); }
+  g.add(part(cyl(9,6.5,4,8), M.copper, tx, 100*H, 0));
+  g.add(part(cyl(5,5,8,8), M.copper, tx, 106*H, 0));
+  g.add(part(cyl(5.4,0.3,22,8), M.copper, tx, 121*H, 0));
+  g.add(part(new THREE.SphereGeometry(1.1*F*1.6,12,8), M.gold, tx, 132*H, 0));
+  return g;
+}
+function buildTower(){
+  const g=new THREE.Group();
+  g.add(part(cyl(9,7.5,204,28), M.conc, 0, 102*H, 0));
+  const disc=(r,h,y,m=M.conc)=>g.add(part(cyl(r,r,h,40), m, 0, y*H, 0));
+  disc(20,2.5,124); disc(17,9,130,M.dark); disc(21,2.5,135.5); disc(18,6,140,M.dark); disc(22,2.5,144); disc(16,4,148,M.conc);
+  disc(11,2,170); disc(12,3,204);
+  for (let i=0;i<8;i++) g.add(part(cyl(2.2,2.2,9.3,10), i%2?M.white:M.red, 0, (209+i*9.3)*H, 0));
+  g.add(part(cyl(9.5,9.5,6,28), M.conc, 0, 3*H, 0));
+  return g;
+}
+function buildStadium(){
+  const g=new THREE.Group();
+  const L=105, W=68, sd=22, sh=24; // Spielfeld, Tribünentiefe, Höhe (m)
+  g.add(part(box(L+8,0.6,W+8), M.pitch, 0, 0.3*H, 0));
+  // Linien
+  const lm=mat(0xffffff); g.add(part(box(0.8,0.7,W), lm, 0, 0.35*H, 0));
+  const stand=(len)=>{ const s=new THREE.Shape(); s.moveTo(0,0); s.lineTo(sd*F,0); s.lineTo(sd*F,sh*H); s.lineTo(0,4*H); s.closePath();
+    const eg=new THREE.ExtrudeGeometry(s,{depth:len*F,bevelEnabled:false}); eg.translate(0,0,-len*F/2); return eg; };
+  const sides=[[L/2+4,0,0,W+8],[-(L/2+4),0,Math.PI,W+8],[0,W/2+4,-Math.PI/2,L+8+2*sd],[0,-(W/2+4),Math.PI/2,L+8+2*sd]];
+  for (const [x,z,ry,len] of sides){
+    const s=part(stand(len), M.brown, x*F, 0, z*F); s.rotation.y=ry; g.add(s);
+    const roof=part(box(sd+8,1.2,len), M.white, 0,0,0); roof.position.set((x? Math.sign(x)*(Math.abs(x)+sd/2-4):0)*F, (sh+1.5)*H, (z? Math.sign(z)*(Math.abs(z)+sd/2-4):0)*F);
+    if (!x) roof.rotation.y=Math.PI/2; g.add(roof);
+  }
+  return g;
+}
+
+const LMS = [
+  {id:'elphi', name:'Elbphilharmonie', sub:'Konzerthaus, 110 m', col:'#3f6f8f', ab:'E', build:buildElphi, scale:1.6},
+  {id:'michel', name:'Michel', sub:'St. Michaelis, 132 m', col:'#5f9f89', ab:'M', build:buildMichel, scale:1.5},
+  {id:'tower', name:'Fernsehturm', sub:'Heinrich-Hertz-Turm, 279 m', col:'#6d7680', ab:'F', build:buildTower, scale:1.0},
+  {id:'millerntor', name:'Millerntor', sub:'Stadion des FC St. Pauli', col:'#5a3a28', ab:'S', build:buildStadium, scale:1.7},
+];
+const byId = Object.fromEntries(LMS.map(l=>[l.id,l]));
+
+/* ---------- Zustand ---------- */
+let MAP=null, sel=null;
+const state = {frame:'schwarz', style:'papier', lm:{}};
+const objs = {};   // id -> THREE.Group
+const ring = new THREE.Mesh(new THREE.RingGeometry(9,10.5,48), new THREE.MeshBasicMaterial({color:0xe8452c, transparent:true, opacity:0.9}));
+ring.rotation.x=-Math.PI/2; ring.position.y=0.15; ring.visible=false; scene.add(ring);
+
+function homeOf(id){ const f=MAP.lmfoot[id], p=MAP.landmarks[id]; return {x:(f&&id!=='tower'?f.c:p)[0], y:(f&&id!=='tower'?f.c:p)[1], rot: f? f.a : 0}; }
+function defaultLm(id){ const h=homeOf(id); const rot=h.rot; return {x:h.x, y:h.y, rot: id==='elphi'?0:Math.round(rot), s: byId[id].scale}; }
+
+function apply(){
+  const st=STYLES[state.style];
+  plateMat.color.setHex(st.plate); mats.bld.color.setHex(st.bld); mats.road.color.setHex(st.road); mats.water.color.setHex(st.water); mats.park.color.setHex(st.park);
+  frameMat.color.setHex(FRAMES[state.frame].c);
+  scene.background = new THREE.Color(state.style==='nacht'?0x0d151d:0xdfe6ec);
+  for (const l of LMS){
+    const on = !!state.lm[l.id];
+    if (on && !objs[l.id]) { const g=l.build(MAP.lmfoot[l.id]); g.userData.id=l.id; g.traverse(o=>o.userData.id=l.id); objs[l.id]=g; scene.add(g); }
+    if (objs[l.id]) objs[l.id].visible = on;
+    if (lmHidden[l.id]) lmHidden[l.id].visible = !on;
+    if (on){ const s=state.lm[l.id], g=objs[l.id]; g.position.set(s.x,0,-s.y); g.rotation.y = s.rot*Math.PI/180; g.scale.setScalar(s.s); }
+  }
+  if (sel && !state.lm[sel]) sel=null;
+  ring.visible=!!sel;
+  if (sel){ const s=state.lm[sel]; ring.position.x=s.x; ring.position.z=-s.y; ring.scale.setScalar(Math.max(0.7, s.s*(sel==='millerntor'?1:0.75))); }
+  renderUI(); save();
+}
+function renderUI(){
+  $('lms').innerHTML = LMS.map(l=>{ const on=!!state.lm[l.id];
+    return `<div class="lm ${sel===l.id?'sel':''}" data-id="${l.id}" tabindex="0" role="button" aria-pressed="${on}">
+      <span class="sw" style="background:${l.col}">${l.ab}</span><span><b>${l.name}</b><small>${l.sub}</small></span>
+      <button data-add="${l.id}" class="${on?'on':''}" aria-label="${on?'Entfernen':'Hinzufügen'}">${on?'Auf Karte':'Hinzufügen'}</button></div>`; }).join('');
+  $('selbox').hidden = !sel;
+  if (sel){ const s=state.lm[sel]; $('selname').textContent=byId[sel].name; $('rot').value=s.rot; $('rotv').textContent=s.rot+'°'; $('scl').value=s.s; $('sclv').textContent=s.s.toFixed(2)+'×'; }
+  $('frames').innerHTML = Object.entries(FRAMES).map(([k,f])=>`<button data-frame="${k}" class="${state.frame===k?'on':''}">${f.name}</button>`).join('');
+  $('styles').innerHTML = Object.entries(STYLES).map(([k,f])=>`<button data-style="${k}" class="${state.style===k?'on':''}">Karte ${f.name}</button>`).join('');
+  $('tags').innerHTML = LMS.filter(l=>state.lm[l.id]).map(l=>`<span class="tag ${sel===l.id?'on':''}" data-t="${l.id}">${l.name}</span>`).join('');
+}
+function save(){ try{ localStorage.setItem('cityframe-hh', JSON.stringify(state)); }catch(e){} }
+
+/* ---------- Karte bauen ---------- */
+function buildMap(m){
+  const water=[], park=[], road=[], bld=[], lmb={};
+  for (const p of m.water) capTris(water, p, 0.04);
+  for (const p of m.parks) capTris(park, p, 0.02);
+  for (const r of m.roads) for (const l of r.l) ribbon(road, l, r.w, r.k==='rail'?0.07:0.06);
+  for (const b of m.buildings){
+    const t = b.lm ? (lmb[b.lm] ||= []) : bld;
+    wallTris(t, b.r, 0, b.h); capTris(t, b.r, b.h);
+  }
+  const add=(pos,m,sh=true)=>{ const o=new THREE.Mesh(geo(pos),m); o.receiveShadow=true; o.castShadow=sh; scene.add(o); return o; };
+  add(water, mats.water, false); add(park, mats.park, false); add(road, mats.road, false);
+  add(bld, mats.bld);
+  for (const [k,v] of Object.entries(lmb)) lmHidden[k]=add(v, mats.bld);
+}
+
+/* ---------- Kamera-Ansichten ---------- */
+const VIEWS = { top:[0,430,0.01], tilt:[-30,350,380], low:[-190,120,290] };
+let oc;
+function view(v){ const p=VIEWS[v]; camera.position.set(...p); oc.target.set(0,0,0); oc.update(); }
+
+/* ---------- Ziehen ---------- */
+const ray = new THREE.Raycaster(), ptr = new THREE.Vector2(), ground = new THREE.Plane(new THREE.Vector3(0,1,0),0);
+let drag=null;
+function setPtr(e){ const r=canvas.getBoundingClientRect(); ptr.set((e.clientX-r.left)/r.width*2-1, -(e.clientY-r.top)/r.height*2+1); ray.setFromCamera(ptr,camera); }
+canvas.addEventListener('pointerdown', e=>{
+  if (!MAP) return;
+  setPtr(e);
+  const hits = ray.intersectObjects(Object.values(objs).filter(o=>o.visible), true);
+  if (hits.length){
+    const id=hits[0].object.userData.id; sel=id; const hit=new THREE.Vector3(); ray.ray.intersectPlane(ground,hit);
+    const s=state.lm[id]; drag={id, dx:s.x-hit.x, dy:s.y+hit.z}; oc.enabled=false; canvas.setPointerCapture(e.pointerId); apply();
+  }
+});
+canvas.addEventListener('pointermove', e=>{
+  if (!drag) return; setPtr(e); const hit=new THREE.Vector3(); if(!ray.ray.intersectPlane(ground,hit)) return;
+  const s=state.lm[drag.id], lim=PLATE/2-6; s.x=Math.max(-lim,Math.min(lim,+(hit.x+drag.dx).toFixed(1))); s.y=Math.max(-lim,Math.min(lim,+(-hit.z+drag.dy).toFixed(1))); apply();
+});
+const end=()=>{ if(drag){ drag=null; oc.enabled=true; } };
+canvas.addEventListener('pointerup', end); canvas.addEventListener('pointercancel', end);
+oc = new OrbitControls(camera, canvas);
+oc.enableDamping=true; oc.maxPolarAngle=Math.PI*0.47; oc.minDistance=60; oc.maxDistance=900;
+
+/* ---------- UI-Ereignisse ---------- */
+document.addEventListener('click', e=>{
+  const t=e.target.closest('button,[data-id]'); if(!t||!MAP) return;
+  if (t.dataset.add){ const id=t.dataset.add; if(state.lm[id]){ delete state.lm[id]; if(sel===id) sel=null; } else { state.lm[id]=defaultLm(id); sel=id; sound.one(id); } apply(); return; }
+  if (t.dataset.id){ const id=t.dataset.id; if(!state.lm[id]) state.lm[id]=defaultLm(id); sel=id; apply(); return; }
+  if (t.dataset.frame){ state.frame=t.dataset.frame; apply(); }
+  if (t.dataset.style){ state.style=t.dataset.style; apply(); }
+  if (t.dataset.v) view(t.dataset.v);
+});
+document.addEventListener('keydown', e=>{ if((e.key==='Enter'||e.key===' ') && e.target.matches('.lm')){ e.preventDefault(); e.target.click(); } });
+$('rot').addEventListener('input', e=>{ state.lm[sel].rot=+e.target.value; apply(); });
+$('scl').addEventListener('input', e=>{ state.lm[sel].s=+e.target.value; apply(); });
+$('home').addEventListener('click', ()=>{ state.lm[sel]=defaultLm(sel); apply(); });
+$('rem').addEventListener('click', ()=>{ delete state.lm[sel]; sel=null; apply(); });
+$('play1').addEventListener('click', ()=> sel && sound.one(sel));
+$('copy').addEventListener('click', async ()=>{
+  const cfg={rahmen:FRAMES[state.frame].name, karte:STYLES[state.style].name, ausschnitt:{bbox_lon_lat:MAP.bbox, groesse_mm:PLATE, massstab:'1:'+MAP.scale},
+    wahrzeichen:Object.entries(state.lm).map(([id,s])=>({id, name:byId[id].name, x_mm:s.x, y_mm:s.y, drehung_grad:s.rot, skalierung:s.s}))};
+  const txt=JSON.stringify(cfg,null,2); const o=$('out'); o.hidden=false; o.value=txt;
+  try{ await navigator.clipboard.writeText(txt); $('copy').textContent='Kopiert'; }catch(err){ o.select(); $('copy').textContent='Text markiert – bitte kopieren'; }
+  setTimeout(()=>$('copy').textContent='Konfiguration kopieren', 2500);
+});
+
+/* ---------- City Sound (Web Audio, synthetisch) ---------- */
+const sound = (()=>{
+  let ctx, out, noise, timer, on=false;
+  function init(){ if(ctx) return; ctx=new (window.AudioContext||window.webkitAudioContext)(); out=ctx.createDynamicsCompressor(); const g=ctx.createGain(); g.gain.value=0.8; out.connect(g).connect(ctx.destination);
+    noise=ctx.createBuffer(1, ctx.sampleRate*3, ctx.sampleRate); const d=noise.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1; }
+  const env=(g,t,a,peak,rel)=>{ g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(peak,t+a); g.gain.exponentialRampToValueAtTime(0.0001,t+a+rel); };
+  function noiseSrc(t,dur,type,f,q,peak,a=0.5){ const s=ctx.createBufferSource(); s.buffer=noise; s.loop=true; const fl=ctx.createBiquadFilter(); fl.type=type; fl.frequency.value=f; fl.Q.value=q; const g=ctx.createGain(); env(g,t,a,peak,dur); s.connect(fl).connect(g).connect(out); s.start(t); s.stop(t+a+dur+0.1); return fl; }
+  function osc(t,type,f,dur,peak,a=0.02,dest=out){ const o=ctx.createOscillator(); o.type=type; o.frequency.value=f; const g=ctx.createGain(); env(g,t,a,peak,dur); o.connect(g).connect(dest); o.start(t); o.stop(t+a+dur+0.1); return o; }
+  const S = {
+    waves(t){ for(let i=0;i<3;i++) noiseSrc(t+i*1.6,2.2,'lowpass',380,0.7,0.22,1.2); },
+    gull(t){ for(let i=0;i<3;i++){ const o=osc(t+i*0.28,'triangle',1900,0.22,0.05,0.02); o.frequency.setValueAtTime(2300,t+i*0.28); o.frequency.exponentialRampToValueAtTime(1250,t+i*0.28+0.22); } },
+    horn(t){ const lp=ctx.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=520; lp.connect(out); for(const f of [73.4,110,146.8]){ osc(t,'sawtooth',f,3.2,0.12,0.25,lp); } },
+    michel(t){ [392,330,262,330].forEach((f,i)=>{ for(const [r,a] of [[0.5,.25],[1,.35],[1.19,.18],[1.5,.12],[2,.1],[2.74,.06],[3.0,.05]]) osc(t+i*0.9,'sine',f*r,3.6,a*0.35,0.005); }); },
+    elphi(t){ const lp=ctx.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=1400; lp.connect(out); [130.8,164.8,196,246.9,293.7].forEach((f,i)=>{ for(const dt of [-3,3]) { const o=osc(t+i*0.15,'sawtooth',f,4.2,0.035,1.4,lp); o.detune.value=dt; } }); },
+    millerntor(t){ const f=noiseSrc(t,3.8,'bandpass',900,0.6,0.5,1.2); f.frequency.linearRampToValueAtTime(1300,t+3);
+      [0,0.45,0.9,1.6,2.05,2.5].forEach(d=>noiseSrc(t+0.4+d,0.08,'bandpass',1800,1.2,0.6,0.01));
+      [0,0.45,0.9,1.35].forEach((d,i)=>{ const o=osc(t+0.5+d*1.1,'sawtooth',[220,247,262,220][i],0.45,0.05,0.06); }); },
+    tower(t){ const f=noiseSrc(t,4,'bandpass',500,4,0.35,1.5); f.frequency.linearRampToValueAtTime(1100,t+2); f.frequency.linearRampToValueAtTime(420,t+4.5); osc(t+1,'square',880,0.08,0.03,0.005); osc(t+1.2,'square',880,0.08,0.03,0.005); },
+  };
+  function one(id){ try{ init(); ctx.resume(); S[id](ctx.currentTime+0.05); }catch(e){} }
+  function loop(){ const t=ctx.currentTime+0.05; S.waves(t); if(Math.random()<0.7) S.gull(t+0.5+Math.random()*3);
+    const ids=Object.keys(state.lm); const r=Math.random();
+    if (r<0.25) S.horn(t+1); else if (ids.length) S[ids[Math.floor(Math.random()*ids.length)]](t+1+Math.random()); }
+  function toggle(){ try{ init(); ctx.resume(); }catch(e){ return false; } on=!on; if(on){ loop(); timer=setInterval(loop,5000); } else clearInterval(timer); return on; }
+  return {one, toggle};
+})();
+$('snd').addEventListener('click', ()=>{ const on=sound.toggle(); $('snd').classList.toggle('playing',on); $('sndt').textContent=on?'Stadtklang stoppen':'Stadtklang abspielen'; });
+
+/* ---------- Render-Schleife ---------- */
+function resize(){ const w=stage.clientWidth, h=stage.clientHeight; renderer.setSize(w,h,false); camera.aspect=w/h; camera.updateProjectionMatrix(); }
+const ro=new ResizeObserver(resize); ro.observe(stage);
+const tmp=new THREE.Vector3();
+function frameLoop(){
+  oc.update(); renderer.render(scene,camera);
+  for (const el of $('tags').children){ const g=objs[el.dataset.t]; if(!g) continue; const s=state.lm[el.dataset.t];
+    const box3=new THREE.Box3().setFromObject(g); tmp.set(s.x, box3.max.y, -s.y).project(camera);
+    el.style.left=((tmp.x+1)/2*stage.clientWidth)+'px'; el.style.top=((1-tmp.y)/2*stage.clientHeight)+'px'; }
+  requestAnimationFrame(frameLoop);
+}
+
+/* ---------- Start ---------- */
+async function load(){
+  const res=await fetch('hamburg.json'); const total=+res.headers.get('content-length')||0; const rd=res.body.getReader(); const parts=[]; let got=0;
+  for(;;){ const {done,value}=await rd.read(); if(done) break; parts.push(value); got+=value.length; $('load').textContent=`Lade Karte … ${total?Math.round(got/total*100)+' %':Math.round(got/1024)+' KB'}`; }
+  const buf=new Uint8Array(got); let o=0; for(const p of parts){ buf.set(p,o); o+=p.length; }
+  return JSON.parse(new TextDecoder().decode(buf));
+}
+function start(saved){
+  load().then(m=>{
+    MAP=m; buildMap(m); $('load').remove();
+    const ok = saved && saved.lm && typeof saved.lm==='object';
+    if (ok){ Object.assign(state, saved); if(!FRAMES[state.frame]) state.frame='schwarz'; if(!STYLES[state.style]) state.style='papier'; } else { for (const l of LMS) state.lm[l.id]=defaultLm(l.id); }
+    for (const id of Object.keys(state.lm)) if(!byId[id]) delete state.lm[id];
+    view('tilt'); apply();
+  }).catch(err=>{ $('load').textContent='Karte konnte nicht geladen werden: '+err.message; });
+  resize(); frameLoop();
+}
+window.claude?.hot?.snapshot(()=>({frame:state.frame, style:state.style, lm:state.lm}));
+let stored=null; try{ stored=JSON.parse(localStorage.getItem('cityframe-hh')); }catch(e){}
+window.claude?.hot?.ready ? window.claude.hot.ready(d=>start(d&&d.lm?d:stored)) : start(window.claude?.hot?.data?.lm ? window.claude.hot.data : stored);
+}
+</script>
+</body>
+</html>
