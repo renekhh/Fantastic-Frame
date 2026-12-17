@@ -48,6 +48,7 @@ button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 #stage button{min-height:36px;padding:0 10px;font-size:13px;background:#ffffffe0;color:#121a22;border-color:#0002}
 #stage button.on{background:#121a22;color:#fff}
 .row{display:flex;flex-wrap:wrap;gap:8px}
+label.sl[hidden]{display:none}
 label.sl{display:grid;grid-template-columns:70px minmax(0,1fr) 52px;align-items:center;gap:10px;font-size:15px;margin-top:6px}
 input[type=range]{width:100%;accent-color:var(--acc);height:32px}
 #selbox{border-top:1px solid var(--line);padding-top:14px;margin-top:14px}
@@ -87,7 +88,7 @@ footer a{color:#fff}
    <button data-v="top">Von vorn</button><button data-v="tilt">Schräg</button><button data-v="low">Flach</button>
    <button id="reset">Zurücksetzen</button><button id="undo" hidden>Rückgängig</button>
   </div>
-  <div class="hint">Wahrzeichen anfassen und ziehen · Hintergrund ziehen dreht die Ansicht · Zwei Finger / Mausrad zoomt</div>
+  <div class="hint">Wahrzeichen antippen zum Auswählen · Ziehen dreht die Ansicht · Zwei Finger / Mausrad zoomt</div>
  </section>
 
  <aside>
@@ -96,10 +97,10 @@ footer a{color:#fff}
    <div id="lms"></div>
    <div id="selbox" hidden>
     <h3 id="selname"></h3>
-    <label class="sl">Drehen <input type="range" id="rot" min="0" max="359" step="1"><span id="rotv"></span></label>
+    <label class="sl" hidden>Drehen <input type="range" id="rot" min="0" max="359" step="1"><span id="rotv"></span></label>
     <label class="sl">Größe <input type="range" id="scl" min="0.3" max="3" step="0.05"><span id="sclv"></span></label>
     <div class="row" style="margin-top:8px">
-     <button id="home" title="Originalgröße, Drehung und vorgesehener Platz">Zurück auf Original</button>
+     <button id="home" title="Originalgröße">Originalgröße</button>
      <button id="play1">Klang anhören</button>
      <button id="rem">Entfernen</button>
     </div>
@@ -279,14 +280,19 @@ function buildElphi(foot){
   const brickH = 37*H, gapH = 3*H;
   const pos=[]; wallTris(pos,[ring],0,brickH); capTris(pos,[ring],brickH); capTris(pos,[ring],0,false); g.add(part(geo(pos), M.brick));
   const p2=[]; wallTris(p2,[shrink(ring, 2*F)],brickH,brickH+gapH); g.add(noExp(part(geo(p2), M.dark)));
-  const dense = densify(ring, 4*F), xs=dense.filter((_,i)=>i%2===0), minX=Math.min(...xs), maxX=Math.max(...xs);
-  const wave = x => { const t=(x-minX)/(maxX-minX); return (78 + 26*Math.sin(Math.PI*(t*1.15+0.05))**2 + 8*Math.sin(t*Math.PI*5)*Math.sin(t*Math.PI))*H; };
+  const d0 = densify(ring, 4*F), xs=d0.filter((_,i)=>i%2===0), minX=Math.min(...xs), maxX=Math.max(...xs);
+  // Dach in schmalen Streifen quer zur Welle: die Fläche folgt der Welle und bleibt geschlossen
+  const cuts = Array.from({length:59}, (_,i)=>minX+(maxX-minX)*(i+1)/60), dense = stripRing(d0, cuts);
+  // Dachprofil von West nach Ost (Höhe in m): Spitze 110 m an der Westspitze, dann Wellen hinab nach Osten
+  const PT=[0,0.1,0.32,0.55,0.78,1], PH=[102,110,87,99,83,90];
+  const wave = x => { const t=Math.min(1,Math.max(0,(x-minX)/(maxX-minX))); let i=0; while(i<PT.length-2 && t>PT[i+1]) i++;
+    const u=(t-PT[i])/(PT[i+1]-PT[i]), sm=u*u*(3-2*u); return (PH[i]+(PH[i+1]-PH[i])*sm)*H; };
   const y0 = brickH+gapH, pts = vec2(dense), pg=[], s = THREE.ShapeUtils.isClockWise(pts)?-1:1;
   for (let i=0;i<pts.length;i++){
     const p=pts[i], q=pts[(i+1)%pts.length], dx=q.x-p.x, dy=q.y-p.y, want=[dy*s,0,dx*s];
     pushTri(pg,[p.x,y0,-p.y],[q.x,y0,-q.y],[q.x,wave(q.x),-q.y],want); pushTri(pg,[p.x,y0,-p.y],[q.x,wave(q.x),-q.y],[p.x,wave(p.x),-p.y],want);
   }
-  const roof=[]; capTris(roof,[dense],0,true,x=>wave(x)+0.02);
+  const roof=[]; waveCap(roof, dense, [minX,...cuts,maxX], x=>wave(x)+0.02, true);
   g.add(noExp(part(geo(pg), M.glass))); g.add(noExp(part(geo(roof), M.white)));
   for (let k=1;k<4;k++){ const bp=[]; wallTris(bp,[shrink(dense,-0.02)], y0+k*9*H, y0+k*9*H+0.25); g.add(noExp(part(geo(bp), M.dark))); }
   // Druckkörper des Glasaufbaus: geschlossen, sitzt direkt auf dem Backstein (ohne Plaza-Fuge)
@@ -295,9 +301,31 @@ function buildElphi(foot){
     const p=pts[i], q=pts[(i+1)%pts.length], dx=q.x-p.x, dy=q.y-p.y, want=[dy*s,0,dx*s];
     pushTri(ex,[p.x,brickH,-p.y],[q.x,brickH,-q.y],[q.x,wave(q.x),-q.y],want); pushTri(ex,[p.x,brickH,-p.y],[q.x,wave(q.x),-q.y],[p.x,wave(p.x),-p.y],want);
   }
-  capTris(ex,[dense],0,true,wave); capTris(ex,[dense],brickH,false);
+  waveCap(ex, dense, [minX,...cuts,maxX], wave, true); capTris(ex,[dense],brickH,false);
   const em=part(geo(ex), M.glass); em.visible=false; em.userData.exportOnly=true; g.add(em);
   return g;
+}
+// Ring an den Schnittlinien x=c mit zusätzlichen Punkten versehen (gleiche Punkte für Wand und Dach)
+function stripRing(r, cuts){
+  const o=[], L=r.length;
+  for (let i=0;i<L;i+=2){ const px=r[i], py=r[i+1], qx=r[(i+2)%L], qy=r[(i+3)%L]; o.push(px,py);
+    const cs=cuts.filter(c=>(c-px)*(c-qx)<0).sort((a,b)=>qx>px?a-b:b-a);
+    for (const c of cs) o.push(c, py+(qy-py)*(c-px)/(qx-px)); }
+  return o;
+}
+function clipStrip(r, a, b){
+  let P=[]; for (let i=0;i<r.length;i+=2) P.push([r[i],r[i+1]]);
+  for (const [lim,sg] of [[a,1],[b,-1]]){
+    const out=[], ins=p=>(p[0]-lim)*sg>=-1e-7;
+    for (let i=0;i<P.length;i++){ const p=P[i], q=P[(i+1)%P.length], ip=ins(p), iq=ins(q);
+      if (ip) out.push(p);
+      if (ip!==iq){ const t=(lim-p[0])/(q[0]-p[0]); out.push([lim, p[1]+(q[1]-p[1])*t]); } }
+    P=out.filter((p,i)=>{ const q=out[(i+1)%out.length]; return Math.hypot(p[0]-q[0],p[1]-q[1])>1e-6; });
+    if (P.length<3) return null; }
+  return P.flat();
+}
+function waveCap(pos, r, xs, yf, up){
+  for (let i=0;i+1<xs.length;i++){ const c=clipStrip(r, xs[i], xs[i+1]); if (c) capTris(pos,[c],0,up,yf); }
 }
 function shrink(r, d){
   let cx=0, cy=0; const n=r.length/2; for(let i=0;i<r.length;i+=2){cx+=r[i];cy+=r[i+1];} cx/=n; cy/=n;
@@ -367,7 +395,7 @@ const LMS = [
 const byId = Object.fromEntries(LMS.map(l=>[l.id,l]));
 // Startwerte je Maßstab: Größe, an/aus, freie Position (mm) für Wahrzeichen außerhalb des Ausschnitts
 const DEF = {
-  detail:     {elphi:[1,1], michel:[1,1], tower:[0.6,1,[-80,70]], millerntor:[0.5,1,[-75,25]]},
+  detail:     {elphi:[1,1], michel:[1,1], tower:[1,0], millerntor:[1,0]},
   uebersicht: {elphi:[1.6,1], michel:[1.5,1], tower:[1,1], millerntor:[1,1]},
 };
 
@@ -392,8 +420,7 @@ spk.rotation.x=-Math.PI/2; spk.position.set(0,0.3,-10); spk.visible=false; spk.r
 function homeOf(id){ const f=MAP.lmfoot[id], p=MAP.landmarks[id]; const c=(f&&id!=='tower')?f.c:p; return {x:c[0], y:c[1], rot:f?f.a:0}; }
 function defaultLm(id){
   const d=DEF[state.fmt][id], h=homeOf(id);
-  const free = !MAP.inside[id];
-  return {x: free?d[2][0]:h.x, y: free?d[2][1]:h.y, rot: id==='elphi'?0:Math.round(h.rot), s:d[0]};
+  return {x:h.x, y:h.y, rot: id==='elphi'?0:Math.round(h.rot), s:d[0]};
 }
 function sizeKey(id,s){ return MAP.mm_per_m+'|'+s; }
 function setLmGeo(id){
@@ -449,8 +476,8 @@ function renderUI(){
   $('fmts').innerHTML = Object.entries(FORMATS).map(([k,f])=>`<button data-fmt="${k}" class="${state.fmt===k?'on':''}" title="${f.sub}">${f.name}</button>`).join('');
   $('lms').innerHTML = LMS.map(l=>{ const on=!!L[l.id], out=!MAP.inside[l.id];
     return `<div class="lm ${sel===l.id?'sel':''}" data-id="${l.id}" tabindex="0" role="button" aria-pressed="${on}">
-      <span class="sw" style="background:${l.col}">${l.ab}</span><span><b>${l.name}</b><small class="${out?'out':''}">${out?'Außerhalb des Ausschnitts – frei platziert':l.sub}</small></span>
-      <button data-add="${l.id}" class="${on?'on':''}">${on?'Auf Karte':'Hinzufügen'}</button></div>`; }).join('');
+      <span class="sw" style="background:${l.col}">${l.ab}</span><span><b>${l.name}</b><small class="${out?'out':''}">${out?'Liegt außerhalb dieses Ausschnitts – in der Übersicht dabei':l.sub}</small></span>
+      <button data-add="${l.id}" class="${on?'on':''}" ${out?'disabled':''}>${out?'Nicht im Ausschnitt':on?'Auf Karte':'Hinzufügen'}</button></div>`; }).join('');
   $('selbox').hidden = !sel;
   if (sel){ const s=L[sel]; $('selname').textContent=byId[sel].name; $('rot').value=s.rot; $('rotv').textContent=s.rot+'°'; $('scl').value=s.s; $('sclv').textContent=nf(s.s,2)+'×'; }
   const {maxLm,name}=heights(), st=MAP.stats, top=Math.max(st.maxh,maxLm);
@@ -512,6 +539,9 @@ async function setFormat(fmt){
   MAP = await load(FORMATS[fmt].file);
   buildMap(MAP);
   if (!state.lm[fmt]){ const L={}; for (const l of LMS) if (DEF[fmt][l.id][1]) L[l.id]=defaultLm(l.id); state.lm[fmt]=L; }
+  // Wahrzeichen stehen immer an ihrem echten Ort (alte, verschobene Stände werden korrigiert)
+  const L=state.lm[fmt];
+  for (const id of Object.keys(L)){ if (!MAP.inside[id]) { delete L[id]; continue; } const d=defaultLm(id); L[id]={...d, s:L[id].s}; }
   apply();
 }
 
@@ -529,8 +559,7 @@ canvas.addEventListener('pointerdown', e=>{
   setPtr(e);
   const hits = ray.intersectObjects(Object.values(objs).filter(o=>o.visible), true);
   if (hits.length){
-    const id=hits[0].object.userData.id; sel=id; const hit=new THREE.Vector3(); ray.ray.intersectPlane(ground,hit);
-    const s=LMSTATE()[id]; drag={id, dx:s.x-hit.x, dy:s.y+hit.z}; oc.enabled=false; canvas.setPointerCapture(e.pointerId); apply();
+    sel=hits[0].object.userData.id; apply();   // Wahrzeichen stehen fest am echten Ort: nur auswählen
   }
 });
 canvas.addEventListener('pointermove', e=>{
@@ -546,8 +575,8 @@ oc.enableDamping=true; oc.maxPolarAngle=Math.PI*0.47; oc.minDistance=40; oc.maxD
 document.addEventListener('click', e=>{
   const t=e.target.closest('button,[data-id]'); if(!t||!MAP) return;
   const L=LMSTATE();
-  if (t.dataset.add){ const id=t.dataset.add; if(L[id]){ delete L[id]; if(sel===id) sel=null; } else { L[id]=defaultLm(id); sel=id; sound.one(id); } apply(); return; }
-  if (t.dataset.id){ const id=t.dataset.id; if(!L[id]) L[id]=defaultLm(id); sel=id; apply(); return; }
+  if (t.dataset.add){ const id=t.dataset.add; if(!MAP.inside[id]) return; if(L[id]){ delete L[id]; if(sel===id) sel=null; } else { L[id]=defaultLm(id); sel=id; sound.one(id); } apply(); return; }
+  if (t.dataset.id){ const id=t.dataset.id; if(!MAP.inside[id]) return; if(!L[id]) L[id]=defaultLm(id); sel=id; apply(); return; }
   if (t.dataset.fmt && t.dataset.fmt!==state.fmt) setFormat(t.dataset.fmt);
   if (t.dataset.frame){ state.frame=t.dataset.frame; apply(); }
   if (t.dataset.style){ state.style=t.dataset.style; apply(); }

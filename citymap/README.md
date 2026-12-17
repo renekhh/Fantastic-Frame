@@ -14,14 +14,15 @@ Elbphilharmonie, Michel, Fernsehturm (Heinrich-Hertz-Turm) und Millerntor-Stadio
   aus `cad/animation/teile.json`). Das Relief liegt mit 1,6 mm Sockel in der Tasche auf der Trägerplatte.
 - Zwei Maßstäbe aus OpenStreetMap:
   - **Detail 1:4.000** – 0,9 × 0,9 km, Hafen bis Michel, Höhen echt (ähnlich wie gängige 3D-City-Prints).
-    Elphi und Michel stehen am echten Ort, Fernsehturm und Millerntor lassen sich frei dazusetzen.
+    Elphi und Michel liegen im Ausschnitt; Fernsehturm und Millerntor liegen außerhalb und sind hier nicht dabei.
   - **Übersicht 1:12.500** – 2,8 × 2,8 km, alle vier Wahrzeichen am echten Ort, Höhen 2-fach überhöht.
 - **Druckprüfung**: Alles schmaler als 0,8 mm (zwei Bahnen der 0,4-mm-Düse) wird entfernt und in der
   Vorschau rot gezeigt. Detail: 24 von 503 Gebäuden zu schmal, Übersicht: 1.535 von 5.204.
   Wahrzeichen werden nie dünner als 0,8 mm gebaut (z. B. Antenne des Fernsehturms).
 - Lautsprecherfeld (98 × 98 mm) einblendbar – dort muss das Relief Schall durchlassen.
-- Wahrzeichen hinzufügen/entfernen, **mit der Maus oder dem Finger verschieben**, drehen, vergrößern,
-  zurück auf Original setzen. Am echten Standort wird das einfache OSM-Gebäude ausgeblendet.
+- Wahrzeichen stehen **fest an ihrem echten Ort** (kein Verschieben, keine Drehung). Hinzufügen/entfernen und
+  die Größe ändern geht; am echten Standort wird das einfache OSM-Gebäude ausgeblendet. Das Elphi-Dach folgt
+  der Welle des Originals (Spitze 110 m im Westen) und ist als geschlossene Fläche gebaut.
 - Rahmenfarbe (Schwarz, Weiß, Eiche) und Kartenstil (Papier, Hafen, Nacht).
 - **Wahrzeichen bunt / weiß (wie gedruckt)**: weiß zeigt nur die Teile, die auch in der STL landen
   (ohne Fensterbänder, Uhren usw.), in der Hausfarbe der Karte.
@@ -32,9 +33,9 @@ Elbphilharmonie, Michel, Fernsehturm (Heinrich-Hertz-Turm) und Millerntor-Stadio
   gewählter Position/Größe) direkt im Browser zu einer Druckdatei 226,4 × 226,4 mm zusammen
   (manifold-3d als WebAssembly, `lib/`). Detail-Export ist geschlossen; in der Übersicht kann es
   einzelne berührende Gebäudekanten geben, die der Slicer automatisch repariert.
-- **Zurücksetzen** holt alle vier Wahrzeichen zurück auf die Karte, an ihren vorgesehenen Platz, in
+- **Zurücksetzen** holt alle Wahrzeichen des Ausschnitts zurück auf die Karte, an ihren vorgesehenen Platz, in
   Originalgröße und -drehung (dazu Rahmen, Stil, Klangfläche auf Standard); „Rückgängig“ bleibt 8 Sekunden
-  sichtbar. „Zurück auf Original“ macht dasselbe für ein einzelnes Wahrzeichen.
+  sichtbar. „Originalgröße“ setzt ein einzelnes Wahrzeichen auf seine Größe zurück.
 - OSM-Häuser unter einem Wahrzeichen werden automatisch ausgeblendet (Vorschau und STL), z. B. beim frei
   platzierten Millerntor in der Detailkarte.
 - **Klangfläche**: Wasser, Grün oder beides offen drucken; darunter liegt farbiger Stoff (Farbe wählbar),
