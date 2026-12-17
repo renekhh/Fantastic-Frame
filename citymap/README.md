@@ -14,7 +14,7 @@ Elbphilharmonie, Michel, Fernsehturm (Heinrich-Hertz-Turm) und Millerntor-Stadio
   aus `cad/animation/teile.json`). Das Relief liegt mit 1,6 mm Sockel in der Tasche auf der Trägerplatte.
 - Zwei Maßstäbe aus OpenStreetMap:
   - **Detail 1:4.000** – 0,9 × 0,9 km, Hafen bis Michel, Höhen echt (ähnlich wie gängige 3D-City-Prints).
-    Elphi und Michel liegen im Ausschnitt; Fernsehturm und Millerntor liegen außerhalb und sind hier nicht dabei.
+    Elphi und Michel am echten Ort; Fernsehturm und Millerntor liegen außerhalb und stehen an einem festen Platz.
   - **Alle vier 1:11.500** – 2,6 × 2,6 km, der engste Ausschnitt, in dem Elphi, Michel, Millerntor und
     Fernsehturm alle am echten Ort stehen; Höhen 1,5-fach.
   - **Übersicht 1:12.500** – 2,8 × 2,8 km, alle vier Wahrzeichen am echten Ort, Höhen 2-fach überhöht.
@@ -22,7 +22,7 @@ Elbphilharmonie, Michel, Fernsehturm (Heinrich-Hertz-Turm) und Millerntor-Stadio
   Vorschau rot gezeigt. Detail: 24 von 503 Gebäuden zu schmal, Übersicht: 1.535 von 5.204.
   Wahrzeichen werden nie dünner als 0,8 mm gebaut (z. B. Antenne des Fernsehturms).
 - Lautsprecherfeld (98 × 98 mm) einblendbar – dort muss das Relief Schall durchlassen.
-- Wahrzeichen stehen **fest an ihrem echten Ort** (kein Verschieben, keine Drehung). Hinzufügen/entfernen und
+- Wahrzeichen stehen **fest an ihrem Platz** (kein Verschieben, keine Drehung). Hinzufügen/entfernen und
   die Größe ändern geht; am echten Standort wird das einfache OSM-Gebäude ausgeblendet. Das Elphi-Dach folgt
   der Welle des Originals (Spitze 110 m im Westen) und ist als geschlossene Fläche gebaut.
 - Rahmenfarbe (Schwarz, Weiß, Eiche) und Kartenstil (Papier, Hafen, Nacht).

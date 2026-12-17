@@ -396,7 +396,7 @@ const LMS = [
 const byId = Object.fromEntries(LMS.map(l=>[l.id,l]));
 // Startwerte je Maßstab: Größe, an/aus, freie Position (mm) für Wahrzeichen außerhalb des Ausschnitts
 const DEF = {
-  detail:     {elphi:[1,1], michel:[1,1], tower:[1,0], millerntor:[1,0]},
+  detail:     {elphi:[1,1], michel:[1,1], tower:[0.6,1,[-80,70]], millerntor:[0.5,1,[-75,25]]},
   alle:       {elphi:[1,1], michel:[1.2,1], tower:[1,1], millerntor:[1,1]},
   uebersicht: {elphi:[1.6,1], michel:[1.5,1], tower:[1,1], millerntor:[1,1]},
 };
@@ -422,7 +422,9 @@ spk.rotation.x=-Math.PI/2; spk.position.set(0,0.3,-10); spk.visible=false; spk.r
 function homeOf(id){ const f=MAP.lmfoot[id], p=MAP.landmarks[id]; const c=(f&&id!=='tower')?f.c:p; return {x:c[0], y:c[1], rot:f?f.a:0}; }
 function defaultLm(id){
   const d=DEF[state.fmt][id], h=homeOf(id);
-  return {x:h.x, y:h.y, rot: id==='elphi'?0:Math.round(h.rot), s:d[0]};
+  // Wahrzeichen außerhalb des Ausschnitts stehen an einem festen, vorgegebenen Platz (d[2])
+  const free = !MAP.inside[id] && d[2];
+  return {x: free?d[2][0]:h.x, y: free?d[2][1]:h.y, rot: id==='elphi'?0:Math.round(h.rot), s:d[0]};
 }
 function sizeKey(id,s){ return MAP.mm_per_m+'|'+s; }
 function setLmGeo(id){
@@ -478,8 +480,8 @@ function renderUI(){
   $('fmts').innerHTML = Object.entries(FORMATS).map(([k,f])=>`<button data-fmt="${k}" class="${state.fmt===k?'on':''}" title="${f.sub}">${f.name}</button>`).join('');
   $('lms').innerHTML = LMS.map(l=>{ const on=!!L[l.id], out=!MAP.inside[l.id];
     return `<div class="lm ${sel===l.id?'sel':''}" data-id="${l.id}" tabindex="0" role="button" aria-pressed="${on}">
-      <span class="sw" style="background:${l.col}">${l.ab}</span><span><b>${l.name}</b><small class="${out?'out':''}">${out?'Liegt außerhalb dieses Ausschnitts – in „Alle vier“ dabei':l.sub}</small></span>
-      <button data-add="${l.id}" class="${on?'on':''}" ${out?'disabled':''}>${out?'Nicht im Ausschnitt':on?'Auf Karte':'Hinzufügen'}</button></div>`; }).join('');
+      <span class="sw" style="background:${l.col}">${l.ab}</span><span><b>${l.name}</b><small class="${out?'out':''}">${out?'Fester Platz – echter Ort liegt außerhalb dieses Ausschnitts':l.sub}</small></span>
+      <button data-add="${l.id}" class="${on?'on':''}">${on?'Auf Karte':'Hinzufügen'}</button></div>`; }).join('');
   $('selbox').hidden = !sel;
   if (sel){ const s=L[sel]; $('selname').textContent=byId[sel].name; $('rot').value=s.rot; $('rotv').textContent=s.rot+'°'; $('scl').value=s.s; $('sclv').textContent=nf(s.s,2)+'×'; }
   const {maxLm,name}=heights(), st=MAP.stats, top=Math.max(st.maxh,maxLm);
@@ -541,9 +543,9 @@ async function setFormat(fmt){
   MAP = await load(FORMATS[fmt].file);
   buildMap(MAP);
   if (!state.lm[fmt]){ const L={}; for (const l of LMS) if (DEF[fmt][l.id][1]) L[l.id]=defaultLm(l.id); state.lm[fmt]=L; }
-  // Wahrzeichen stehen immer an ihrem echten Ort (alte, verschobene Stände werden korrigiert)
+  // Wahrzeichen stehen immer an ihrem festen Platz (alte, verschobene Stände werden korrigiert)
   const L=state.lm[fmt];
-  for (const id of Object.keys(L)){ if (!MAP.inside[id]) { delete L[id]; continue; } const d=defaultLm(id); L[id]={...d, s:L[id].s}; }
+  for (const id of Object.keys(L)){ if (!MAP.inside[id] && !DEF[fmt][id][2]) { delete L[id]; continue; } const d=defaultLm(id); L[id]={...d, s:L[id].s}; }
   apply();
 }
 
@@ -577,8 +579,8 @@ oc.enableDamping=true; oc.maxPolarAngle=Math.PI*0.47; oc.minDistance=40; oc.maxD
 document.addEventListener('click', e=>{
   const t=e.target.closest('button,[data-id]'); if(!t||!MAP) return;
   const L=LMSTATE();
-  if (t.dataset.add){ const id=t.dataset.add; if(!MAP.inside[id]) return; if(L[id]){ delete L[id]; if(sel===id) sel=null; } else { L[id]=defaultLm(id); sel=id; sound.one(id); } apply(); return; }
-  if (t.dataset.id){ const id=t.dataset.id; if(!MAP.inside[id]) return; if(!L[id]) L[id]=defaultLm(id); sel=id; apply(); return; }
+  if (t.dataset.add){ const id=t.dataset.add; if(L[id]){ delete L[id]; if(sel===id) sel=null; } else { L[id]=defaultLm(id); sel=id; sound.one(id); } apply(); return; }
+  if (t.dataset.id){ const id=t.dataset.id; if(!L[id]) L[id]=defaultLm(id); sel=id; apply(); return; }
   if (t.dataset.fmt && t.dataset.fmt!==state.fmt) setFormat(t.dataset.fmt);
   if (t.dataset.frame){ state.frame=t.dataset.frame; apply(); }
   if (t.dataset.style){ state.style=t.dataset.style; apply(); }
