@@ -26,8 +26,8 @@ Elbphilharmonie, Michel, Fernsehturm (Heinrich-Hertz-Turm) und Millerntor-Stadio
     Kissendach (44 Felder, 5 Reihen, bis 1,2 mm gewölbt, tiefe Fugen) und Fassadenfalten unter jeder Fuge –
     in Nah und Mittel; in Weit ist das Dach dafür zu schmal. Keine Masten. Klang: Stadion, HSV-Rufe, Stadionhorn.
   - **St. Pauli & DOM** – eigenes Motiv: Hamburger DOM auf dem Heiligengeistfeld über dem Lautsprecher
-    (Riesenrad 1,5-fach vergrößert und quer gestellt, damit es von vorn zu sehen und druckbar ist; vier
-    Budengassen mit bunten Satteldächern, zwei Karussells), Millerntor und Tanzende Türme (85 m und 75 m mit
+    (Riesenrad 1,5-fach vergrößert an der Südspitze beim Eingang Millerntorplatz, Richtung Reeperbahn; Buden
+    und Karussells unregelmäßig über den ganzen Platz verteilt, mit Hauptgasse, frei von Stadion und Häusern), Millerntor und Tanzende Türme (85 m und 75 m mit
     Knick, auf gemeinsamem Sockel). Nah 1:5.000 (1,1 km) und Weit 1:7.500 (1,7 km, mit Reeperbahn,
     Landungsbrücken und Elbe, Höhen 1,5-fach). Klang: Jahrmarktsorgel, Stadionchor, Clubbass vom Kiez.
   - **Übersicht 1:12.500** – 2,8 × 2,8 km, alle vier Wahrzeichen am echten Ort, Höhen 2-fach überhöht.
@@ -51,6 +51,10 @@ Elbphilharmonie, Michel, Fernsehturm (Heinrich-Hertz-Turm) und Millerntor-Stadio
 - **Zurücksetzen** holt alle Wahrzeichen des Ausschnitts zurück auf die Karte, an ihren vorgesehenen Platz, in
   Originalgröße und -drehung (dazu Rahmen, Stil, Klangfläche des aktuellen Motivs auf Standard); „Rückgängig“
   bleibt 8 Sekunden sichtbar.
+- **Fugen statt Farben:** Wo in der Farbansicht zwei Farben aneinanderstoßen, hat das gedruckte Modell eine Stufe
+  oder Fuge, damit es auch einfarbig Kontur hat: Volksparkstadion (Schattenfuge unter dem Dach außen und innen,
+  Umgang mit Logenwand zwischen Ober- und Unterrang), Elphi (Plaza-Fuge zwischen Backstein und Glas),
+  Fernsehturm (rot-weiße Antenne abwechselnd dicker und dünner).
 - **Einstellungen je Motiv:** Rahmenfarbe, Kartenstil, Wahrzeichen bunt/weiß, Klangfläche und Stoff werden pro Motiv
   (Hafen, Volkspark, St. Pauli) gespeichert und nicht auf die anderen übertragen. „Originalgröße“ setzt ein einzelnes Wahrzeichen auf seine Größe zurück.
 - OSM-Häuser unter einem Wahrzeichen werden automatisch ausgeblendet (Vorschau und STL), z. B. beim frei
