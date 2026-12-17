@@ -15,6 +15,8 @@ Elbphilharmonie, Michel, Fernsehturm (Heinrich-Hertz-Turm) und Millerntor-Stadio
 - Zwei Maßstäbe aus OpenStreetMap:
   - **Detail 1:4.000** – 0,9 × 0,9 km, Hafen bis Michel, Höhen echt (ähnlich wie gängige 3D-City-Prints).
     Elphi und Michel liegen im Ausschnitt; Fernsehturm und Millerntor liegen außerhalb und sind hier nicht dabei.
+  - **Alle vier 1:11.500** – 2,6 × 2,6 km, der engste Ausschnitt, in dem Elphi, Michel, Millerntor und
+    Fernsehturm alle am echten Ort stehen; Höhen 1,5-fach.
   - **Übersicht 1:12.500** – 2,8 × 2,8 km, alle vier Wahrzeichen am echten Ort, Höhen 2-fach überhöht.
 - **Druckprüfung**: Alles schmaler als 0,8 mm (zwei Bahnen der 0,4-mm-Düse) wird entfernt und in der
   Vorschau rot gezeigt. Detail: 24 von 503 Gebäuden zu schmal, Übersicht: 1.535 von 5.204.
@@ -71,6 +73,10 @@ python3 tools/build_map.py <osm-ordner> hamburg_detail.json --center 53.5450 9.9
 
 ```bash
 python3 tools/build_map.py <osm-ordner> hamburg_uebersicht.json --center 53.55215 9.9760 --scale 12500 --exag 2.0
+```
+
+```bash
+python3 tools/build_map.py <osm-ordner> hamburg_alle.json --center 53.55215 9.9760 --scale 11500 --exag 1.5
 ```
 
 ## Nächste Schritte (Vorschlag)

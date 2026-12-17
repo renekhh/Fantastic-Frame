@@ -173,6 +173,7 @@ const LIP = 7.08;             // Vorderkante Rahmen (Z)
 const MINW = 0.8;             // kleinste druckbare Breite (mm)
 const FORMATS = {
   detail:     {file:'hamburg_detail.json',     name:'Detail 1:4.000',     sub:'0,9 km · Hafen bis Michel'},
+  alle:       {file:'hamburg_alle.json', name:'Alle vier 1:11.500', sub:'2,6 km · Elphi, Michel, Millerntor und Fernsehturm am echten Ort, Höhen 1,5-fach'},
   uebersicht: {file:'hamburg_uebersicht.json', name:'Übersicht 1:12.500', sub:'2,8 km · alle vier am echten Ort'},
 };
 
@@ -396,13 +397,14 @@ const byId = Object.fromEntries(LMS.map(l=>[l.id,l]));
 // Startwerte je Maßstab: Größe, an/aus, freie Position (mm) für Wahrzeichen außerhalb des Ausschnitts
 const DEF = {
   detail:     {elphi:[1,1], michel:[1,1], tower:[1,0], millerntor:[1,0]},
+  alle:       {elphi:[1,1], michel:[1.2,1], tower:[1,1], millerntor:[1,1]},
   uebersicht: {elphi:[1.6,1], michel:[1.5,1], tower:[1,1], millerntor:[1,1]},
 };
 
 /* ---------- Zustand ---------- */
 let MAP=null, sel=null, mapGroup=null;
 const cache = {};
-const state = {fmt:'detail', frame:'schwarz', style:'papier', check:false, spk:false, open:'zu', halt:'gitter', stoff:'blau', lmc:'bunt', lm:{detail:null, uebersicht:null}};
+const state = {fmt:'detail', frame:'schwarz', style:'papier', check:false, spk:false, open:'zu', halt:'gitter', stoff:'blau', lmc:'bunt', lm:{detail:null, alle:null, uebersicht:null}};
 // Wahrzeichen bunt (Anschauung) oder weiß wie gedruckt: dann nur die Teile, die auch in der STL landen
 const LMCS = {bunt:'Wahrzeichen bunt', weiss:'Wahrzeichen weiß (wie gedruckt)'};
 // Klangfläche: Wasser/Grün als Durchbruch, darunter Stoff. „Gitter“ hält alles in einem Teil.
@@ -476,7 +478,7 @@ function renderUI(){
   $('fmts').innerHTML = Object.entries(FORMATS).map(([k,f])=>`<button data-fmt="${k}" class="${state.fmt===k?'on':''}" title="${f.sub}">${f.name}</button>`).join('');
   $('lms').innerHTML = LMS.map(l=>{ const on=!!L[l.id], out=!MAP.inside[l.id];
     return `<div class="lm ${sel===l.id?'sel':''}" data-id="${l.id}" tabindex="0" role="button" aria-pressed="${on}">
-      <span class="sw" style="background:${l.col}">${l.ab}</span><span><b>${l.name}</b><small class="${out?'out':''}">${out?'Liegt außerhalb dieses Ausschnitts – in der Übersicht dabei':l.sub}</small></span>
+      <span class="sw" style="background:${l.col}">${l.ab}</span><span><b>${l.name}</b><small class="${out?'out':''}">${out?'Liegt außerhalb dieses Ausschnitts – in „Alle vier“ dabei':l.sub}</small></span>
       <button data-add="${l.id}" class="${on?'on':''}" ${out?'disabled':''}>${out?'Nicht im Ausschnitt':on?'Auf Karte':'Hinzufügen'}</button></div>`; }).join('');
   $('selbox').hidden = !sel;
   if (sel){ const s=L[sel]; $('selname').textContent=byId[sel].name; $('rot').value=s.rot; $('rotv').textContent=s.rot+'°'; $('scl').value=s.s; $('sclv').textContent=nf(s.s,2)+'×'; }
@@ -601,7 +603,7 @@ $('reset').addEventListener('click', async ()=>{
   clearTimeout(undoTimer); drag=null; oc.enabled=true;
   undo = JSON.stringify(state);
   // Alle Wahrzeichen wieder auf die Karte, an ihren vorgesehenen Platz, in Originalgröße und -drehung.
-  Object.assign(state, {frame:'schwarz', style:'papier', check:false, spk:false, open:'zu', halt:'gitter', stoff:'blau', lmc:'bunt', lm:{detail:null, uebersicht:null}});
+  Object.assign(state, {frame:'schwarz', style:'papier', check:false, spk:false, open:'zu', halt:'gitter', stoff:'blau', lmc:'bunt', lm:{detail:null, alle:null, uebersicht:null}});
   await setFormat(state.fmt); view('tilt');
   $('undo').hidden=false;
   undoTimer=setTimeout(()=>{ undo=null; $('undo').hidden=true; }, 8000);
