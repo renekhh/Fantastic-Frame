@@ -7,6 +7,11 @@ Ablauf:
      oder mit dem Python-Modul bpy (pip install bpy):
        python tools/render_blender.py szene.glb bild.png
   Optionen: --samples 128  --res 1600 1200  --view konfig|schraeg|vorn|oben  --gpu  --blend datei.blend
+            --nur-szene  (nur aufbauen, nicht rendern: zum Anschauen und Weiterbauen in Blender)
+  3. Im offenen Blender (z. B. per Blender-MCP aus Claude Desktop), ohne Neustart von Blender:
+       import sys; sys.argv = ["blender", "--", "~/Downloads/szene.glb", "~/Desktop/bild.png", "--gpu", "--nur-szene"]
+       exec(open("/Pfad/zu/render_blender.py").read())
+     Die Szene wird geleert und neu aufgebaut; Add-ons (auch Blender-MCP) bleiben verbunden.
 
 Materialien werden über ihre Namen erkannt (cityframe_…): gedruckte Teile werden mattes PLA mit
 feinen Schichtlinien, der Stoff bekommt eine Webstruktur, der Rahmen ein seidenmattes Finish.
@@ -14,6 +19,7 @@ Mit --blend wird die fertige Szene zusätzlich gespeichert, um sie in Blender we
 """
 import argparse
 import math
+import os
 import sys
 
 import bpy
@@ -28,9 +34,22 @@ ap.add_argument("--res", type=int, nargs=2, default=[1600, 1200])
 ap.add_argument("--view", default="konfig", choices=["konfig", "schraeg", "vorn", "oben"])
 ap.add_argument("--gpu", action="store_true")
 ap.add_argument("--blend")
+ap.add_argument("--nur-szene", dest="nur_szene", action="store_true")
 A = ap.parse_args(argv)
+A.glb, A.out = os.path.expanduser(A.glb), os.path.expanduser(A.out)
+if A.blend:
+    A.blend = os.path.expanduser(A.blend)
 
-bpy.ops.wm.read_factory_settings(use_empty=True)
+if bpy.app.background:
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+else:
+    # Im offenen Blender nicht zurücksetzen (das würde Add-ons wie Blender-MCP trennen): nur die Szene leeren
+    for o in list(bpy.data.objects):
+        bpy.data.objects.remove(o, do_unlink=True)
+    for coll in (bpy.data.meshes, bpy.data.materials, bpy.data.lights, bpy.data.cameras, bpy.data.worlds):
+        for d in list(coll):
+            if d.users == 0:
+                coll.remove(d)
 bpy.ops.import_scene.gltf(filepath=A.glb)
 sc = bpy.context.scene
 
@@ -192,5 +211,8 @@ sc.render.image_settings.file_format = "PNG"
 sc.render.filepath = A.out
 if A.blend:
     bpy.ops.wm.save_as_mainfile(filepath=A.blend)
-bpy.ops.render.render(write_still=True)
-print("Bild:", A.out)
+if A.nur_szene:
+    print("Szene aufgebaut (nicht gerendert). Rendern: F12 oder bpy.ops.render.render(write_still=True)")
+else:
+    bpy.ops.render.render(write_still=True)
+    print("Bild:", A.out)
