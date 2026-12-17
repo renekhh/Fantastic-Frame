@@ -17,11 +17,12 @@ Elbphilharmonie, Michel, Fernsehturm (Heinrich-Hertz-Turm) und Millerntor-Stadio
     Elphi und Michel am echten Ort; Fernsehturm und Millerntor liegen außerhalb und stehen an einem festen Platz.
   - **Alle vier 1:11.500** – 2,6 × 2,6 km, der engste Ausschnitt, in dem Elphi, Michel, Millerntor und
     Fernsehturm alle am echten Ort stehen; Höhen 1,5-fach.
-  - **Volkspark (HSV) 1:1.250** – 283 × 283 m, Volksparkstadion in der Mitte. Das Spielfeld (105 × 68 m =
-    84 × 54 mm) liegt über dem Lautsprecher; mit „Rasen offen“ wird es ausgespart, darunter grüner Stoff, auf den
-    die Spielfeldlinien gedruckt werden können (48 % der Lautsprecherfläche, mit Gitter 30 % offen). Das Stadion
-    ist ein geschlossener Ring: Fassade 30 m, Dach bis 36 m, Tribünen hinab zum Innenraum. Klang: Stadion,
-    HSV-Rufe, Stadionhorn.
+  - **Volkspark (HSV)** – eigenes Motiv mit drei Zoomstufen, Volksparkstadion jeweils über dem Lautsprecher:
+    Nah 1:2.500 (0,57 km, Stadion 95 mm, Barclays Arena am Rand), Mittel 1:4.000 (0,9 km, Stadion 60 mm,
+    Trainingsplätze, Arena, Volkspark) und Weit 1:6.000 (1,4 km, Stadion 40 mm, Höhen 1,5-fach).
+    „Rasen offen“ spart das Spielfeld aus (grüner Stoff, Linien aufgedruckt); in Mittel und Weit bringt
+    „Grün offen“ mehr Klangfläche (12 % bzw. 32 % des Lautsprechers). Das Stadion ist ein geschlossener Ring:
+    Fassade 30 m, Dach bis 36 m, Tribünen hinab zum Innenraum. Klang: Stadion, HSV-Rufe, Stadionhorn.
   - **Übersicht 1:12.500** – 2,8 × 2,8 km, alle vier Wahrzeichen am echten Ort, Höhen 2-fach überhöht.
 - **Druckprüfung**: Alles schmaler als 0,8 mm (zwei Bahnen der 0,4-mm-Düse) wird entfernt und in der
   Vorschau rot gezeigt. Detail: 24 von 503 Gebäuden zu schmal, Übersicht: 1.535 von 5.204.
@@ -85,8 +86,9 @@ python3 tools/build_map.py <osm-ordner> hamburg_alle.json --center 53.55215 9.97
 ```
 
 ```bash
-python3 tools/build_map.py <osm-volkspark> hamburg_volkspark.json --center 53.58707 9.89869 --scale 1250 --exag 1.0 \
-  --tiles 53.5815 9.8870 53.5930 9.9100
+# Volkspark: Kacheln 53.5790–53.5955 N, 9.8820–9.9150 E; Mitte 10 mm südlich vom Stadion (Lautsprecher)
+python3 tools/build_map.py <osm-volkspark> hamburg_volkspark_4000.json --center 53.58687 9.89869 --scale 4000 \
+  --exag 1.0 --tiles 53.5790 9.8820 53.5955 9.9150   # ebenso 2500 (53.58697) und 6000 (53.58664, --exag 1.5)
 ```
 
 ## Nächste Schritte (Vorschlag)

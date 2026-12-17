@@ -29,7 +29,8 @@ header p{margin:0;color:#c7d6e2}
 .tag.on{background:var(--acc)}
 .hint{position:absolute;left:12px;bottom:12px;right:12px;font-size:13px;color:#566270;pointer-events:none}
 .views{position:absolute;right:12px;top:12px;display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
-.fmt{position:absolute;left:12px;top:12px;display:flex;flex-wrap:wrap;gap:6px}
+.fmt{position:absolute;left:12px;top:12px;display:flex;flex-direction:column;gap:6px;max-width:58%}
+.fmt .frow{display:flex;flex-wrap:wrap;gap:6px}
 aside{background:var(--panel);border-left:1px solid var(--line);padding:18px 18px 28px;display:flex;flex-direction:column;gap:22px}
 @media(max-width:900px){aside{border-left:0;border-top:1px solid var(--line)}}
 aside h2{font-size:22px;margin-bottom:10px}
@@ -172,11 +173,15 @@ const GROUND = CARRIER + RELIEF;
 const LIP = 7.08;             // Vorderkante Rahmen (Z)
 const MINW = 0.8;             // kleinste druckbare Breite (mm)
 const FORMATS = {
-  detail:     {file:'hamburg_detail.json',     name:'Detail 1:4.000',     sub:'0,9 km · Hafen bis Michel'},
-  alle:       {file:'hamburg_alle.json', name:'Alle vier 1:11.500', sub:'2,6 km · Elphi, Michel, Millerntor und Fernsehturm am echten Ort, Höhen 1,5-fach'},
-  volkspark:  {file:'hamburg_volkspark.json', name:'Volkspark (HSV) 1:1.250', sub:'283 m · Volksparkstadion in der Mitte, Spielfeld über dem Lautsprecher'},
-  uebersicht: {file:'hamburg_uebersicht.json', name:'Übersicht 1:12.500', sub:'2,8 km · alle vier am echten Ort'},
+  detail:     {grp:'hafen', file:'hamburg_detail.json',     name:'Detail 1:4.000',     sub:'0,9 km · Hafen bis Michel'},
+  alle:       {grp:'hafen', file:'hamburg_alle.json',       name:'Alle vier 1:11.500', sub:'2,6 km · Elphi, Michel, Millerntor und Fernsehturm am echten Ort, Höhen 1,5-fach'},
+  uebersicht: {grp:'hafen', file:'hamburg_uebersicht.json', name:'Übersicht 1:12.500', sub:'2,8 km · alle vier am echten Ort'},
+  vp2500:     {grp:'volkspark', file:'hamburg_volkspark_2500.json', name:'Nah 1:2.500',  sub:'0,57 km · Stadion groß, Barclays Arena, Trainingsplätze und Parkplätze'},
+  vp4000:     {grp:'volkspark', file:'hamburg_volkspark_4000.json', name:'Mittel 1:4.000', sub:'0,9 km · Stadion, Barclays Arena und Volkspark'},
+  vp6000:     {grp:'volkspark', file:'hamburg_volkspark_6000.json', name:'Weit 1:6.000',  sub:'1,4 km · Volkspark mit Umgebung, Höhen 1,5-fach'},
 };
+const GROUPS = {hafen:'Hafen & City', volkspark:'Volkspark (HSV)'};
+const lastOf = {};   // zuletzt gewählte Zoomstufe je Motiv
 
 /* ---------- Szene ---------- */
 const canvas = $('c'), stage = $('stage');
@@ -431,13 +436,15 @@ const DEF = {
   detail:     {elphi:[1,1], michel:[1,1], tower:[0.6,1,[-80,70]], millerntor:[0.5,1,[-75,25]]},
   alle:       {elphi:[1,1], michel:[1.2,1], tower:[1,1], millerntor:[1,1]},
   uebersicht: {elphi:[1.6,1], michel:[1.5,1], tower:[1,1], millerntor:[1,1]},
-  volkspark:  {volkspark:[1,1]},
+  vp2500:     {volkspark:[1,1]},
+  vp4000:     {volkspark:[1,1]},
+  vp6000:     {volkspark:[1,1]},
 };
 
 /* ---------- Zustand ---------- */
 let MAP=null, sel=null, mapGroup=null;
 const cache = {};
-const state = {fmt:'detail', frame:'schwarz', style:'papier', check:false, spk:false, open:'zu', halt:'gitter', stoff:'blau', lmc:'bunt', lm:{detail:null, alle:null, uebersicht:null, volkspark:null}};
+const state = {fmt:'detail', frame:'schwarz', style:'papier', check:false, spk:false, open:'zu', halt:'gitter', stoff:'blau', lmc:'bunt', lm:{detail:null, alle:null, uebersicht:null}};
 // Wahrzeichen bunt (Anschauung) oder weiß wie gedruckt: dann nur die Teile, die auch in der STL landen
 const LMCS = {bunt:'Wahrzeichen bunt', weiss:'Wahrzeichen weiß (wie gedruckt)'};
 // Klangfläche: Wasser/Grün als Durchbruch, darunter Stoff. „Gitter“ hält alles in einem Teil.
@@ -511,7 +518,9 @@ function heights(){
 const nf = (v,d=1) => v.toLocaleString('de-DE',{maximumFractionDigits:d, minimumFractionDigits:d});
 function renderUI(){
   const L=LMSTATE();
-  $('fmts').innerHTML = Object.entries(FORMATS).map(([k,f])=>`<button data-fmt="${k}" class="${state.fmt===k?'on':''}" title="${f.sub}">${f.name}</button>`).join('');
+  const grp = FORMATS[state.fmt].grp;
+  $('fmts').innerHTML = `<div class="frow">${Object.entries(GROUPS).map(([k,n])=>`<button data-grp="${k}" class="${grp===k?'on':''}">${n}</button>`).join('')}</div>`
+    + `<div class="frow">${Object.entries(FORMATS).filter(([,f])=>f.grp===grp).map(([k,f])=>`<button data-fmt="${k}" class="${state.fmt===k?'on':''}" title="${f.sub}">${f.name}</button>`).join('')}</div>`;
   $('lms').innerHTML = LMSF().map(l=>{ const on=!!L[l.id], out=!MAP.inside[l.id];
     return `<div class="lm ${sel===l.id?'sel':''}" data-id="${l.id}" tabindex="0" role="button" aria-pressed="${on}">
       <span class="sw" style="background:${l.col}">${l.ab}</span><span><b>${l.name}</b><small class="${out?'out':''}">${out?'Fester Platz – echter Ort liegt außerhalb dieses Ausschnitts':l.sub}</small></span>
@@ -573,7 +582,7 @@ async function load(file){
   return cache[file]=JSON.parse(new TextDecoder().decode(buf));
 }
 async function setFormat(fmt){
-  state.fmt=fmt; sel=null;
+  state.fmt=fmt; sel=null; lastOf[FORMATS[fmt].grp]=fmt;
   MAP = await load(FORMATS[fmt].file);
   buildMap(MAP);
   if (!state.lm[fmt]){ const L={}; for (const l of LMS) if (DEF[fmt][l.id]?.[1]) L[l.id]=defaultLm(l.id); state.lm[fmt]=L; }
@@ -615,6 +624,7 @@ document.addEventListener('click', e=>{
   const L=LMSTATE();
   if (t.dataset.add){ const id=t.dataset.add; if(L[id]){ delete L[id]; if(sel===id) sel=null; } else { L[id]=defaultLm(id); sel=id; sound.one(id); } apply(); return; }
   if (t.dataset.id){ const id=t.dataset.id; if(!L[id]) L[id]=defaultLm(id); sel=id; apply(); return; }
+  if (t.dataset.grp && t.dataset.grp!==FORMATS[state.fmt].grp){ const g=t.dataset.grp; setFormat(lastOf[g] || Object.keys(FORMATS).find(k=>FORMATS[k].grp===g && (g!=='volkspark'||k==='vp4000'))); }
   if (t.dataset.fmt && t.dataset.fmt!==state.fmt) setFormat(t.dataset.fmt);
   if (t.dataset.frame){ state.frame=t.dataset.frame; apply(); }
   if (t.dataset.style){ state.style=t.dataset.style; apply(); }
@@ -639,7 +649,7 @@ $('reset').addEventListener('click', async ()=>{
   clearTimeout(undoTimer); drag=null; oc.enabled=true;
   undo = JSON.stringify(state);
   // Alle Wahrzeichen wieder auf die Karte, an ihren vorgesehenen Platz, in Originalgröße und -drehung.
-  Object.assign(state, {frame:'schwarz', style:'papier', check:false, spk:false, open:'zu', halt:'gitter', stoff:'blau', lmc:'bunt', lm:{detail:null, alle:null, uebersicht:null, volkspark:null}});
+  Object.assign(state, {frame:'schwarz', style:'papier', check:false, spk:false, open:'zu', halt:'gitter', stoff:'blau', lmc:'bunt', lm:{detail:null, alle:null, uebersicht:null}});
   await setFormat(state.fmt); view('tilt');
   $('undo').hidden=false;
   undoTimer=setTimeout(()=>{ undo=null; $('undo').hidden=true; }, 8000);
@@ -899,7 +909,7 @@ const sound = (()=>{
   };
   function one(id){ try{ init(); ctx.resume(); S[id](ctx.currentTime+0.05); }catch(e){} }
   function loop(){ const t=ctx.currentTime+0.05;
-    if (state.fmt==='volkspark'){ S.crowd(t); if (Object.keys(LMSTATE()).length) S.volkspark(t+0.5+Math.random()); return; }
+    if (FORMATS[state.fmt].grp==='volkspark'){ S.crowd(t); if (Object.keys(LMSTATE()).length) S.volkspark(t+0.5+Math.random()); return; }
     S.waves(t); if(Math.random()<0.7) S.gull(t+0.5+Math.random()*3);
     const ids=Object.keys(LMSTATE()||{}); if (Math.random()<0.25) S.horn(t+1); else if (ids.length) S[ids[Math.floor(Math.random()*ids.length)]](t+1+Math.random()); }
   function toggle(){ try{ init(); ctx.resume(); }catch(e){ return false; } on=!on; if(on){ loop(); timer=setInterval(loop,5000); } else clearInterval(timer); return on; }

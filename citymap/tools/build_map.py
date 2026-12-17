@@ -157,7 +157,7 @@ water_out = ring_out(water_u, 0.1)
 
 # ---------- Parks ----------
 def is_park(tags):
-    return (tags.get("leisure") in ("park", "garden") or tags.get("landuse") in ("grass", "cemetery", "recreation_ground", "village_green", "forest")
+    return (tags.get("leisure") in ("park", "garden", "pitch", "playground") or tags.get("landuse") in ("grass", "cemetery", "recreation_ground", "village_green", "forest")
             or tags.get("natural") == "wood")
 pp = []
 for wid, (refs, tags) in ways.items():
