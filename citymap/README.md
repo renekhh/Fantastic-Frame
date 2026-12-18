@@ -123,7 +123,10 @@ blender -b -P tools/render_blender.py -- cityframe-hamburg-detail-bunt.glb bild.
 ```
 
 Die GLB enthält die Kamera des Konfigurators: Blender rendert standardmäßig genau die Ansicht, die gerade zu sehen
-war (`--view aktuell`). Feste Produktansichten: `--view konfig`, `schraeg`, `vorn`, `oben`. `--gpu` nutzt die
+war (`--view aktuell`). Feste Produktansichten: `--view konfig`, `schraeg`, `vorn`, `oben`.
+Licht und Tisch: `--licht nacht` (dunkler Raum, warme Tischlampe, kühles Mondlicht) und `--tisch holz` (Rahmen liegt
+auf einem Holztisch); Standard ist `--licht studio --tisch hell`. Im Add-on stehen dieselben Optionen im Panel.
+Beispiel: `renders/stpauli-nacht.png`. `--gpu` nutzt die
 Grafikkarte (auf dem Mac Metal), `--blend szene.blend` speichert die Szene zum Weiterbearbeiten. Ohne Blender-App
 geht es auch mit dem Python-Modul `bpy` (`pip install bpy`, dann `python tools/render_blender.py …`).
 Auf 4 CPU-Kernen dauert 1600 × 1200 mit 128 Samples gut 3 Minuten. Beispiel: `renders/hafencity-detail.png`.
@@ -132,7 +135,8 @@ Auf 4 CPU-Kernen dauert 1600 × 1200 mit 128 Samples gut 3 Minuten. Beispiel: `r
 
 1. In Blender: Bearbeiten › Einstellungen › Add-ons › (Menü oben rechts) „Von Datenträger installieren…“ →
    `tools/render_blender.py` wählen und das Add-on „City Frame“ aktivieren.
-2. Im 3D-Fenster die Seitenleiste öffnen (Taste N) › Reiter „City Frame“ › **Empfang starten**.
+2. Im 3D-Fenster die Seitenleiste öffnen (Taste N) › Reiter „City Frame“ › **Empfang starten**. Dort auch
+   Licht (Studio / Nacht) und Tisch (hell / Holz) wählen – gilt für die nächste gesendete Szene.
 3. Im Konfigurator **An Blender senden**: Blender baut die Szene mit Materialien, Licht und der aktuellen Kamera auf
    und schaltet die Ansicht auf die Kamera. **Jetzt rendern** im Panel erzeugt das Bild (Cycles, Grafikkarte),
    gespeichert auf dem Schreibtisch als `cityframe-<Format>-<Farben>.png`.

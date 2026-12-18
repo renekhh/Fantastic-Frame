@@ -12,6 +12,7 @@ Drei Wege, dieselbe Datei:
        python tools/render_blender.py szene.glb bild.png
      Optionen: --samples 128  --res 1600 1200  --view aktuell|konfig|schraeg|vorn|oben  --gpu
                --blend datei.blend  --nur-szene (nur aufbauen, nicht rendern)
+               --licht studio|nacht  --tisch hell|holz
   3. Im offenen Blender per Skript (z. B. Blender-MCP aus Claude Desktop):
        import sys; sys.argv = ["blender", "--", "~/Downloads/szene.glb", "~/Desktop/bild.png", "--nur-szene"]
        exec(open("/Pfad/zu/render_blender.py").read())
@@ -102,6 +103,47 @@ def _frame(m):
     _setin(b, "Coat Weight", 0.25)
 
 
+def _holz(m, b):
+    """Geöltes Eichenholz: Jahresringe aus Wellen-Textur, mit Rauschen verzogen, Maserung längs."""
+    nt = m.node_tree
+    N, L = nt.nodes, nt.links
+    tc = N.new("ShaderNodeTexCoord")
+    mp = N.new("ShaderNodeMapping")
+    mp.inputs["Scale"].default_value = (0.6, 9.0, 1.0)
+    noise = N.new("ShaderNodeTexNoise")
+    noise.inputs["Scale"].default_value = 3.0
+    noise.inputs["Detail"].default_value = 6.0
+    wave = N.new("ShaderNodeTexWave")
+    wave.wave_type = "RINGS"
+    wave.inputs["Scale"].default_value = 1.3
+    wave.inputs["Distortion"].default_value = 14.0
+    wave.inputs["Detail"].default_value = 4.0
+    wave.inputs["Detail Scale"].default_value = 1.6
+    ramp = N.new("ShaderNodeValToRGB")
+    e = ramp.color_ramp.elements
+    e[0].color, e[1].color = (0.16, 0.08, 0.035, 1), (0.42, 0.24, 0.12, 1)
+    fine = N.new("ShaderNodeTexNoise")
+    fine.inputs["Scale"].default_value = 180.0
+    mix = N.new("ShaderNodeMix")
+    mix.data_type = "RGBA"
+    mix.blend_type = "MULTIPLY"
+    mix.inputs["Factor"].default_value = 0.25
+    bump = N.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value = 0.08
+    L.new(tc.outputs["Object"], mp.inputs["Vector"])
+    L.new(mp.outputs["Vector"], noise.inputs["Vector"])
+    L.new(mp.outputs["Vector"], wave.inputs["Vector"])
+    L.new(mp.outputs["Vector"], fine.inputs["Vector"])
+    L.new(wave.outputs["Fac"], ramp.inputs["Fac"])
+    L.new(ramp.outputs["Color"], mix.inputs[6])
+    L.new(fine.outputs["Color"], mix.inputs[7])
+    L.new(mix.outputs[2], b.inputs["Base Color"])
+    L.new(wave.outputs["Fac"], bump.inputs["Height"])
+    L.new(bump.outputs["Normal"], b.inputs["Normal"])
+    b.inputs["Roughness"].default_value = 0.42
+    _setin(b, "Coat Weight", 0.25)
+
+
 def _clear_scene():
     if bpy.app.background:
         bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -115,8 +157,13 @@ def _clear_scene():
                 coll.remove(d)
 
 
-def build(glb, out=None, samples=128, res=(1600, 1200), view="aktuell", gpu=False, blend=None, render=True):
-    """Szene aus der GLB aufbauen und (optional) rendern. Gibt den Bildpfad zurück."""
+def build(glb, out=None, samples=128, res=(1600, 1200), view="aktuell", gpu=False, blend=None, render=True,
+          licht="studio", tisch="hell"):
+    """Szene aus der GLB aufbauen und (optional) rendern. Gibt den Bildpfad zurück.
+
+    licht: "studio" (helles Produktfoto) oder "nacht" (dunkler Raum, warme Tischlampe, kühles Mondlicht)
+    tisch: "hell" (warmgraue Fläche) oder "holz" (Holztisch, Rahmen liegt darauf)
+    """
     glb = os.path.expanduser(glb)
     out = os.path.expanduser(out or os.path.join(os.path.expanduser("~/Desktop"), "cityframe.png"))
     _clear_scene()
@@ -150,36 +197,53 @@ def build(glb, out=None, samples=128, res=(1600, 1200), view="aktuell", gpu=Fals
         for p in o.data.polygons:
             p.use_smooth = False
 
-    # Tisch und Hintergrund: helle, warmgraue Fläche
+    # Tisch: der Rahmen liegt flach darauf
     bpy.ops.mesh.primitive_plane_add(size=4, location=(mid.x, mid.y, lo.z - 0.0005))
     table = bpy.context.object
     table.name = "Tisch"
     tm = bpy.data.materials.new("tisch")
-    _, tb = _nodes_of(tm)
-    tb.inputs["Base Color"].default_value = (0.62, 0.6, 0.57, 1)
-    tb.inputs["Roughness"].default_value = 0.6
+    nt, tb = _nodes_of(tm)
+    if tisch == "holz":
+        _holz(tm, tb)
+    else:
+        tb.inputs["Base Color"].default_value = (0.62, 0.6, 0.57, 1)
+        tb.inputs["Roughness"].default_value = 0.6
     table.data.materials.append(tm)
 
-    w = bpy.data.worlds.new("studio")
+    w = bpy.data.worlds.new("welt")
     sc.world = w
     w.use_nodes = True
     bg = w.node_tree.nodes["Background"]
-    bg.inputs["Color"].default_value = (0.75, 0.76, 0.8, 1)
-    bg.inputs["Strength"].default_value = 0.12
 
-    def area(name, loc, power, size, color=(1, 1, 1)):
-        d = bpy.data.lights.new(name, "AREA")
-        d.energy, d.size, d.color = power, size, color
+    def light(kind, name, loc, power, size, color=(1, 1, 1), aim=None):
+        d = bpy.data.lights.new(name, kind)
+        d.energy, d.color = power, color
+        if kind == "AREA":
+            d.size = size
+        else:
+            d.shadow_soft_size = size
         o = bpy.data.objects.new(name, d)
         sc.collection.objects.link(o)
         o.location = loc
-        o.rotation_euler = (Vector(mid) - Vector(loc)).to_track_quat("-Z", "Y").to_euler()
-        return o
+        o.rotation_euler = (Vector(aim or mid) - Vector(loc)).to_track_quat("-Z", "Y").to_euler()
+        return o, d
 
     S = max(hi.x - lo.x, hi.y - lo.y)
-    area("Softbox", (mid.x - 0.9 * S, mid.y - 0.7 * S, hi.z + 1.6 * S), 7, 0.9 * S, (1.0, 0.97, 0.93))
-    area("Aufheller", (mid.x + 1.4 * S, mid.y - 0.8 * S, hi.z + 0.6 * S), 1.5, 1.2 * S, (0.92, 0.95, 1.0))
-    area("Kante", (mid.x + 0.3 * S, mid.y + 1.5 * S, hi.z + 0.9 * S), 3, 0.6 * S)
+    if licht == "nacht":
+        # dunkler Raum, eine warme Schreibtischlampe schräg von links oben, kühles Mondlicht vom Fenster
+        bg.inputs["Color"].default_value = (0.02, 0.03, 0.06, 1)
+        bg.inputs["Strength"].default_value = 0.06
+        _, lamp = light("SPOT", "Tischlampe", (mid.x - 0.75 * S, mid.y + 0.35 * S, hi.z + 1.1 * S), 7, 0.05 * S,
+                        (1.0, 0.66, 0.36), aim=(mid.x + 0.1 * S, mid.y - 0.05 * S, lo.z))
+        lamp.spot_size, lamp.spot_blend = 1.25, 0.75
+        light("AREA", "Mondlicht", (mid.x + 1.6 * S, mid.y + 1.2 * S, hi.z + 0.9 * S), 0.5, 1.4 * S, (0.55, 0.68, 1.0))
+        light("AREA", "Raumlicht", (mid.x, mid.y - 1.8 * S, hi.z + 0.8 * S), 0.06, 2.0 * S, (0.75, 0.8, 1.0))
+    else:
+        bg.inputs["Color"].default_value = (0.75, 0.76, 0.8, 1)
+        bg.inputs["Strength"].default_value = 0.12
+        light("AREA", "Softbox", (mid.x - 0.9 * S, mid.y - 0.7 * S, hi.z + 1.6 * S), 7, 0.9 * S, (1.0, 0.97, 0.93))
+        light("AREA", "Aufheller", (mid.x + 1.4 * S, mid.y - 0.8 * S, hi.z + 0.6 * S), 1.5, 1.2 * S, (0.92, 0.95, 1.0))
+        light("AREA", "Kante", (mid.x + 0.3 * S, mid.y + 1.5 * S, hi.z + 0.9 * S), 3, 0.6 * S)
 
     # Kamera: die mitgelieferte Konfigurator-Kamera („aktuell“) oder eine eigene Produktkamera
     gcam = next((o for o in sc.objects if o.type == "CAMERA"), None)
@@ -330,7 +394,9 @@ def _poll():
         with open(path, "wb") as f:
             f.write(data)
         out = os.path.join(os.path.expanduser("~/Desktop"), name + ".png")
-        build(path, out=out, render=render, gpu=True)
+        sc = bpy.context.scene
+        build(path, out=out, render=render, gpu=True, licht=getattr(sc, "cityframe_licht", "studio"),
+              tisch=getattr(sc, "cityframe_tisch", "hell"))
         _state["last"] = name
         _state["status"] = f"Empfangen: {name}" + (" – rendert" if render else "")
     except Exception as e:  # Fehler im Panel zeigen statt den Empfang zu beenden
@@ -401,6 +467,9 @@ class CITYFRAME_PT_panel(bpy.types.Panel):
                      icon="PAUSE" if _srv else "PLAY")
         col.label(text=_state["status"])
         col.separator()
+        col.prop(context.scene, "cityframe_licht", text="Licht")
+        col.prop(context.scene, "cityframe_tisch", text="Tisch")
+        col.separator()
         col.operator("cityframe.render", icon="RENDER_STILL")
         col.label(text="Bild landet auf dem Schreibtisch")
 
@@ -411,6 +480,10 @@ _classes = (CITYFRAME_OT_empfang, CITYFRAME_OT_render, CITYFRAME_PT_panel)
 def register():
     for c in _classes:
         bpy.utils.register_class(c)
+    bpy.types.Scene.cityframe_licht = bpy.props.EnumProperty(
+        items=[("studio", "Studio (hell)", ""), ("nacht", "Nacht (Tischlampe)", "")], default="studio")
+    bpy.types.Scene.cityframe_tisch = bpy.props.EnumProperty(
+        items=[("hell", "Hell, neutral", ""), ("holz", "Holztisch", "")], default="hell")
 
 
 def unregister():
@@ -432,7 +505,10 @@ if __name__ == "__main__":
         ap.add_argument("--gpu", action="store_true")
         ap.add_argument("--blend")
         ap.add_argument("--nur-szene", dest="nur_szene", action="store_true")
+        ap.add_argument("--licht", default="studio", choices=["studio", "nacht"])
+        ap.add_argument("--tisch", default="hell", choices=["hell", "holz"])
         A = ap.parse_args(argv)
-        build(A.glb, A.out, A.samples, tuple(A.res), A.view, A.gpu, A.blend, render=not A.nur_szene)
+        build(A.glb, A.out, A.samples, tuple(A.res), A.view, A.gpu, A.blend, render=not A.nur_szene,
+              licht=A.licht, tisch=A.tisch)
     else:  # ohne Argumente im offenen Blender ausgeführt: als Add-on anmelden
         register()
