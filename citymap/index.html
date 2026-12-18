@@ -149,7 +149,7 @@ footer a{color:#fff}
 
   <div>
    <h2>Für die Fertigung</h2>
-   <div class="row"><button id="stl" class="pri">Als STL exportieren</button><button id="copy">Konfiguration kopieren</button><button id="glb" title="Ganze Szene mit Rahmen und benannten Materialien, zum fotorealistischen Rendern in Blender">3D-Szene für Blender (GLB)</button></div>
+   <div class="row"><button id="stl" class="pri">Als STL exportieren</button><button id="copy">Konfiguration kopieren</button><button id="glb" title="Ganze Szene mit Rahmen, benannten Materialien und der aktuellen Kamera, zum fotorealistischen Rendern in Blender">3D-Szene für Blender (GLB)</button><button id="blender" title="Schickt die aktuelle Ansicht direkt an Blender auf diesem Rechner (Add-on City Frame, Empfang gestartet)">An Blender senden</button></div>
    <div class="row" id="meshes" aria-label="Netzfeinheit"></div>
    <p class="note">Netzfeinheit der Wahrzeichen: feiner heißt rundere Kurven, glatteres Stadiondach und Elphi-Welle, aber größere Dateien und längere Rechenzeit.</p>
    <p class="note" id="stlmsg" aria-live="polite"></p>
@@ -555,26 +555,34 @@ function buildDom(foot){
   // Riesenrad: Kranz, Speichen, Gondeln, A-Böcke und Sockel – Radebene Ost-West, von Süden gut zu sehen
   const rad=at(new THREE.Group(), ...DOM_RAD); rad.rotation.y=0.25; g.add(rad);
   const Rw=27, hub=31, rim=3, d=Math.max(2*F, 1.4);
-  const sh=new THREE.Shape(); sh.absarc(0,0,Rw*U,0,Math.PI*2,false);
-  const ho=new THREE.Path(); ho.absarc(0,0,(Rw-rim)*U,0,Math.PI*2,true); sh.holes.push(ho);
-  const wg=new THREE.ExtrudeGeometry(sh,{depth:d, bevelEnabled:false, curveSegments:seg(64)}); wg.translate(0,0,-d/2);
+  // Offenes Rad: Kranz und sechs Speichen (45°, 90°, 135°) als ein Profil mit Fenstern – keine Speiche flacher als 45°.
+  // Oben würde der Kranz innen frei überhängen: dort laufen die Fenster spitz zu (Oberkante 45°), der Zwickel trägt den Kranz.
   const wheel=new THREE.Group(); wheel.position.y=hub*U; rad.add(wheel);
+  const R=(Rw-rim)*U, hw=Math.max(0.9*U, MINW)/2, k=hw*Math.SQRT2, nA=seg(16);
+  const aK=Math.asin(Math.min(1,k/(Math.SQRT2*R))), dV=Math.asin(Math.min(1,hw/R));
+  const arcP=(t0,t1)=>{ const P=[]; for (let i=0;i<=nA;i++){ const t=t0+(t1-t0)*i/nA; P.push([R*Math.cos(t), R*Math.sin(t)]); } return P; };
+  const D=Math.PI/180, Rt=R-k, wins=[];
+  for (const sx of [-1,1]){
+    wins.push([[hw, hw+k], [hw, Rt-hw], [(Rt-k)/2, (Rt+k)/2]].map(([x,y])=>[sx*x,y]));                 // oben: Dreieck
+    wins.push([[k,0], ...arcP(-45*D+aK, 45*D-aK)].map(([x,y])=>[sx*x,y]));                               // Seite
+    wins.push([[hw,-hw-k], ...arcP(270*D+dV, 315*D-aK)].map(([x,y])=>[sx*x,y]));                         // unten
+  }
+  const sh=new THREE.Shape(); sh.absarc(0,0,Rw*U,0,Math.PI*2,false);
+  for (const w of wins){ const P=w.map(([x,y])=>new THREE.Vector2(x,y)); if (!THREE.ShapeUtils.isClockWise(P)) P.reverse(); sh.holes.push(new THREE.Path(P)); }
+  const wg=new THREE.ExtrudeGeometry(sh,{depth:d, bevelEnabled:false, curveSegments:seg(64)}); wg.translate(0,0,-d/2);
   wheel.add(part(wg, M.white));
-  for (let k=0;k<8;k++){ const sp=part(new THREE.BoxGeometry(2*(Rw-rim/2)*U, Math.max(0.9*U, MINW), d), M.white); sp.rotation.z=k*Math.PI/8; wheel.add(sp); }
   const hb=part(new THREE.CylinderGeometry(3*U,3*U,d,seg(16)), M.white); hb.rotation.x=Math.PI/2; wheel.add(hb);
-  // Druck ohne Stützen: Gondeln als auf der Spitze stehende Quadrate (alle Flächen 45°), eine dünne Scheibe zwischen
-  // den Speichen trägt den Kranz innen, eine Stützwand unter dem Rad trägt den unteren Bogen (dort flacher als 45°)
+  // Druck ohne Stützen: Gondeln als auf der Spitze stehende Quadrate (alle Flächen 45°), das Stationshaus unter
+  // dem Rad trägt den unteren Bogen des Kranzes (dort flacher als 45°)
   const gs=Math.max(3.4*U,MINW), hg=gs*Math.SQRT1_2, xw=(Rw-rim/2)*U*0.72;
   for (let k=0;k<16;k++){ const a=k/16*Math.PI*2; let rg=(Rw+0.6)*U, cx=Math.cos(a)*rg, cy=Math.sin(a)*rg;
     // unterste Ecke muss auf dem Kranz liegen (oder auf der Stützwand): sonst Gondel nach innen rücken
     if (!(cy<0 && Math.abs(cx)<xw)) while (Math.hypot(cx, cy-hg) > (Rw-0.4)*U && rg>(Rw-rim)*U){ rg-=0.05*U; cx=Math.cos(a)*rg; cy=Math.sin(a)*rg; }
     const gb=part(new THREE.BoxGeometry(gs, gs, d), [M.red,M.yellow,M.blue,M.pink][k%4], cx, cy, 0); gb.rotation.z=Math.PI/4; wheel.add(gb); }
-  const mem=new THREE.Shape(); mem.absarc(0,0,(Rw-rim/2)*U,0,Math.PI*2,false);
-  const mg=new THREE.ExtrudeGeometry(mem,{depth:d*0.8, bevelEnabled:false, curveSegments:seg(64)}); mg.translate(0,0,-d*0.4); wheel.add(part(mg, M.white));
   const yB=0, web=new THREE.Shape(), nW=seg(24);   // Stützwand steht auf dem Sockel der Karte
-  web.moveTo(-xw, yB); web.lineTo(xw, yB);
-  const Rin=(Rw-rim/2)*U;   // Oberkante der Stützwand läuft in der Mitte des Kranzes
-  for (let i=0;i<=nW;i++){ const x=xw-2*xw*i/nW; web.lineTo(x, hub*U-Math.sqrt(Rin*Rin-x*x)); }
+  const Rin=(Rw-rim/2)*U, yW=hub*U-Math.sqrt(Rin*Rin-xw*xw), xb=xw+0.35*yW;   // Stationshaus: Seiten leicht geneigt
+  web.moveTo(-xb, yB); web.lineTo(xb, yB);
+  for (let i=0;i<=nW;i++){ const x=xw-2*xw*i/nW; web.lineTo(x, hub*U-Math.sqrt(Rin*Rin-x*x)); }   // Oberkante in der Kranzmitte
   const wbg=new THREE.ExtrudeGeometry(web,{depth:d, bevelEnabled:false}); wbg.translate(0,0,-d/2); rad.add(part(wbg, M.white));
   const lr=Math.max(0.9*U, MINW/2);
   for (const sx of [-1,1]) for (const sz of [-1,1]) rad.add(beam([sx*15*U, 0, sz*(d/2+6*F)], [0, hub*U, sz*d*0.5], lr, M.white));
@@ -1204,16 +1212,37 @@ function zipStore(fname, data){
   [[0,0x06054b50,4],[4,0,2],[6,0,2],[8,1,2],[10,1,2],[12,46+nm.length,4],[16,cdOff,4],[20,0,2]].forEach(([o,v,l])=>l===4?eo.setUint32(o,v,true):eo.setUint16(o,v,true));
   return new Blob([lh.buffer, nm, data, ch.buffer, nm, eo.buffer], {type:'application/zip'});
 }
+// Szene als GLB: Rahmen, Relief, Wahrzeichen, Stoff und die aktuelle Kamera (mit Blickziel und Seitenverhältnis)
+async function makeGLB(){
+  for (const [k,m] of Object.entries(mats)) m.name='cityframe_'+k;
+  for (const [k,m] of Object.entries(M)) m.name='cityframe_lm_'+k;
+  frameMat.name='cityframe_rahmen'; backMat.name='cityframe_rueckwand';
+  const U=mapGroup.userData, hidden=[ring, spk, U.bad, U.ovh].filter(o=>o?.visible); hidden.forEach(o=>o.visible=false);
+  const cam=camera.clone(); cam.name='Konfigurator-Kamera'; camera.updateMatrixWorld(true);
+  cam.position.setFromMatrixPosition(camera.matrixWorld); cam.quaternion.setFromRotationMatrix(camera.matrixWorld);
+  cam.near=1; cam.far=4000; cam.userData={cityframe_ziel:oc.target.toArray(), cityframe_aspekt:camera.aspect};
+  try{ return await new GLTFExporter().parseAsync([world, ...scene.children.filter(o=>o.isMesh), cam], {binary:true, onlyVisible:true}); }
+  finally{ hidden.forEach(o=>o.visible=true); }
+}
+// Direkt an das Blender-Add-on (tools/render_blender.py) auf diesem Rechner schicken
+async function sendBlender(){
+  const msg=$('stlmsg'), btn=$('blender'); btn.disabled=true; msg.textContent='Erzeuge 3D-Szene …';
+  try{
+    const buf=await makeGLB(), name=`cityframe-${state.fmt}-${state.lmc}`;
+    msg.textContent='Sende an Blender …';
+    const r=await fetch(`http://127.0.0.1:47800/szene?name=${encodeURIComponent(name)}`, {method:'POST', headers:{'Content-Type':'model/gltf-binary'}, body:buf});
+    if (!r.ok) throw new Error((await r.json().catch(()=>({}))).fehler || r.status);
+    msg.textContent='In Blender angekommen: '+name+' – Ansicht, Licht und Materialien stehen, Rendern mit F12 oder „Jetzt rendern“.';
+  }catch(e){ console.error('Blender:', e?.message||e);
+    msg.textContent='Blender nicht erreichbar. Add-on „City Frame“ in Blender einschalten und in der Seitenleiste „Empfang starten“. '
+      +'Klappt es hier im Browser trotzdem nicht (z. B. in claude.ai oder Safari), nimm „3D-Szene für Blender“ und öffne die Datei in Blender.';
+  }finally{ btn.disabled=false; }
+}
+$('blender').addEventListener('click', sendBlender);
 async function exportGLB(){
   const msg=$('stlmsg'), btn=$('glb'); btn.disabled=true; msg.textContent='Erzeuge 3D-Szene …';
   try{
-    for (const [k,m] of Object.entries(mats)) m.name='cityframe_'+k;
-    for (const [k,m] of Object.entries(M)) m.name='cityframe_lm_'+k;
-    frameMat.name='cityframe_rahmen'; backMat.name='cityframe_rueckwand';
-    const hidden=[ring, spk].filter(o=>o.visible); hidden.forEach(o=>o.visible=false);
-    const roots=[world, ...scene.children.filter(o=>o.isMesh)];
-    const buf = await new GLTFExporter().parseAsync(roots, {binary:true, onlyVisible:true});
-    hidden.forEach(o=>o.visible=true);
+    const buf = await makeGLB();
     const name=`cityframe-hamburg-${state.fmt}-${state.lmc}.glb`;
     const info=`Maße in mm, Y nach oben · Farben ${state.lmc==='weiss'?'wie gedruckt (weiß)':'bunt'} · Rahmen ${FRAMES[state.frame].name}`;
     if (window.claude?.use){

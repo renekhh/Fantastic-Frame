@@ -95,8 +95,9 @@ gelten als druckbar. Die Wahrzeichen sind so gebaut, dass alle Motive ohne Stüt
 - **Michel**: Säulen der Laterne stehen ganz auf dem Steinsockel.
 - **Elbphilharmonie**: Plaza-Fuge und Geschossfugen mit 45°-Oberkante.
 - **Volksparkstadion**: Schattenfugen unter Dachkante und Dachrand mit 45°-Oberkante.
-- **Riesenrad**: dünne Scheibe zwischen den Speichen trägt den Kranz, Stützwand unter dem unteren Bogen,
-  Gondeln als auf der Spitze stehende Quadrate, deren unterste Ecke auf dem Kranz liegt. Karussells unten schmaler.
+- **Riesenrad**: offenes Rad mit sechs Speichen (45°, 90°, 135° – keine flacher als 45°). Die beiden oberen
+  Fenster laufen spitz zu (45°-Oberkante), damit der Kranz innen nicht frei überhängt; ein Stationshaus unter dem
+  Rad trägt den unteren Bogen. Gondeln als auf der Spitze stehende Quadrate, deren unterste Ecke auf dem Kranz liegt. Karussells unten schmaler.
 
 Ergebnis: alle Formate (Hafen, Volkspark, St. Pauli) zeigen „keine – Wahrzeichen drucken ohne Stützen“, auch mit
 feinem Netz. Die Prüfung läuft im Browser in etwa einer Sekunde.
@@ -120,10 +121,24 @@ feinen 0,2-mm-Schichtlinien, Stoff mit Webstruktur, Rahmen mit leichtem Glanz, S
 blender -b -P tools/render_blender.py -- cityframe-hamburg-detail-bunt.glb bild.png --samples 128 --res 1600 1200
 ```
 
-Ansichten: `--view konfig` (wie „Schräg“ im Konfigurator, Standard), `schraeg`, `vorn`, `oben`. `--gpu` nutzt die
+Die GLB enthält die Kamera des Konfigurators: Blender rendert standardmäßig genau die Ansicht, die gerade zu sehen
+war (`--view aktuell`). Feste Produktansichten: `--view konfig`, `schraeg`, `vorn`, `oben`. `--gpu` nutzt die
 Grafikkarte (auf dem Mac Metal), `--blend szene.blend` speichert die Szene zum Weiterbearbeiten. Ohne Blender-App
 geht es auch mit dem Python-Modul `bpy` (`pip install bpy`, dann `python tools/render_blender.py …`).
 Auf 4 CPU-Kernen dauert 1600 × 1200 mit 128 Samples gut 3 Minuten. Beispiel: `renders/hafencity-detail.png`.
+
+### Direkt an Blender senden (Add-on)
+
+1. In Blender: Bearbeiten › Einstellungen › Add-ons › (Menü oben rechts) „Von Datenträger installieren…“ →
+   `tools/render_blender.py` wählen und das Add-on „City Frame“ aktivieren.
+2. Im 3D-Fenster die Seitenleiste öffnen (Taste N) › Reiter „City Frame“ › **Empfang starten**.
+3. Im Konfigurator **An Blender senden**: Blender baut die Szene mit Materialien, Licht und der aktuellen Kamera auf
+   und schaltet die Ansicht auf die Kamera. **Jetzt rendern** im Panel erzeugt das Bild (Cycles, Grafikkarte),
+   gespeichert auf dem Schreibtisch als `cityframe-<Format>-<Farben>.png`.
+
+Der Empfänger lauscht nur auf `127.0.0.1:47800` und nimmt nur Szenen von localhost, der Netlify-Seite und claude.ai an.
+Safari und manche Browser-Sandboxes (auch das claude.ai-Artifact) können die Verbindung zu localhost blockieren –
+dann die GLB/ZIP speichern und in Blender über Datei › Importieren laden, oder per Skript wie oben rendern.
 
 ## Lokal starten
 
