@@ -112,10 +112,11 @@ footer a{color:#fff}
    <h2>Druckbarkeit</h2>
    <dl class="facts" id="facts"></dl>
    <div class="row" style="margin-top:10px">
-    <button id="chk">Zu kleine Teile zeigen</button>
+    <button id="chk">Druckprüfung zeigen</button>
     <button id="spk">Lautsprecher zeigen</button>
    </div>
-   <p class="note">Rot: schmaler als 0,8 mm (zwei Bahnen der 0,4-mm-Düse), wird nicht gedruckt. Aneinandergebaute Häuser bleiben als Block stehen.</p>
+   <p class="note">Rot: schmaler als 0,8 mm (zwei Bahnen der 0,4-mm-Düse), wird nicht gedruckt. Aneinandergebaute Häuser bleiben als Block stehen.
+   Rote Flächen an Wahrzeichen: Überhang flacher als 45° (etwa 60° mit Toleranz), der ohne Stützen in der Luft hängen würde.</p>
   </div>
 
   <div>
@@ -212,6 +213,16 @@ function pushTri(pos, a, b, c, want){
   const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];
   const nx=uy*vz-uz*vy, ny=uz*vx-ux*vz, nz=ux*vy-uy*vx;
   if (nx*want[0]+ny*want[1]+nz*want[2] < 0) pos.push(...a,...c,...b); else pos.push(...a,...b,...c);
+}
+// Geschlossener Körper aus Ringen gleicher Punktzahl übereinander: [[ring (x,y flach), y], …] von unten nach oben
+function loftRings(levels){
+  const pos=[], r0=levels[0][0], n=r0.length/2; let cx=0, cy=0; for (let i=0;i<n;i++){ cx+=r0[2*i]; cy+=r0[2*i+1]; } cx/=n; cy/=n;
+  for (let k=0;k+1<levels.length;k++){ const [a,ya]=levels[k], [b,yb]=levels[k+1];
+    for (let i=0;i<n;i++){ const j=(i+1)%n, want=[(a[2*i]+a[2*j])/2-cx, 0, -((a[2*i+1]+a[2*j+1])/2-cy)];
+      const A=[a[2*i],ya,-a[2*i+1]], B=[a[2*j],ya,-a[2*j+1]], C=[b[2*j],yb,-b[2*j+1]], D=[b[2*i],yb,-b[2*i+1]];
+      pushTri(pos,A,B,C,want); pushTri(pos,A,C,D,want); } }
+  const L=levels[levels.length-1]; capTris(pos,[r0],levels[0][1],false); capTris(pos,[L[0]],L[1],true);
+  return pos;
 }
 const vec2 = r => { const o=[]; for (let i=0;i<r.length;i+=2) o.push(new THREE.Vector2(r[i], r[i+1])); return o; };
 function capTris(pos, rings, y, up=true, yf=null){
@@ -316,7 +327,9 @@ function buildElphi(foot){
   // Druckkörper des Glasaufbaus: über der Plaza-Fuge, die drei dunklen Geschosslinien werden umlaufende Fugen
   const G=Math.max(0.4, 0.25*H*4), lines=[1,2,3].map(k=>y0+k*9*H), inset=shrink(dense, 0.4), exo=[];
   const prism=(r,a,b)=>{ const q=[]; wallTris(q,[r],a,b); capTris(q,[r],b); capTris(q,[r],a,false); return q; };
-  let yb=y0; for (const L of lines){ exo.push(prism(dense, yb, L-G/2)); exo.push(prism(inset, L-G/2-0.05, L+G/2+0.05)); yb=L+G/2; }
+  // Fuge: unten waagerecht, oben 45° zurück auf die volle Kontur – so hängt nichts in der Luft
+  let yb=y0; for (const L of lines){ exo.push(prism(dense, yb, L-G/2)); exo.push(prism(inset, L-G/2-0.05, L+G/2+0.05));
+    exo.push(loftRings([[inset, L+G/2], [dense, L+G/2+0.4]])); yb=L+G/2+0.4; }
   const ex=[];
   for (let i=0;i<pts.length;i++){
     const p=pts[i], q=pts[(i+1)%pts.length], dx=q.x-p.x, dy=q.y-p.y, want=[dy*s,0,dx*s];
@@ -325,7 +338,9 @@ function buildElphi(foot){
   waveCap(ex, dense, [minX,...cuts,maxX], wave, true); capTris(ex,[dense],yb,false);
   for (const q of exo){ const o=part(geo(q), M.glass); o.visible=false; o.userData.exportOnly=true; g.add(o); }
   // Plaza: zurückgesetzter Kern, trägt den Glasaufbau, bildet im Druck die umlaufende Fuge
-  const pz=[], core=shrink(ring, Math.max(0.6, 2*F)); wallTris(pz,[core],brickH-0.1,y0+0.1); capTris(pz,[core],y0+0.1); capTris(pz,[core],brickH-0.1,false);
+  // Oberkante der Fuge 45° schräg, damit der Glasaufbau nicht frei über der Fuge hängt
+  const dep=Math.min(Math.max(0.6, 2*F), gapH), core=shrink(ring, dep);
+  const pz=loftRings([[core, brickH-0.1], [core, y0-dep], [ring, y0+0.1]]);
   const pm=part(geo(pz), M.dark); pm.visible=false; pm.userData.exportOnly=true; g.add(pm);
   const em=part(geo(ex), M.glass); em.visible=false; em.userData.exportOnly=true; g.add(em);
   return g;
@@ -379,7 +394,8 @@ function buildMichel(){
     const cl=noExp(part(new THREE.CircleGeometry(4.2*F,20), M.white, tx+dx*F, 78*H, dz*F)); cl.rotation.y=ry; g.add(cl);
   }
   g.add(part(cyl(7.2,7.2,14,8), M.stone, tx, 91*H, 0));
-  for (let i=0;i<8;i++){ const a=i/8*Math.PI*2; g.add(part(cyl(0.9,0.9,12,6), M.copper, tx+Math.cos(a)*8.2*F, 91*H, Math.sin(a)*8.2*F)); }
+  const cr=Math.min(8.2, 8-rr(0.9)/F);   // Säulen stehen ganz auf dem Sockel (kein Überhang)
+  for (let i=0;i<8;i++){ const a=i/8*Math.PI*2; g.add(part(cyl(0.9,0.9,12,6), M.copper, tx+Math.cos(a)*cr*F, 91*H, Math.sin(a)*cr*F)); }
   g.add(part(cyl(9,6.5,4,8), M.copper, tx, 100*H, 0));
   g.add(part(cyl(5,5,8,8), M.copper, tx, 106*H, 0));
   g.add(part(cyl(5.4,0.3,22,8), M.copper, tx, 121*H, 0));
@@ -389,10 +405,14 @@ function buildMichel(){
 function buildTower(){
   const g=new THREE.Group();
   g.add(part(cyl(9,7.5,204,28), M.conc, 0, 102*H, 0));
-  const disc=(r,h,y,m=M.conc)=>g.add(part(cyl(r,r,h,40), m, 0, y*H, 0));
+  // Unter jeder Scheibe ein 45°-Kegel zum Schaft: sonst hängt die Unterseite frei in der Luft
+  const shaftR=y=>9-1.5*Math.min(y,204)/204;
+  const disc=(r,h,y,m=M.conc)=>{ g.add(part(cyl(r,r,h,40), m, 0, y*H, 0));
+    const yb=y-h/2, rs=shaftR(yb), ch=(r-rs)/MAP.exag;
+    if (ch>0) g.add(part(cyl(rs,r-0.3,ch+0.3,40), m, 0, (yb-ch/2+0.15)*H, 0)); };   // reicht etwas in die Scheibe: keine gemeinsamen Kanten
   disc(20,2.5,124); disc(17,9,130,M.dark); disc(21,2.5,135.5); disc(18,6,140,M.dark); disc(22,2.5,144); disc(16,4,148);
   disc(11,2,170); disc(12,3,204);
-  for (let i=0;i<8;i++){ const r=i%2?Math.max(2.2, 0.55/F):2.2; g.add(part(cyl(r,r,9.3,10), i%2?M.white:M.red, 0, (209+i*9.3)*H, 0)); }   // Farbwechsel als Stufe
+  for (let i=0;i<8;i++){ const r=i%2?Math.max(2.2, 0.55/F):2.2; g.add(part(cyl(2.2,r,9.3,10), i%2?M.white:M.red, 0, (209+i*9.3)*H, 0)); }   // Farbwechsel als Stufe, breite Ringe unten schräg
   g.add(part(cyl(9.5,9.5,6,28), M.conc, 0, 3*H, 0));
   return g;
 }
@@ -411,7 +431,10 @@ function buildStadium(){
       const eg=new THREE.ExtrudeGeometry(sh,{depth:depth*F,bevelEnabled:false}); eg.translate(0,0,-depth*F/2); const o=part(eg,m); if(!exp) noExp(o); sg.add(o); return o; };
     ex([[0,0],[d,0],[d,hb],[d-3,hb],[0,3]], len, M.brick);                                   // Körper mit Rängen
     ex([[0.6,3.1],[d-3,hb+0.1],[d-3,hb+0.5],[0.6,3.5]], len-2, seat, false);                  // Sitzfarbe
-    ex([[d*0.3,hb-0.4],[d+1,hb-0.4],[d+1,hb+1.4],[d*0.3,hb+1.4]], len+2, roof.m);             // Dach
+    // Dach: vorn auskragend, Unterseite 45° (im Druck) zurück bis in die Ränge – druckt ohne Stützen
+    const x0=d*0.3, e=MAP.exag, sl=x=>3+(hb-3)*x/(d-3);
+    let x1=(hb+0.6+x0/e-3+0.3)/(1/e+(hb-3)/(d-3)), y1=sl(x1)-0.3; if (x1>d-3.5){ x1=d-3.5; y1=hb-0.6; }
+    ex([[x0,hb+1.4],[x0,hb+0.6],[x1,y1],[d-0.5,y1],[d-0.5,hb-0.4],[d+0.6,hb-0.4],[d+0.6,hb+1.4]], len+2, roof.m);
     if (roof.binder) for (let k=-2;k<=2;k++){ const py=part(new THREE.ConeGeometry(Math.max(10*F,MINW), 9*H, 4), M.white, (d*0.65)*F, (hb+1.4+4.5)*H, k*len/5.4*F); py.rotation.y=Math.PI/4; sg.add(py); }
     if (roof.solar) sg.add(noExp(part(new THREE.BoxGeometry((d*0.5)*F, 0.06, (len-6)*F), M.dark, (d*0.6)*F, (hb+1.4)*H+0.03, 0)));
   };
@@ -438,8 +461,10 @@ function buildVolkspark(){
   // zurück über den Boden: ein geschlossener Körper
   // Fugen wie in der Farbansicht: Schattenfuge unter dem Dach, Schattenfuge unter der Dachkante innen,
   // Umgang mit Logenwand zwischen Ober- und Unterrang. Jeder Eintrag: Ring, Höhe, Farbe des Streifens bis zum nächsten.
-  const LV=[[out,0,'facade'],[out,28.5*H,'facade'],[outI,28.5*H,'dark'],[outI,29.5*H,'white'],[out,29.5*H,'white'],[out,30*H,'white'],
-    [open,36*H,'white'],[open,34.5*H,'white'],[openO,34.5*H,'dark'],[openO,33*H,'hsv'],[mid,16*H,'dark'],[mid2,16*H,'dark'],[mid2,13*H,'hsv'],[pit,1.5*H,'hsv'],[pit,0,null]];
+  // Fugen mit 45°-Oberkante (Druck ohne Stützen): die Kante über einer Fuge steigt schräg zurück auf die volle Kontur
+  const yG=29.5*H+0.5, yO=34.5*H-0.4;
+  const LV=[[out,0,'facade'],[out,28.5*H,'facade'],[outI,28.5*H,'dark'],[outI,29.5*H,'white'],[out,yG,'white'],[out,Math.max(30*H,yG+0.05),'white'],
+    [open,36*H,'white'],[open,34.5*H,'white'],[openO,yO,'dark'],[openO,Math.min(33*H,yO-0.05),'hsv'],[mid,16*H,'dark'],[mid2,16*H,'dark'],[mid2,13*H,'hsv'],[pit,1.5*H,'hsv'],[pit,0,null]];
   const strip=(ra,ya,rb,yb,pos)=>{ for(let i=0;i<N;i++){ const j=(i+1)%N;
     const a=[ra[i][0],ya,-ra[i][1]], b=[ra[j][0],ya,-ra[j][1]], c=[rb[j][0],yb,-rb[j][1]], d=[rb[i][0],yb,-rb[i][1]];
     pos.push(...a,...b,...c,...a,...c,...d); } };
@@ -530,8 +555,21 @@ function buildDom(foot){
   const wheel=new THREE.Group(); wheel.position.y=hub*U; rad.add(wheel);
   wheel.add(part(wg, M.white));
   for (let k=0;k<8;k++){ const sp=part(new THREE.BoxGeometry(2*(Rw-rim/2)*U, Math.max(0.9*U, MINW), d), M.white); sp.rotation.z=k*Math.PI/8; wheel.add(sp); }
-  const hb=part(new THREE.CylinderGeometry(3*U,3*U,d*1.6,seg(16)), M.white); hb.rotation.x=Math.PI/2; wheel.add(hb);
-  for (let k=0;k<16;k++){ const a=k/16*Math.PI*2; wheel.add(part(new THREE.BoxGeometry(Math.max(3.2*U,MINW), Math.max(3.6*U,MINW), d*1.5), [M.red,M.yellow,M.blue,M.pink][k%4], Math.cos(a)*(Rw+0.6)*U, Math.sin(a)*(Rw+0.6)*U, 0)); }
+  const hb=part(new THREE.CylinderGeometry(3*U,3*U,d,seg(16)), M.white); hb.rotation.x=Math.PI/2; wheel.add(hb);
+  // Druck ohne Stützen: Gondeln als auf der Spitze stehende Quadrate (alle Flächen 45°), eine dünne Scheibe zwischen
+  // den Speichen trägt den Kranz innen, eine Stützwand unter dem Rad trägt den unteren Bogen (dort flacher als 45°)
+  const gs=Math.max(3.4*U,MINW), hg=gs*Math.SQRT1_2, xw=(Rw-rim/2)*U*0.72;
+  for (let k=0;k<16;k++){ const a=k/16*Math.PI*2; let rg=(Rw+0.6)*U, cx=Math.cos(a)*rg, cy=Math.sin(a)*rg;
+    // unterste Ecke muss auf dem Kranz liegen (oder auf der Stützwand): sonst Gondel nach innen rücken
+    if (!(cy<0 && Math.abs(cx)<xw)) while (Math.hypot(cx, cy-hg) > (Rw-0.4)*U && rg>(Rw-rim)*U){ rg-=0.05*U; cx=Math.cos(a)*rg; cy=Math.sin(a)*rg; }
+    const gb=part(new THREE.BoxGeometry(gs, gs, d), [M.red,M.yellow,M.blue,M.pink][k%4], cx, cy, 0); gb.rotation.z=Math.PI/4; wheel.add(gb); }
+  const mem=new THREE.Shape(); mem.absarc(0,0,(Rw-rim/2)*U,0,Math.PI*2,false);
+  const mg=new THREE.ExtrudeGeometry(mem,{depth:d*0.8, bevelEnabled:false, curveSegments:seg(64)}); mg.translate(0,0,-d*0.4); wheel.add(part(mg, M.white));
+  const yB=0, web=new THREE.Shape(), nW=seg(24);   // Stützwand steht auf dem Sockel der Karte
+  web.moveTo(-xw, yB); web.lineTo(xw, yB);
+  const Rin=(Rw-rim/2)*U;   // Oberkante der Stützwand läuft in der Mitte des Kranzes
+  for (let i=0;i<=nW;i++){ const x=xw-2*xw*i/nW; web.lineTo(x, hub*U-Math.sqrt(Rin*Rin-x*x)); }
+  const wbg=new THREE.ExtrudeGeometry(web,{depth:d, bevelEnabled:false}); wbg.translate(0,0,-d/2); rad.add(part(wbg, M.white));
   const lr=Math.max(0.9*U, MINW/2);
   for (const sx of [-1,1]) for (const sz of [-1,1]) rad.add(beam([sx*15*U, 0, sz*(d/2+6*F)], [0, hub*U, sz*d*0.5], lr, M.white));
   rad.add(part(new THREE.BoxGeometry(32*U, 2*H, Math.max(16*F, d+12*F)), M.conc, 0, 1*H, 0));
@@ -555,7 +593,7 @@ function buildDom(foot){
   let rides=0;
   for (let n=0; n<400 && rides<4; n++){ const x=-200+rnd()*400, y=-300+rnd()*620, r=10+rnd()*3; if(!ok(x,y,r)) continue;
     taken.push([x,y,r]); rides++;
-    g.add(at(part(cyl(r-1.5,r-1.5,5,24), M.white, 0, 2.5*H, 0), x, y)); g.add(at(part(cyl(r,0.8,4.5,24), [M.red,M.blue,M.yellow,M.pink][rides%4], 0, 7.2*H, 0), x, y)); }
+    g.add(at(part(cyl(r-1.5,r-0.2,5,24), M.white, 0, 2.5*H, 0), x, y)); g.add(at(part(cyl(r,0.8,4.5,24), [M.red,M.blue,M.yellow,M.pink][rides%4], 0, 7.2*H, 0), x, y)); }
   // Buden: lockeres Raster mit Versatz, Drehung entlang des Platzes oder quer, Lücken als Nebengassen
   const bodies=[], roofs=[[],[],[],[]], ax=(foot?foot.a:78)*Math.PI/180;
   const put=(dst, src, cx, cy, a)=>{ const c=Math.cos(a), sn=Math.sin(a);
@@ -685,6 +723,8 @@ function apply(){
   if (sel){ const s=L[sel], b=new THREE.Box3().setFromObject(objs[sel]); const r=Math.max(b.max.x-b.min.x, b.max.z-b.min.z)/2+3;
     ring.position.x=s.x; ring.position.z=-s.y; ring.scale.setScalar(r/10); }
   U.bad.visible = state.check;
+  if (U.ovh) U.ovh.visible = state.check && OVHR?.map===MAP;
+  scheduleOvh();
   spk.visible = state.spk;
   renderUI(); save();
 }
@@ -715,6 +755,10 @@ function renderUI(){
     ['Höchster Punkt', `${nf(top)} mm${name&&maxLm>st.maxh?' ('+name+')':''}`],
     ['Über Rahmenkante', `${nf(Math.max(0,over))} mm`],
     ['Druckbett X1C', `256 × 256 mm – Relief passt in einem Stück`],
+    ['Überhänge', !state.check ? 'mit „Druckprüfung zeigen“ prüfen' : !OVHR || OVHR.map!==MAP || OVHR.busy ? 'werden geprüft …'
+      : OVHR.err ? 'Prüfung fehlgeschlagen: '+OVHR.err
+      : OVHR.list.filter(o=>o.area>0).length ? `<span class="warn">${OVHR.list.filter(o=>o.area>0).map(o=>`${byId[o.id].name} ${nf(o.area)} mm² ab ${nf(o.z0-RELIEF)} mm`).join(', ')}</span>`
+      : 'keine – Wahrzeichen drucken ohne Stützen'],
   ].map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('');
   $('chk').classList.toggle('on', state.check); $('spk').classList.toggle('on', state.spk);
   $('opens').innerHTML = Object.entries(OPENS).filter(([k])=>!['wasser','beides'].includes(k)||MAP.water.length).map(([k,n])=>`<button data-open="${k}" class="${state.open===k?'on':''}">${n}</button>`).join('');
@@ -1043,6 +1087,48 @@ function meshToManifold(o, k=0){
       const b=m.boundingBox(), c=[0,1,2].map(i=>(b.min[i]+b.max[i])/2), f=1+0.002*(1+k%3);
       return m.translate([-c[0],-c[1],-c[2]]).scale([f,f,f]).translate([c[0],c[1],c[2]-0.05]); } console.warn('STL status', m.status()); } catch(e){ console.warn('STL err', e.message); }
   return null;
+}
+/* ---------- Überhänge: druckt jede Schicht auf der vorigen? ---------- */
+// Wahrzeichen werden wie im Export vereinigt und in 0,2-mm-Schichten geschnitten. Was in einer Schicht weiter als
+// 45° (eine Schichthöhe) über die Schicht darunter hinausragt, hängt in der Luft. Streifen unter 0,2 mm Breite
+// (bis etwa 60° oder Kanten bis 0,4 mm Tiefe) gelten noch als druckbar.
+const OVH = {layer:0.2, tol:0.1, minA:0.02};
+let OVHR=null, ovhJob=0;
+function scheduleOvh(){ clearTimeout(scheduleOvh.t); if (!state.check) return; scheduleOvh.t=setTimeout(()=>checkOverhangs().catch(e=>{ console.error('Überhang-Prüfung', e); if (OVHR){ OVHR.busy=false; OVHR.err=String(e?.message||e); } }).then(()=>renderUI()), drag?800:60); }
+async function checkOverhangs(){
+  const Mf=await manifold(), {Manifold}=Mf, L=LMSTATE(), U=mapGroup.userData;
+  const ids=Object.keys(L).filter(id=>objs[id]?.visible);
+  const key=[state.fmt, Q, ids.map(id=>[id,L[id].x,L[id].y,L[id].rot,L[id].s].join(':')).join(';')].join('|');
+  if (OVHR?.key===key && OVHR.map===MAP) return OVHR;   // fertig oder läuft schon
+  const job=++ovhJob, R={key, map:MAP, busy:true, list:[]}; OVHR=R;
+  world.updateMatrixWorld(true);
+  const pos=[], h=OVH.layer, wait=()=>new Promise(r=>setTimeout(r,0)); let tY=performance.now();
+  for (const id of ids){
+    const parts=[]; let k=0;
+    objs[id].traverse(o=>{ if(!o.isMesh || (!o.userData.exportOnly && o.userData.noExport)) return; const m=meshToManifold(o,k++); if(m) parts.push(m); });
+    if (!parts.length) continue;
+    const solid=Manifold.union(parts); parts.forEach(q=>{ try{q.delete();}catch(e){} });
+    const bb=solid.boundingBox(); let area=0, z0=null, n=0, prev=solid.slice(bb.min[2]+h/2);
+    for (let z=bb.min[2]+1.5*h; z<bb.max[2]; z+=h){
+      const cur=solid.slice(z);
+      if (z-h <= RELIEF+0.1){ prev.delete(); prev=cur; continue; }   // liegt auf dem Sockel auf
+      const un=cur.subtract(prev.offset(h,'Miter')).offset(-OVH.tol,'Round').offset(OVH.tol,'Round');
+      const a=un.area();
+      if (a>OVH.minA){ area+=a; n++; if (z0===null) z0=z;
+        const m=un.extrude(0.01).getMesh(), v=m.vertProperties, t=m.triVerts, np=m.numProp;
+        for (let i=0;i<t.length;i+=3){ if ([0,1,2].some(q=>v[t[i+q]*np+2]<0.005)) continue;
+          for (let q=0;q<3;q++){ const j=t[i+q]*np; pos.push(v[j], z-h/2-RELIEF, -v[j+1]); } } }
+      un.delete(); prev.delete(); prev=cur;
+      if (performance.now()-tY>120){ await wait(); tY=performance.now(); }   // Seite bleibt bedienbar
+      if (job!==ovhJob){ prev.delete(); solid.delete(); return R; }
+    }
+    prev.delete(); solid.delete();
+    R.list.push({id, area, z0, n});
+  }
+  if (U.ovh){ world.remove(U.ovh); U.ovh.geometry.dispose(); }
+  U.ovh=new THREE.Mesh(geo(pos), new THREE.MeshBasicMaterial({color:0xe8452c, side:THREE.DoubleSide, depthTest:false, transparent:true, opacity:0.85})); U.ovh.renderOrder=2; U.ovh.visible=state.check; world.add(U.ovh);
+  R.busy=false;
+  return R;
 }
 async function exportSTL(){
   const msg=$('stlmsg'), btn=$('stl');

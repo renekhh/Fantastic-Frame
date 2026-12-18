@@ -76,6 +76,24 @@ Elbphilharmonie, Michel, Fernsehturm (Heinrich-Hertz-Turm) und Millerntor-Stadio
   Wasser bzw. Grün über dem Lautsprecherfeld liegt (Detail: Wasser 23 %, Grün 6 %; Übersicht: Wasser 1 %,
   Grün 16 %).
 
+## Überhänge (Druck ohne Stützen)
+
+„Druckprüfung zeigen“ prüft jetzt auch die Wahrzeichen auf Überhänge: Sie werden wie im STL-Export vereinigt und in
+0,2-mm-Schichten geschnitten. Was weiter als 45° über die Schicht darunter hinausragt, wird rot markiert und mit
+Fläche und Höhe unter „Druckbarkeit“ genannt. Streifen unter 0,2 mm Breite (bis etwa 60° oder Kanten bis 0,4 mm Tiefe)
+gelten als druckbar. Die Wahrzeichen sind so gebaut, dass alle Motive ohne Stützen drucken:
+
+- **Fernsehturm**: unter jeder Scheibe ein 45°-Kegel zum Schaft; breite Antennenringe unten schräg.
+- **Millerntor**: Tribünendächer als Keil, Unterseite 45° zurück in die Ränge.
+- **Michel**: Säulen der Laterne stehen ganz auf dem Steinsockel.
+- **Elbphilharmonie**: Plaza-Fuge und Geschossfugen mit 45°-Oberkante.
+- **Volksparkstadion**: Schattenfugen unter Dachkante und Dachrand mit 45°-Oberkante.
+- **Riesenrad**: dünne Scheibe zwischen den Speichen trägt den Kranz, Stützwand unter dem unteren Bogen,
+  Gondeln als auf der Spitze stehende Quadrate, deren unterste Ecke auf dem Kranz liegt. Karussells unten schmaler.
+
+Ergebnis: alle Formate (Hafen, Volkspark, St. Pauli) zeigen „keine – Wahrzeichen drucken ohne Stützen“, auch mit
+feinem Netz. Die Prüfung läuft im Browser in etwa einer Sekunde.
+
 ## Netzfeinheit
 
 Unter „Für die Fertigung“ lässt sich die Feinheit der Wahrzeichen-Netze wählen: **Grob** (×0,5), **Normal**,
