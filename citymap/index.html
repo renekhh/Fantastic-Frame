@@ -143,6 +143,8 @@ footer a{color:#fff}
   <div>
    <h2>Für die Fertigung</h2>
    <div class="row"><button id="stl" class="pri">Als STL exportieren</button><button id="copy">Konfiguration kopieren</button><button id="glb" title="Ganze Szene mit Rahmen und benannten Materialien, zum fotorealistischen Rendern in Blender">3D-Szene für Blender (GLB)</button></div>
+   <div class="row" id="meshes" aria-label="Netzfeinheit"></div>
+   <p class="note">Netzfeinheit der Wahrzeichen: feiner heißt rundere Kurven, glatteres Stadiondach und Elphi-Welle, aber größere Dateien und längere Rechenzeit.</p>
    <p class="note" id="stlmsg" aria-live="polite"></p>
    <textarea id="out" readonly hidden></textarea>
    <p class="note">Positionen in mm ab Bildmitte. Daraus entsteht die Druckdatei: Relief plus gewählte Wahrzeichen.</p>
@@ -277,12 +279,17 @@ const mats = {plate:mat(0xf3f0e9), bld:mat(0xffffff), road:mat(0xe4dfd4), water:
 
 /* ---------- Wahrzeichen ---------- */
 let F=1, H=1; // mm pro Meter (Grundriss / Höhe) inkl. Größe des Wahrzeichens
+// Netzfeinheit der Wahrzeichen: Faktor für Rundungen, Kissendach, Elphi-Welle, Riesenrad.
+// Bewusst kantige Formen (Achteck-Turm, Säulen) bleiben wie sie sind.
+const MESH = {grob:['Grob',0.5], normal:['Normal',1], fein:['Fein',2], sehrfein:['Sehr fein',3]};
+let Q = 1;
+const seg = n => Math.max(6, Math.round(n*Q));
 const C = {brick:0x8f4632, brick2:0xa45a40, copper:0x5f9f89, stone:0xe9e1cf, glass:0xcfe0ea, dark:0x2c3a44, conc:0xd9d6cf, white:0xf5f5f2, gold:0xd9a640, pitch:0x3f8f3a, brown:0x5a3a28, red:0xc8372d, hsv:0x1d4f91, facade:0xd8dadd, yellow:0xe8b931, blue:0x3d7cc9, pink:0xd9577f, tdark:0x3a4350};
 const M = Object.fromEntries(Object.entries(C).map(([k,v])=>[k, mat(v, k==='glass'?{roughness:0.15,metalness:0.35}:k==='gold'?{metalness:0.7,roughness:0.3}:{})]));
 const noExp = o => (o.userData.noExport=true, o);
 function part(g, m, x=0, y=0, z=0){ const o=new THREE.Mesh(g,m); o.position.set(x,y,z); o.castShadow=o.receiveShadow=true; return o; }
 const rr = r => Math.max(r*F, MINW/2);                 // Radius, nie dünner als druckbar
-const cyl = (r0,r1,h,s=24)=>new THREE.CylinderGeometry(rr(r1),rr(r0),h*H,s);
+const cyl = (r0,r1,h,s=24)=>new THREE.CylinderGeometry(rr(r1),rr(r0),h*H, s>=16?seg(s):s);
 const box = (x,y,z)=>new THREE.BoxGeometry(Math.max(x*F,MINW),y*H,Math.max(z*F,MINW));
 
 function buildElphi(foot){
@@ -291,9 +298,9 @@ function buildElphi(foot){
   const brickH = 37*H, gapH = 3*H;
   const pos=[]; wallTris(pos,[ring],0,brickH); capTris(pos,[ring],brickH); capTris(pos,[ring],0,false); g.add(part(geo(pos), M.brick));
   const p2=[]; wallTris(p2,[shrink(ring, 2*F)],brickH,brickH+gapH); g.add(noExp(part(geo(p2), M.dark)));
-  const d0 = densify(ring, 4*F), xs=d0.filter((_,i)=>i%2===0), minX=Math.min(...xs), maxX=Math.max(...xs);
+  const d0 = densify(ring, 4*F/Q), xs=d0.filter((_,i)=>i%2===0), minX=Math.min(...xs), maxX=Math.max(...xs);
   // Dach in schmalen Streifen quer zur Welle: die Fläche folgt der Welle und bleibt geschlossen
-  const cuts = Array.from({length:59}, (_,i)=>minX+(maxX-minX)*(i+1)/60), dense = stripRing(d0, cuts);
+  const NC=seg(60), cuts = Array.from({length:NC-1}, (_,i)=>minX+(maxX-minX)*(i+1)/NC), dense = stripRing(d0, cuts);
   // Dachprofil von West nach Ost (Höhe in m): Spitze 110 m an der Westspitze, dann Wellen hinab nach Osten
   const PT=[0,0.1,0.32,0.55,0.78,1], PH=[102,110,87,99,83,90];
   const wave = x => { const t=Math.min(1,Math.max(0,(x-minX)/(maxX-minX))); let i=0; while(i<PT.length-2 && t>PT[i+1]) i++;
@@ -376,7 +383,7 @@ function buildMichel(){
   g.add(part(cyl(9,6.5,4,8), M.copper, tx, 100*H, 0));
   g.add(part(cyl(5,5,8,8), M.copper, tx, 106*H, 0));
   g.add(part(cyl(5.4,0.3,22,8), M.copper, tx, 121*H, 0));
-  g.add(part(new THREE.SphereGeometry(rr(1.6),12,8), M.gold, tx, 132*H, 0));
+  g.add(part(new THREE.SphereGeometry(rr(1.6),seg(12),seg(8)), M.gold, tx, 132*H, 0));
   return g;
 }
 function buildTower(){
@@ -420,7 +427,7 @@ function buildStadium(){
 
 // Volksparkstadion (HSV): geschlossener Ring mit Dach, Tribünen zum Spielfeld, Spielfeld bleibt frei
 function buildVolkspark(){
-  const g=new THREE.Group(), N=120;
+  const g=new THREE.Group(), N=seg(120);
   const se=(a,b,n,t)=>{ const c=Math.cos(t), s=Math.sin(t); return [a*F*Math.sign(c)*Math.abs(c)**(2/n), b*F*Math.sign(s)*Math.abs(s)**(2/n)]; };
   const R=(a,b,n)=>Array.from({length:N},(_,i)=>se(a,b,n,i/N*Math.PI*2));
   const out=R(119,101.5,4), open=R(82,66,5), mid=R(72,56,6), mid2=R(68,52,6), pit=R(60,42,9);
@@ -451,7 +458,7 @@ function buildVolkspark(){
   const white=mat(0xffffff), lw=0.6, ln=(x,z,w,d)=>{ const o=noExp(part(new THREE.BoxGeometry(w*F,0.02,d*F), white, x*F, PITCHY+0.03, z*F)); o.userData.pitchDecal=true; g.add(o); };
   ln(0,34,105,lw); ln(0,-34,105,lw); ln(52.5,0,lw,68); ln(-52.5,0,lw,68); ln(0,0,lw,68);
   for (const sx of [1,-1]){ ln(sx*(52.5-8.25),0,lw,40.3); ln(sx*(52.5-16.5/2),20.15,16.5,lw); ln(sx*(52.5-16.5/2),-20.15,16.5,lw); }
-  const cc=noExp(part(new THREE.RingGeometry((9.15-lw/2)*F,(9.15+lw/2)*F,48), white, 0, PITCHY+0.035, 0)); cc.rotation.x=-Math.PI/2; cc.userData.pitchDecal=true; g.add(cc);
+  const cc=noExp(part(new THREE.RingGeometry((9.15-lw/2)*F,(9.15+lw/2)*F,seg(48)), white, 0, PITCHY+0.035, 0)); cc.rotation.x=-Math.PI/2; cc.userData.pitchDecal=true; g.add(cc);
   return g;
 }
 
@@ -474,7 +481,7 @@ function addStadiumDetail(g, out, open){
       const bump=(x,y)=>{ const u=U(x,y)*ROOF.rows, w=TH(x,y)*ROOF.cols, fu=u-Math.floor(u), fw=w-Math.floor(w);
         return bul*(Math.sin(Math.PI*fu)**0.45)*(Math.sin(Math.PI*fw)**0.45); };
       const bul=Math.min(ROOF.bulge, 0.45*width/ROOF.rows);
-      roof=(band.extrude(1).refineToLength(ROOF.step).warp(v=>{ const t=v[2], h=roofH(v[0],v[1]);
+      roof=(band.extrude(1).refineToLength(ROOF.step/Q).warp(v=>{ const t=v[2], h=roofH(v[0],v[1]);
         v[2]= t>0.5 ? h+0.05+bump(v[0],v[1]) : h-0.6; }));
     }
     // Fassadenfalten: unter jeder Dachfuge eine 0,8 mm breite Lisene, 0,5 mm vor der Fassade
@@ -519,11 +526,11 @@ function buildDom(foot){
   const Rw=27, hub=31, rim=3, d=Math.max(2*F, 1.4);
   const sh=new THREE.Shape(); sh.absarc(0,0,Rw*U,0,Math.PI*2,false);
   const ho=new THREE.Path(); ho.absarc(0,0,(Rw-rim)*U,0,Math.PI*2,true); sh.holes.push(ho);
-  const wg=new THREE.ExtrudeGeometry(sh,{depth:d, bevelEnabled:false, curveSegments:64}); wg.translate(0,0,-d/2);
+  const wg=new THREE.ExtrudeGeometry(sh,{depth:d, bevelEnabled:false, curveSegments:seg(64)}); wg.translate(0,0,-d/2);
   const wheel=new THREE.Group(); wheel.position.y=hub*U; rad.add(wheel);
   wheel.add(part(wg, M.white));
   for (let k=0;k<8;k++){ const sp=part(new THREE.BoxGeometry(2*(Rw-rim/2)*U, Math.max(0.9*U, MINW), d), M.white); sp.rotation.z=k*Math.PI/8; wheel.add(sp); }
-  const hb=part(new THREE.CylinderGeometry(3*U,3*U,d*1.6,16), M.white); hb.rotation.x=Math.PI/2; wheel.add(hb);
+  const hb=part(new THREE.CylinderGeometry(3*U,3*U,d*1.6,seg(16)), M.white); hb.rotation.x=Math.PI/2; wheel.add(hb);
   for (let k=0;k<16;k++){ const a=k/16*Math.PI*2; wheel.add(part(new THREE.BoxGeometry(Math.max(3.2*U,MINW), Math.max(3.6*U,MINW), d*1.5), [M.red,M.yellow,M.blue,M.pink][k%4], Math.cos(a)*(Rw+0.6)*U, Math.sin(a)*(Rw+0.6)*U, 0)); }
   const lr=Math.max(0.9*U, MINW/2);
   for (const sx of [-1,1]) for (const sz of [-1,1]) rad.add(beam([sx*15*U, 0, sz*(d/2+6*F)], [0, hub*U, sz*d*0.5], lr, M.white));
@@ -614,7 +621,7 @@ const DEF = {
 /* ---------- Zustand ---------- */
 let MAP=null, sel=null, mapGroup=null;
 const cache = {};
-const state = {stoffV:1, fmt:'detail', frame:'schwarz', style:'papier', check:false, spk:false, open:'zu', halt:'gitter', stoff:'farbig', lmc:'bunt', lm:{detail:null, alle:null, uebersicht:null}};
+const state = {stoffV:1, mesh:'normal', fmt:'detail', frame:'schwarz', style:'papier', check:false, spk:false, open:'zu', halt:'gitter', stoff:'farbig', lmc:'bunt', lm:{detail:null, alle:null, uebersicht:null}};
 // Wahrzeichen bunt (Anschauung) oder weiß wie gedruckt: dann nur die Teile, die auch in der STL landen
 const LMCS = {bunt:'Wahrzeichen bunt', weiss:'Wahrzeichen weiß (wie gedruckt)'};
 // Klangfläche: Wasser/Grün als Durchbruch, darunter Stoff. „Gitter“ hält alles in einem Teil.
@@ -636,7 +643,7 @@ function defaultLm(id){
   const free = !MAP.inside[id] && d[2];
   return {x: free?d[2][0]:h.x, y: free?d[2][1]:h.y, rot: (id==='elphi'||id==='dom')?0:Math.round(h.rot), s:d[0]};
 }
-function sizeKey(id,s){ return MAP.mm_per_m+'|'+s; }
+function sizeKey(id,s){ return MAP.mm_per_m+'|'+s+'|'+Q; }
 function setLmGeo(id){
   const s=LMSTATE()[id], key=sizeKey(id,s.s);
   if (objs[id] && objs[id].userData.key===key) return;
@@ -647,6 +654,7 @@ function setLmGeo(id){
 }
 function apply(){
   if (!MAP) return;
+  Q = (MESH[state.mesh]||MESH.normal)[1];
   const st=STYLES[state.style], L=LMSTATE();
   for (const k of ['plate','bld','road','water','park']) mats[k].color.setHex(st[k]);
   frameMat.color.setHex(FRAMES[state.frame].c);
@@ -714,6 +722,7 @@ function renderUI(){
   $('stoffs').innerHTML = state.open==='zu' && !OPEN?.pitch ? '' : Object.entries(STOFFS).map(([k,[n,c]])=>`<button data-stoff="${k}" class="${state.stoff===k?'on':''}"><span class="sw" style="background:${k==='farbig'?'linear-gradient(135deg,#2c5a86 50%,#4d7a45 50%)':'#'+c.toString(16).padStart(6,'0')};width:12px;height:12px;display:inline-block;border-radius:3px;margin-right:6px;vertical-align:-1px"></span>${n}</button>`).join('');
   renderKlang();
   $('frames').innerHTML = Object.entries(FRAMES).map(([k,f])=>`<button data-frame="${k}" class="${state.frame===k?'on':''}">${f.name}</button>`).join('');
+  $('meshes').innerHTML = Object.entries(MESH).map(([k,[n]])=>`<button data-mesh="${k}" class="${(state.mesh||'normal')===k?'on':''}">Netz ${n}</button>`).join('');
   $('lmcols').innerHTML = Object.entries(LMCS).map(([k,n])=>`<button data-lmc="${k}" class="${state.lmc===k?'on':''}">${n}</button>`).join('');
   $('styles').innerHTML = Object.entries(STYLES).map(([k,f])=>`<button data-style="${k}" class="${state.style===k?'on':''}">Karte ${f.name}</button>`).join('');
   $('tags').innerHTML = LMSF().filter(l=>L[l.id]).map(l=>`<span class="tag ${sel===l.id?'on':''}" data-t="${l.id}">${l.name}</span>`).join('')
@@ -809,6 +818,7 @@ document.addEventListener('click', e=>{
   if (t.dataset.style){ state.style=t.dataset.style; apply(); }
   if (t.dataset.open){ state.open=t.dataset.open; if(t.dataset.open==='gruen' && state.stoff==='blau') state.stoff='gruen'; if(t.dataset.open==='wasser' && state.stoff==='gruen') state.stoff='blau'; apply(); }
   if (t.dataset.lmc){ state.lmc=t.dataset.lmc; apply(); }
+  if (t.dataset.mesh){ state.mesh=t.dataset.mesh; apply(); }
   if (t.dataset.halt){ state.halt=t.dataset.halt; apply(); }
   if (t.dataset.stoff){ state.stoff=t.dataset.stoff; apply(); }
   if (t.dataset.v) view(t.dataset.v);
@@ -1194,7 +1204,7 @@ function start(saved){
   setFormat(state.fmt).then(()=>{ $('load')?.remove(); view('tilt'); })
     .catch(err=>{ $('load').textContent='Karte konnte nicht geladen werden: '+err.message; });
 }
-window.claude?.hot?.snapshot(()=>({fmt:state.fmt, frame:state.frame, style:state.style, check:state.check, spk:state.spk, open:state.open, halt:state.halt, stoff:state.stoff, lmc:state.lmc, lm:state.lm, looks:state.looks, stoffV:1}));
+window.claude?.hot?.snapshot(()=>({fmt:state.fmt, frame:state.frame, style:state.style, check:state.check, spk:state.spk, open:state.open, halt:state.halt, stoff:state.stoff, lmc:state.lmc, mesh:state.mesh, lm:state.lm, looks:state.looks, stoffV:1}));
 let stored=null; try{ stored=JSON.parse(localStorage.getItem('cityframe-hh2')); }catch(e){}
 window.claude?.hot?.ready ? window.claude.hot.ready(d=>start(d&&d.lm?d:stored)) : start(window.claude?.hot?.data?.lm ? window.claude.hot.data : stored);
 }

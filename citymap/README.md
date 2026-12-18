@@ -76,6 +76,14 @@ Elbphilharmonie, Michel, Fernsehturm (Heinrich-Hertz-Turm) und Millerntor-Stadio
   Wasser bzw. Grün über dem Lautsprecherfeld liegt (Detail: Wasser 23 %, Grün 6 %; Übersicht: Wasser 1 %,
   Grün 16 %).
 
+## Netzfeinheit
+
+Unter „Für die Fertigung“ lässt sich die Feinheit der Wahrzeichen-Netze wählen: **Grob** (×0,5), **Normal**,
+**Fein** (×2) und **Sehr fein** (×3). Sie steuert Rundungen (Zylinder, Kugeln, Riesenrad), das Kissendach und den
+Ring des Volksparkstadions sowie die Dachwelle der Elphi. Bewusst kantige Formen (Achteck-Turm, Säulen) bleiben
+unverändert; die Gebäude der Karte kommen aus OSM und ändern sich nicht. Beispiel Volkspark Nah 1:2.500:
+Grob 26.000 Dreiecke (1,3 MB STL), Sehr fein 560.000 Dreiecke (28 MB STL). Die Einstellung gilt für alle Motive.
+
 ## Fotorealistisch rendern (Blender)
 
 „3D-Szene für Blender (GLB)“ speichert die aktuelle Ansicht mit Rahmen, Relief, Wahrzeichen und Stoff
