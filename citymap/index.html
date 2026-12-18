@@ -124,6 +124,12 @@ footer a{color:#fff}
    <p class="note" style="margin:0 0 10px">Wasser oder Grün offen drucken: darunter liegt farbiger Stoff, der Schall des Lautsprechers geht durch.</p>
    <div class="row" id="opens"></div>
    <div class="row" id="halts" style="margin-top:8px"></div>
+   <div id="grids" hidden>
+    <label class="sl">Raster <input type="range" id="gp" min="2" max="10" step="0.5"><span id="gpv"></span></label>
+    <label class="sl">Steg <input type="range" id="gw" min="0.8" max="2.4" step="0.1"><span id="gwv"></span></label>
+    <label class="sl">Höhe <input type="range" id="gh" min="0.4" max="1.6" step="0.2"><span id="ghv"></span></label>
+    <p class="note" id="gnote"></p>
+   </div>
    <div class="row" id="stoffs" style="margin-top:8px"></div>
    <dl class="facts" id="klang" style="margin-top:10px"></dl>
   </div>
@@ -659,14 +665,17 @@ const DEF = {
 /* ---------- Zustand ---------- */
 let MAP=null, sel=null, mapGroup=null;
 const cache = {};
-const state = {stoffV:1, mesh:'normal', fmt:'detail', frame:'schwarz', style:'papier', check:false, spk:false, open:'zu', halt:'gitter', stoff:'farbig', lmc:'bunt', lm:{detail:null, alle:null, uebersicht:null}};
+// Gitter unter den offenen Flächen: Raster, Stegbreite, Höhe (mm) – einstellbar, mit Grenzen für den Druck
+const GRID0 = {p:4, w:0.8, h:0.6};
+const GR = () => { const g=state.grid||GRID0; return {p:Math.max(g.p, g.w+1), w:g.w, h:g.h}; };   // mind. 1 mm Loch
+const state = {stoffV:1, mesh:'normal', grid:{...GRID0}, fmt:'detail', frame:'schwarz', style:'papier', check:false, spk:false, open:'zu', halt:'gitter', stoff:'farbig', lmc:'bunt', lm:{detail:null, alle:null, uebersicht:null}};
 // Wahrzeichen bunt (Anschauung) oder weiß wie gedruckt: dann nur die Teile, die auch in der STL landen
 const LMCS = {bunt:'Wahrzeichen bunt', weiss:'Wahrzeichen weiß (wie gedruckt)'};
 // Klangfläche: Wasser/Grün als Durchbruch, darunter Stoff. „Gitter“ hält alles in einem Teil.
 const OPENS = {zu:'Geschlossen', wasser:'Wasser offen', gruen:'Grün offen', beides:'Wasser + Grün'};
 const HALTS = {gitter:'Mit Gitter (ein Teil)', frei:'Ganz offen (Teile auf Stoff kleben)'};
 const STOFFS = {farbig:['Bedruckt: Wasser blau, Grün grün',0x4d7a45], blau:['Blau',0x2c5a86], gruen:['Grün',0x4d7a45], schwarz:['Schwarz',0x1f2226], rot:['Rot',0xa3332c], sand:['Sand',0xcdb98f]};
-const BRIDGE=1.2, RIM=3, GRID_P=4, GRID_W=0.8, GRID_H=0.6, SPK=[-49,49,-39,59];
+const BRIDGE=1.2, RIM=3, SPK=[-49,49,-39,59];
 const objs = {}, lmHidden = {}
 const LMSTATE = () => state.lm[state.fmt] || {};
 const ring = new THREE.Mesh(new THREE.RingGeometry(9,10.5,48), new THREE.MeshBasicMaterial({color:0xe8452c, transparent:true, opacity:0.9}));
@@ -763,6 +772,9 @@ function renderUI(){
   $('chk').classList.toggle('on', state.check); $('spk').classList.toggle('on', state.spk);
   $('opens').innerHTML = Object.entries(OPENS).filter(([k])=>!['wasser','beides'].includes(k)||MAP.water.length).map(([k,n])=>`<button data-open="${k}" class="${state.open===k?'on':''}">${n}</button>`).join('');
   $('halts').innerHTML = state.open==='zu' && !OPEN?.pitch ? '' : Object.entries(HALTS).map(([k,n])=>`<button data-halt="${k}" class="${state.halt===k?'on':''}">${n}</button>`).join('');
+  { const show=state.halt==='gitter' && (state.open!=='zu' || !!OPEN?.pitch), g=GR(); $('grids').hidden=!show;
+    if (show){ for (const k of ['p','w','h']){ const el=$('g'+k); if (document.activeElement!==el) el.value=(state.grid||GRID0)[k]; $('g'+k+'v').textContent=nf(+(state.grid||GRID0)[k])+' mm'; }
+      $('gnote').textContent=`Löcher ${nf(g.p-g.w)} × ${nf(g.p-g.w)} mm, das Gitter lässt ${pc(gridOpen())} der offenen Fläche durch. Stege ab 0,8 mm (zwei Düsenbahnen), Höhe bis zur Sockelstärke ${nf(RELIEF)} mm.`; } }
   $('stoffs').innerHTML = state.open==='zu' && !OPEN?.pitch ? '' : Object.entries(STOFFS).map(([k,[n,c]])=>`<button data-stoff="${k}" class="${state.stoff===k?'on':''}"><span class="sw" style="background:${k==='farbig'?'linear-gradient(135deg,#2c5a86 50%,#4d7a45 50%)':'#'+c.toString(16).padStart(6,'0')};width:12px;height:12px;display:inline-block;border-radius:3px;margin-right:6px;vertical-align:-1px"></span>${n}</button>`).join('');
   renderKlang();
   $('frames').innerHTML = Object.entries(FRAMES).map(([k,f])=>`<button data-frame="${k}" class="${state.frame===k?'on':''}">${f.name}</button>`).join('');
@@ -868,6 +880,7 @@ document.addEventListener('click', e=>{
   if (t.dataset.v) view(t.dataset.v);
 });
 document.addEventListener('keydown', e=>{ if((e.key==='Enter'||e.key===' ') && e.target.matches('.lm')){ e.preventDefault(); e.target.click(); } });
+for (const k of ['p','w','h']) $('g'+k).addEventListener('input', e=>{ state.grid={...(state.grid||GRID0), [k]:+e.target.value}; apply(); });
 $('rot').addEventListener('input', e=>{ LMSTATE()[sel].rot=+e.target.value; apply(); });
 $('scl').addEventListener('input', e=>{ LMSTATE()[sel].s=+e.target.value; apply(); });
 $('home').addEventListener('click', ()=>{ LMSTATE()[sel]=defaultLm(sel); apply(); });
@@ -988,7 +1001,7 @@ async function computeOpen(force=false){
   const M=await manifold(); if (!force && (job!==openJob || mapNow!==MAP)) return OPEN;
   const {Manifold, CrossSection}=M, C=mapUnions(M), op=state.open, U=mapGroup.userData;
   const feet=lmFeet();
-  const key=[state.fmt, op, state.halt, feet.map(f=>[f.id,f.s.x,f.s.y,f.s.rot,f.s.s].join(':')).join(';')].join('|');
+  const key=[state.fmt, op, state.halt, JSON.stringify(GR()), feet.map(f=>[f.id,f.s.x,f.s.y,f.s.rot,f.s.s].join(':')).join(';')].join('|');
   if (OPEN && OPEN.key===key && OPEN.map===MAP) return OPEN;
   if (OPEN?.base) try{ OPEN.base.delete(); }catch(e){}
   const pitch = pitchCS(CrossSection).intersect(C.inner);
@@ -1007,7 +1020,7 @@ async function computeOpen(force=false){
   holes = holes.offset(0.02,'Miter').simplify(0.02).intersect(C.inner);
   let base = Manifold.cube([PLATE,PLATE,RELIEF]).translate([-PLATE/2,-PLATE/2,0]).subtract(holes.extrude(RELIEF+2).translate([0,0,-1]));
   if (state.halt==='gitter'){
-    const R=[], n=Math.ceil(PLATE/GRID_P);
+    const {p:GRID_P, w:GRID_W, h:GRID_H}=GR(), R=[], n=Math.ceil(PLATE/GRID_P);
     for (let i=-n;i<=n;i++){ const a=i*GRID_P-GRID_W/2, b=a+GRID_W, h=PLATE/2;
       R.push([[a,-h],[b,-h],[b,h],[a,h]], [[-h,a],[h,a],[h,b],[-h,b]]); }
     const grid = new CrossSection(R,'Positive').intersect(holes.offset(0.2,'Miter'));
@@ -1015,7 +1028,7 @@ async function computeOpen(force=false){
   }
   const A=(SPK[1]-SPK[0])*(SPK[3]-SPK[2]);
   OPEN.holes=holes; OPEN.base=base;
-  OPEN.spkOpen = holes.intersect(C.spk).area()/A * (state.halt==='gitter' ? ((GRID_P-GRID_W)/GRID_P)**2 : 1);
+  OPEN.spkOpen = holes.intersect(C.spk).area()/A * (state.halt==='gitter' ? gridOpen() : 1);
   OPEN.pieces = state.halt==='frei' ? base.decompose().length : 1;
   if (job===openJob && mapNow===MAP){
     const old=U.base.geometry; U.base.geometry=mfToGeo(base); U.base.position.y=0; if(old!==U.boxGeo) old.dispose();
@@ -1037,6 +1050,7 @@ function parkOverPitch(Mf, pitch){
 }
 function fabVis(){ const U=mapGroup?.userData; if (U?.fabW) U.fabW.visible = !!U.fab.visible && state.stoff==='farbig'; }
 const pc = v => Math.round(v*100).toLocaleString('de-DE')+' %';
+function gridOpen(){ const {p,w}=GR(); return ((p-w)/p)**2; }
 function renderKlang(){
   const el=$('klang'); if(!el) return;
   const C = OPEN && OPEN.map===MAP ? OPEN.C : null;
@@ -1047,7 +1061,7 @@ function renderKlang(){
   if (OPEN.pitch) rows.push(['Spielfeld', `immer offen, Rasen auf den Stoff gedruckt (${pc(OPEN.spkR)} der Lautsprecherfläche)`]);
   if ((state.open!=='zu' || OPEN.pitch) && OPEN.holes){
     rows.push(['Offen über Lautsprecher', pc(OPEN.spkOpen)+(state.halt==='gitter'?' (Gitter abgezogen)':'')]);
-    rows.push(['Druckteile', OPEN.pieces===1 ? '1 – Gitter 0,6 mm hält alles zusammen' : `${OPEN.pieces.toLocaleString('de-DE')} – auf den Stoff kleben`]);
+    rows.push(['Druckteile', OPEN.pieces===1 ? `1 – Gitter ${nf(GR().h)} mm hält alles zusammen` : `${OPEN.pieces.toLocaleString('de-DE')} – auf den Stoff kleben`]);
     rows.push(['Rand', `${RIM} mm umlaufend geschlossen, Brücken als Stege (mind. ${nf(BRIDGE)} mm)`]);
   }
   el.innerHTML = rows.map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('');
@@ -1290,7 +1304,7 @@ function start(saved){
   setFormat(state.fmt).then(()=>{ $('load')?.remove(); view('tilt'); })
     .catch(err=>{ $('load').textContent='Karte konnte nicht geladen werden: '+err.message; });
 }
-window.claude?.hot?.snapshot(()=>({fmt:state.fmt, frame:state.frame, style:state.style, check:state.check, spk:state.spk, open:state.open, halt:state.halt, stoff:state.stoff, lmc:state.lmc, mesh:state.mesh, lm:state.lm, looks:state.looks, stoffV:1}));
+window.claude?.hot?.snapshot(()=>({fmt:state.fmt, frame:state.frame, style:state.style, check:state.check, spk:state.spk, open:state.open, halt:state.halt, stoff:state.stoff, lmc:state.lmc, mesh:state.mesh, grid:state.grid, lm:state.lm, looks:state.looks, stoffV:1}));
 let stored=null; try{ stored=JSON.parse(localStorage.getItem('cityframe-hh2')); }catch(e){}
 window.claude?.hot?.ready ? window.claude.hot.ready(d=>start(d&&d.lm?d:stored)) : start(window.claude?.hot?.data?.lm ? window.claude.hot.data : stored);
 }

@@ -76,6 +76,13 @@ Elbphilharmonie, Michel, Fernsehturm (Heinrich-Hertz-Turm) und Millerntor-Stadio
   Wasser bzw. Grün über dem Lautsprecherfeld liegt (Detail: Wasser 23 %, Grün 6 %; Übersicht: Wasser 1 %,
   Grün 16 %).
 
+## Gitter einstellbar
+
+Bei „Mit Gitter“ erscheinen drei Regler: **Raster** 2–10 mm, **Steg** 0,8–2,4 mm (ab zwei Düsenbahnen) und
+**Höhe** 0,4–1,6 mm (bis zur Sockelstärke). Die 3D-Ansicht, die offene Fläche über dem Lautsprecher und die STL
+folgen sofort; darunter steht die Lochgröße und wie viel Prozent das Gitter durchlässt (Standard 4 / 0,8 / 0,6 mm:
+Löcher 3,2 mm, 64 %). Jedes Loch bleibt mindestens 1 mm groß. Die Einstellung gilt für alle Motive.
+
 ## Überhänge (Druck ohne Stützen)
 
 „Druckprüfung zeigen“ prüft jetzt auch die Wahrzeichen auf Überhänge: Sie werden wie im STL-Export vereinigt und in
