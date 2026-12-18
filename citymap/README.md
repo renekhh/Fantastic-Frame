@@ -32,10 +32,11 @@ Elbphilharmonie, Michel, Fernsehturm (Heinrich-Hertz-Turm) und Millerntor-Stadio
     Landungsbrücken und Elbe, Höhen 1,5-fach). Klang: Jahrmarktsorgel, Stadionchor, Clubbass vom Kiez.
   - **Millerntor** (in allen Motiven): vier eigene Tribünen mit Backsteinfassade und offenen Ecken, Gegengerade zum
     DOM mit weißem Dach und Dreiecks-Bindern, Haupttribüne mit Solardach, Nordkurve mit roten Sitzen, Eckgebäude
-    an der Südkurve, Rasen mit Mähstreifen.
+    an der Südkurve.
   - **Spielfeld immer offen**: Bei Volkspark und Millerntor ist das Spielfeld (105 × 68 m) stets ausgespart,
-    auch bei „Geschlossen“, weil dahinter der Lautsprecher sitzt wie bei der HSV-Fanbox. Rasen, Mähstreifen und
-    Linien sind auf den Stoff gedruckt; Gitter oder ganz offen gilt auch für das Spielfeld. Die frühere Option
+    auch bei „Geschlossen“, weil dahinter der Lautsprecher sitzt wie bei der HSV-Fanbox. Das Spielfeld
+    zählt als Rasen: darunter liegt derselbe Stoff wie unter den Grünflächen (beim bedruckten Stoff grün, sonst die
+    gewählte Stofffarbe), und Gitter oder ganz offen gilt genauso wie für Wasser und Grün. Die frühere Option
     „Rasen offen“ entfällt (gespeicherte Einstellungen werden umgestellt).
   - **Übersicht 1:12.500** – 2,8 × 2,8 km, alle vier Wahrzeichen am echten Ort, Höhen 2-fach überhöht.
 - **Druckprüfung**: Alles schmaler als 0,8 mm (zwei Bahnen der 0,4-mm-Düse) wird entfernt und in der

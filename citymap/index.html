@@ -180,7 +180,6 @@ const PLATE = 226.4;          // Bildfläche / Tasche
 const CARRIER = 1.14;         // Oberkante Trägerplatte (Z)
 const RELIEF = 1.6;           // Sockelstärke des Reliefs
 const GROUND = CARRIER + RELIEF;
-const PITCHY = -RELIEF+0.36;   // Höhe des aufgedruckten Spielfelds (auf dem Stoff, unter dem offenen Rasen)
 const LIP = 7.08;             // Vorderkante Rahmen (Z)
 const MINW = 0.8;             // kleinste druckbare Breite (mm)
 const FORMATS = {
@@ -426,11 +425,7 @@ function buildTower(){
 // Gegengerade zum Heiligengeistfeld (DOM) mit weißem Dach und Dreiecks-Bindern, Haupttribüne gegenüber mit Solardach.
 function buildStadium(){
   const g=new THREE.Group(), L=105, W=68, gap=6;
-  // Spielfeld ist immer offen (Lautsprecher dahinter, wie bei der Fanbox): Rasen und Linien sind auf den Stoff gedruckt
-  const pf=noExp(part(new THREE.BoxGeometry(L*F,0.04,W*F), M.pitch, 0, PITCHY, 0)); pf.userData.pitchDecal=true; g.add(pf);
-  const lite=mat(0x58a84c);   // Mähstreifen
-  for (let i=0;i<12;i+=2){ const o=noExp(part(new THREE.BoxGeometry(L/12*F,0.02,W*F), lite, (-L/2+L/24+i*L/12)*F, PITCHY+0.025, 0)); o.userData.pitchDecal=true; g.add(o); }
-  const cl=noExp(part(new THREE.BoxGeometry(0.8*F,0.02,W*F), mat(0xffffff), 0, PITCHY+0.035, 0)); cl.userData.pitchDecal=true; g.add(cl);
+  // Spielfeld ist immer offen (Lautsprecher dahinter, wie bei der Fanbox) und zählt als Rasen: dort liegt derselbe Stoff wie unter den Grünflächen
   // Tribüne im Querschnitt: vorn niedrige Brüstung, Ränge steigen nach hinten, hinten Fassade; Dach liegt hinten auf
   const stand=(len,d,hb,seat,roof,place)=>{ const [x,z,ry]=place, sg=new THREE.Group(); sg.position.set(x*F,0,z*F); sg.rotation.y=ry; g.add(sg);
     const ex=(pts,depth,m,exp=true)=>{ const sh=new THREE.Shape(); sh.moveTo(pts[0][0]*F,pts[0][1]*H); for (const q of pts.slice(1)) sh.lineTo(q[0]*F,q[1]*H); sh.closePath();
@@ -484,12 +479,7 @@ function buildVolkspark(){
   const vis=(k,m)=>{ const p=[]; const [ra,ya]=LV[k], [rb,yb]=LV[k+1]; strip(ra,ya,rb,yb,p); g.add(noExp(part(geo(fix(p)), m))); };
   LV.forEach((l,k)=>{ if (l[2] && k<LV.length-1) vis(k, M[l[2]]); });
   addStadiumDetail(g, out, open);
-  // Spielfeld mit Linien (wird auf den Stoff gedruckt)
-  const pf=noExp(part(new THREE.BoxGeometry(105*F,0.04,68*F), M.pitch, 0, PITCHY, 0)); pf.userData.pitchDecal=true; g.add(pf);
-  const white=mat(0xffffff), lw=0.6, ln=(x,z,w,d)=>{ const o=noExp(part(new THREE.BoxGeometry(w*F,0.02,d*F), white, x*F, PITCHY+0.03, z*F)); o.userData.pitchDecal=true; g.add(o); };
-  ln(0,34,105,lw); ln(0,-34,105,lw); ln(52.5,0,lw,68); ln(-52.5,0,lw,68); ln(0,0,lw,68);
-  for (const sx of [1,-1]){ ln(sx*(52.5-8.25),0,lw,40.3); ln(sx*(52.5-16.5/2),20.15,16.5,lw); ln(sx*(52.5-16.5/2),-20.15,16.5,lw); }
-  const cc=noExp(part(new THREE.RingGeometry((9.15-lw/2)*F,(9.15+lw/2)*F,seg(48)), white, 0, PITCHY+0.035, 0)); cc.rotation.x=-Math.PI/2; cc.userData.pitchDecal=true; g.add(cc);
+  // Spielfeld: offen, darunter der Stoff wie bei den Grünflächen (zählt als Rasen)
   return g;
 }
 
@@ -733,7 +723,6 @@ function apply(){
   const op=state.open, U=mapGroup.userData;
   mats.fab.color.setHex(STOFFS[state.stoff][1]); fabVis();
   U.water.visible = !(op==='wasser'||op==='beides'); U.park.visible = !(op==='gruen'||op==='beides');
-  for (const id of STADIA) if (objs[id]) objs[id].traverse(o=>{ if(o.userData.pitchDecal) o.visible = true; });   // Druck auf dem Stoff, auch bei weißen Wahrzeichen
   scheduleOpen();
   if (sel && !L[sel]) sel=null;
   ring.visible=!!sel;
@@ -1066,7 +1055,7 @@ function renderKlang(){
   const opts=[['Wasser',C.spkW],['Grün',C.spkP]];
   const best = opts.reduce((a,b)=>b[1]>a[1]?b:a)[0];
   const rows=[['Über dem Lautsprecher', opts.map(([n,v])=>`${n} ${pc(v)}`).join(', ')+` – mehr Klang mit „${best} offen“`]];
-  if (OPEN.pitch) rows.push(['Spielfeld', `immer offen, Rasen auf den Stoff gedruckt (${pc(OPEN.spkR)} der Lautsprecherfläche)`]);
+  if (OPEN.pitch) rows.push(['Spielfeld', `immer offen, zählt als Rasen – Muster und Stoff wie die Grünflächen (${pc(OPEN.spkR)} der Lautsprecherfläche)`]);
   if ((state.open!=='zu' || OPEN.pitch) && OPEN.holes){
     rows.push(['Offen über Lautsprecher', pc(OPEN.spkOpen)+(state.halt==='gitter'?' (Gitter abgezogen)':'')]);
     rows.push(['Druckteile', OPEN.pieces===1 ? `1 – Gitter ${nf(GR().h)} mm hält alles zusammen` : `${OPEN.pieces.toLocaleString('de-DE')} – auf den Stoff kleben`]);
