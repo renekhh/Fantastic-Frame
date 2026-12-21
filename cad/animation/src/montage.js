@@ -137,9 +137,10 @@ K.CAM_HOLES.forEach(([x, y], i) => add('kam_s' + i, schraube(x, y, K.z_cam_pcb +
 const piZ = K.Z_PCB_BOSS_TOP + 2 + K.PI_STANDOFF;
 const [px, py] = K.PI_CENTER;
 // Pi liegt quer (v5): lange Seite entlang X, Kamera-Anschluss zeigt zur Kamera (-X),
-// Stiftleiste oben (+Y), Mini-HDMI/USB/Strom unten (-Y), SD-Karte rechts (+X)
-const hy = py + K.PI_W / 2 - 3.5;
-const pin = n => [px + 25.4 - Math.floor((n - 1) / 2) * 2.54, hy + (n % 2 ? -1.27 : 1.27)];
+// Stiftleiste unten (-Y), Mini-HDMI/USB/Strom oben (+Y), SD-Karte rechts (+X)
+// (v11: so ist es beim echten Pi, wenn die Bauteile nach vorne zeigen)
+const hy = py - K.PI_W / 2 + 3.5;
+const pin = n => [px + 25.4 - Math.floor((n - 1) / 2) * 2.54, hy + (n % 2 ? 1.27 : -1.27)];
 {
   const g = new THREE.Group();
   const pcb = new THREE.Mesh(new THREE.BoxGeometry(K.PI_L, K.PI_W, 1.4), mat(C.pcb));
@@ -152,7 +153,7 @@ const pin = n => [px + 25.4 - Math.floor((n - 1) / 2) * 2.54, hy + (n % 2 ? -1.2
   pins.position.set(px, hy, piZ + 6.5); g.add(pins);
   for (const dx of [20.1, -8.9, K.PI_PWR_X]) {   // Mini-HDMI, USB, Strom (PWR) an der unteren Kante
     const p = new THREE.Mesh(new THREE.BoxGeometry(dx === 20.1 ? 11 : 8, 5, 3), mat(0xb0b0b0, { metalness: 0.7 }));
-    p.position.set(px + dx, py - K.PI_W / 2 + 2, piZ + 2.9); g.add(p);
+    p.position.set(px + dx, py + K.PI_W / 2 - 2, piZ + 2.9); g.add(p);
   }
   const csi = new THREE.Mesh(new THREE.BoxGeometry(4, 17, 1.5), mat(0x333333));
   csi.position.set(px - K.PI_L / 2 + 2, py, piZ + 2.1); g.add(csi);
@@ -195,10 +196,10 @@ kabel('kabel_led_din', [[0, -22, K.Z_RING_TOP - 3.5], [-8, -28, K.z_head_bot - 2
   kabel('kabel_radar' + i, [[K.RADAR_CENTER[0] + (i - 2) * 2.54, K.RADAR_CENTER[1] - K.RADAR_H / 2 + 1.3, K.Z_RADAR_FRONT - 18.5],
     [K.RADAR_CENTER[0] + (i - 2) * 2.54, K.RADAR_CENTER[1] - K.RADAR_H / 2 - 6, K.Z_RADAR_FRONT - 20],
     [pin(n)[0], hy + 10, hz + 6], ...anPin(n, 5)], c, 0.8));
-const pwr = [px + K.PI_PWR_X, py - K.PI_W / 2];
-kabel('kabel_strom', [[pwr[0], pwr[1] - 12, piZ + 3], [pwr[0], pwr[1] - 22, K.Z_PCB_BOSS_TOP + 7], [pwr[0] + 20, pwr[1] - 30, K.Z_PCB_BOSS_TOP + 7],
-  [pwr[0] + 45, pwr[1] - 30, K.Z_PCB_BOSS_TOP + 7], [124, pwr[1] - 30, K.Z_PCB_BOSS_TOP + 7]], 0x111111, 1.8);
-{ const p = new THREE.Mesh(new THREE.BoxGeometry(8, 14, 6), mat(0x111111)); p.position.set(pwr[0], pwr[1] - 6, piZ + 3); add('stecker', p); }
+const pwr = [px + K.PI_PWR_X, py + K.PI_W / 2];
+kabel('kabel_strom', [[pwr[0], pwr[1] + 12, piZ + 3], [pwr[0], pwr[1] + 18, K.Z_PCB_BOSS_TOP + 8], [pwr[0] + 20, pwr[1] + 22, K.Z_PCB_BOSS_TOP + 8],
+  [pwr[0] + 45, pwr[1] + 22, K.Z_PCB_BOSS_TOP + 8], [124, pwr[1] + 22, K.Z_PCB_BOSS_TOP + 8]], 0x111111, 1.8);
+{ const p = new THREE.Mesh(new THREE.BoxGeometry(8, 14, 6), mat(0x111111)); p.position.set(pwr[0], pwr[1] + 6, piZ + 3); add('stecker', p); }
 
 // Motivplatte (Acryl, Iris-Motiv) – wird vorne auf die Frontplatte geklebt (wie das Bild beim normalen Frame)
 {
@@ -273,7 +274,7 @@ const S = [
   { t: '4 · Radar', x: 'Der Radar-Halter steht rechts neben der Kamera, Richtung Pi, auf dem Boden der Rückwand: mit starkem doppelseitigem Klebeband festkleben, die offene Seite zeigt nach unten zum Pi. Die 5 Jumper-Kabel auf das Radar stecken, das Radar oben in die Vertiefung legen (Stecker nach hinten) und die Drähte seitlich aus der offenen Seite herausführen. Ein kleines Stück Klebeband unter dem Radar hält es fest. Das Radar sieht durch den Kunststoff des Rahmens.', v: [[20, -60, 110], [62, 14, -20]] },
   { t: '5 · LED-Ring', x: 'Die drei Kabel am Ring anstecken. Dann den Ring um das Objektiv auf die 4 breiten Auflagen legen: auf jede ein Stück doppelseitiges Schaumklebeband, die kleinen Kanten außen halten den Ring mittig.', v: [[-80, -100, 90], [0, 0, -10]] },
   { t: '6 · Pi-Platte', x: 'Die Pi-Platte rechts auf die alten Platinen-Dome legen (der schmale Teil unten liegt auf den Domen). Die zwei Stifte schauen durch die Fenster. Mit den 2 Original-Platinenschrauben (1,7 × 5) festschrauben.', v: [[20, -190, 130], [86, -45, -25]] },
-  { t: '7 · Raspberry Pi', x: 'Den Pi quer auf die 4 Säulen legen: Kamera-Anschluss zeigt nach links zur Kamera, Stiftleiste nach oben, Strom- und USB-Buchsen nach unten. Mit 4 Schrauben M2,5 × 8 festschrauben.', v: [[30, -160, 120], [86, -35, -20]] },
+  { t: '7 · Raspberry Pi', x: 'Den Pi quer auf die 4 Säulen legen: Kamera-Anschluss zeigt nach links zur Kamera, Stiftleiste nach unten (zum Batteriefach), Strom- und USB-Buchsen nach oben. Die Bauteile zeigen nach vorne zu dir. Mit 4 Schrauben M2,5 × 8 festschrauben.', v: [[30, -160, 120], [86, -35, -20]] },
   { t: '8 · Kamerakabel', x: 'Das Flachbandkabel läuft jetzt fast gerade von der Kamera in den Kamera-Anschluss am Pi. Bügel vorsichtig aufziehen, Kabel rein (Kontakte zur Platine), Bügel zudrücken. Nicht knicken!', v: [[40, -150, 130], [50, -25, -18]] },
   { t: '9 · LED-Kabel', x: 'Die 3 Kabel vom LED-Ring auf die Stiftleiste: Rot 5V auf Pin 2, Schwarz GND auf Pin 6, Grün DIN auf Pin 19. Über der Stiftleiste ist wenig Platz: 90°-Stecker nehmen.', v: [[30, -170, 150], [60, -40, -15]] },
   { t: '10 · Radar-Kabel', x: 'Die 5 Kabel vom Radar auf die Stiftleiste: VCC → Pin 4, GND → Pin 9, OUT → Pin 11, TX → Pin 10, RX → Pin 8 (siehe Pinbelegung).', v: [[20, -120, 170], [55, -10, -15]] },

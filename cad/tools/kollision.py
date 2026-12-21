@@ -39,9 +39,9 @@ dummies = {
     "Pi Zero (inkl. Bauteile)": cq.Workplane("XY").workplane(offset=T.Z_PCB_BOSS_TOP + 2 + T.PI_STANDOFF)
         .center(*T.PI_CENTER).rect(T.PI_L, T.PI_W).extrude(6),
     "Netzstecker am Pi (Micro-USB)": cq.Workplane("XY").workplane(offset=T.Z_PCB_BOSS_TOP + 2 + T.PI_STANDOFF + 1)
-        .center(T.PI_CENTER[0] + T.PI_PWR_X, T.PI_CENTER[1] - T.PI_W / 2 - 10).rect(11, 20).extrude(7.5),
+        .center(T.PI_CENTER[0] + T.PI_PWR_X, T.PI_CENTER[1] + T.PI_W / 2 + 10).rect(11, 20).extrude(7.5),
     "Stecker auf der Stiftleiste (90 Grad, 11 mm)": cq.Workplane("XY").workplane(offset=T.Z_PCB_BOSS_TOP + 2 + T.PI_STANDOFF + 1.4)
-        .center(T.PI_CENTER[0], T.PI_CENTER[1] + T.PI_W / 2 - 3.5).rect(51, 5).extrude(11),
+        .center(T.PI_CENTER[0], T.PI_CENTER[1] - T.PI_W / 2 + 3.5).rect(51, 5).extrude(11),
 }
 new = {"kamera_sockel": T.kamera_sockel().val(), "kamera_kopf": T.kamera_kopf().val(), "pi_platte": T.pi_platte().val(),
        "radar_halter": T.radar_halter().val()}

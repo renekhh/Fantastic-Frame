@@ -82,7 +82,9 @@ PI_PILOT = 2.4                   # pilot for M2.5 x 8 screws into PETG
 PI_STANDOFF = 4.0
 PI_CENTER = (86.0, -33.5)        # v5: Pi lies crosswise - long side along X, camera socket
                                  # (CSI) facing -X towards the camera, so the flat cable runs
-                                 # straight in; GPIO header along +Y, USB/power along -Y
+                                 # straight in; GPIO header along -Y, USB/power along +Y
+                                 # (fixed in v11: with the components facing the front and the camera
+                                 #  socket at -X the header can only be at -Y; the plate is symmetric)
 PI_PWR_X = -21.5                 # power socket: 11 mm from the CSI end (relative to centre)
                                  # (kept clear of the frame screw boss at (88, -88))
 
@@ -216,7 +218,8 @@ def pi_platte():
                             .center(x, y).circle(3.0).extrude(PI_STANDOFF))
     plate = plate.cut(cq.Workplane("XY").workplane(offset=Z_PCB_BOSS_TOP + 0.6)
                       .pushPoints(holes).circle(PI_PILOT / 2).extrude(t + PI_STANDOFF + 1))
-    # cable-tie slots for strain relief of the power cable (next to the power socket, -Y side)
+    # cable-tie slots (-Y side). Since v11 the power socket is on the +Y side; the slots stay
+    # (plate already printed) and can hold the GPIO wires instead.
     plate = plate.cut(cq.Workplane("XY").workplane(offset=Z_PCB_BOSS_TOP - 1)
                       .pushPoints([(px + PI_PWR_X - 5, py - up_h / 2 + 3), (px + PI_PWR_X + 5, py - up_h / 2 + 3)])
                       .rect(2.5, 4).extrude(t + rib_h + 2))
