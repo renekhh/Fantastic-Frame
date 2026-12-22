@@ -3,6 +3,7 @@
 - `osm_laden.py` lädt die OSM-Daten: `python3 osm_laden.py 25.7545 -80.1735 25.8185 -80.1035 osm/`
 - `miami.py` macht daraus die Schichtenkarte: `python3 miami.py osm/ squada-one-latin-400-normal.woff2 miami_beach.json vorschau.png`
 - `vorlage.py` zeichnet das Vorlagenbild als zweiten Ausschnitt nach: `python3 vorlage.py vorlage.png miami_vorlage.json vorschau.png`. Als letztes Argument an `miami.py` übergeben, kommen Schriftzug, Palmenecke und Boot daraus.
+- Echte Karte im Ausschnitt des Vorbilds (gedreht, 1:20.700): `AUSSCHNITT=vorbild python3 miami.py osm/ squada-one-latin-400-normal.woff2 miami_ausschnitt.json vorschau.png miami_vorlage.json barlow-semi-condensed-latin-600-normal.woff2`
 - Braucht `opencv-python-headless shapely numpy fonttools brotli matplotlib` und die freie Schrift Squada One (npm `@fontsource/squada-one`, OFL).
 - `miami_beach.json` liegt im Konfigurator neben der `index.html`.
 

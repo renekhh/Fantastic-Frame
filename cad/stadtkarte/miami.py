@@ -12,11 +12,18 @@ from shapely.strtree import STRtree
 from fontTools.ttLib import TTFont
 from fontTools.pens.recordingPen import DecomposingRecordingPen
 
-PLATE=226.4; SIZE=6720.0; K=PLATE/SIZE            # mm je Meter, Maßstab rund 1:29.700
+# Umgebungsvariable AUSSCHNITT=vorbild: gleiche Daten, aber gedreht und näher heran wie im Vorlagenbild (Land läuft unten hinaus)
+VB=os.environ.get('AUSSCHNITT')=='vorbild'
+PLATE=226.4; SIZE=4690.0 if VB else 6720.0; K=PLATE/SIZE; ZF=6720/SIZE            # mm je Meter
+DREH=17.0 if VB else 0.0; SF=1.22 if VB else 1.0                                  # Drehung im Uhrzeigersinn, Straßenbreite
 LAT0,LON0=25.7855,-80.1387
 MX=111412.84*math.cos(math.radians(LAT0))-93.5*math.cos(3*math.radians(LAT0)); MY=111132.95-559.85*math.cos(2*math.radians(LAT0))
 R=PLATE/2-0.02; BOX=box(-R,-R,R,R)
-P=lambda la,lo:((lo-LON0)*MX*K,(la-LAT0)*MY*K)
+CD,SD=math.cos(math.radians(DREH)),math.sin(math.radians(DREH))
+if VB: LAT0,LON0=25.7745,-80.1415                                                 # Bezugspunkt: 5th Street / Alton Road
+AX,AY=((470-627)*PLATE/961,(622-960)*PLATE/961) if VB else (0,0)                  # dessen Platz im Bild (MacArthur Causeway)
+def P(la,lo):
+    x,y=(lo-LON0)*MX*K,(la-LAT0)*MY*K; return x*CD+y*SD+AX,-x*SD+y*CD+AY
 osm,font,ziel=sys.argv[1:4]
 
 # ---------- OSM lesen ----------
@@ -72,7 +79,7 @@ land=glatt(auf(zu(land.difference(teich),.12),.25),1.5,1.0)
 ys=np.arange(-R,R+.5,1.0); xo=[]
 for y in ys:
     g=land.intersection(LineString([(-R,y),(R,y)])); xo.append(g.bounds[2] if not g.is_empty else np.nan)
-xo=np.array(xo); sued=P(25.7650,0)[1]; ok=(ys>sued)&~np.isnan(xo)
+xo=np.array(xo); sued=P(25.7650,-80.131)[1]; ok=(ys>sued)&~np.isnan(xo)
 a,b=np.polyfit(ys[ok][:25],xo[ok][:25],1); xo=np.where(ok,xo,a*ys+b)
 xo=np.convolve(np.pad(xo,6,'edge'),np.ones(13)/13,'valid')
 # Sand und Flachwasser folgen der Küste: je Küstenpunkt ein Kreis, dessen Radius davon abhängt, wie offen er zum
@@ -80,7 +87,7 @@ xo=np.convolve(np.pad(xo,6,'edge'),np.ones(13)/13,'valid')
 from shapely.prepared import prep
 masse=unary_union([p for p in teile(land) if p.area>20]); PM=prep(masse.buffer(-.05))
 def offenheit(x,y):
-    n=0; W=range(-75,56,10)
+    n=0; W=range(-75-int(DREH),56-int(DREH),10)
     for w in W:
         c,d=math.cos(math.radians(w)),math.sin(math.radians(w))
         n+=not PM.intersects(LineString([(x+c*.15,y+d*.15),(x+c*230,y+d*230)]))
@@ -90,7 +97,7 @@ for p in teile(masse):
     r=p.exterior; n=int(r.length/.8); q=[r.interpolate(i*r.length/n) for i in range(n)]
     o=np.array([0 if max(abs(u.x),abs(u.y))>R-.1 and u.x<0 else offenheit(u.x,u.y) for u in q])
     m=9; o=np.convolve(np.r_[o[-m:],o,o[:m]],np.ones(2*m+1)/(2*m+1),'valid')
-    kueste+=[(u.x,u.y,v,i*.8) for i,(u,v) in enumerate(zip(q,o)) if v>.04]
+    kueste+=[(u.x,u.y,v,i*.8) for i,(u,v) in enumerate(zip(q,o)) if v>.04 and not(VB and u.x<np.interp(u.y,ys,xo)-6)]   # im engen Ausschnitt nur die Atlantikseite
 stufe=lambda v,a,b:(lambda t:t*t*(3-2*t))(min(1,max(0,(v-a)/(b-a))))
 def band(d,amp,lam,ph,a,b,basis=0):
     k=[]
@@ -113,7 +120,7 @@ for w,(t,n) in ways.items():
     if h not in B or t.get('tunnel') in('yes','building_passage') or len(line(w))<2: continue
     g=LineString(line(w))
     if not g.intersects(BOX): continue
-    b=.85 if '_link' in t['highway'] else B[h]
+    b=SF*(.85 if '_link' in t['highway'] else B[h])
     road.append(g.buffer(b/2,cap_style='round',quad_segs=4))
 road=zu(unary_union(road),.22); road=glatt(auf(road,.35),3,.9).intersection(BOX)
 netz=road.difference(sand)
@@ -139,7 +146,7 @@ rest=glatt(auf(rest,.6),2.5,.4,.07)
 park=unary_union([park,rest.difference(hafen)])
 kai=teile(glatt(auf(rest.intersection(hafen),.4),1.5,.4,.07))
 def deco(p):   # Art-Déco-Streifen: Ocean Drive bis Washington Ave, 5th bis 24th Street
-    c=p.representative_point(); return P(25.7735,0)[1]<c.y<P(25.8010,0)[1] and -15.5<c.x-np.interp(c.y,ys,xo)<1
+    c=p.representative_point(); return P(25.7735,-80.132)[1]<c.y<P(25.8010,-80.126)[1] and -15.5*ZF<c.x-np.interp(c.y,ys,xo)<1
 hell,dunkel,hoch,pink=[],[],[],[]
 for i,p in enumerate(teile(block)):
     if deco(p): pink.append(p); continue
@@ -254,7 +261,18 @@ art['strandpalmen']=strandpalmen()
 
 if len(sys.argv)>5:
     vb=json.load(open(sys.argv[5])); pg=lambda p:Polygon(np.array(p[0]).reshape(-1,2),[np.array(r).reshape(-1,2) for r in p[1:]]).buffer(0)
+    ecke_vb=vb['art']['ecke']; pecke=vb['landmarks']['ecke']
     for k in('logo','ecke','boot'): art[k]=(vb['landmarks'][k],[(l['m'],l['z0'],l['z1'],unary_union([pg(p) for p in l['p']])) for l in vb['art'][k]])
+if VB:   # Ecke: Silhouette aus dem Vorbild, aber Nordpfeil und Maßstabsbalken passend zu Drehung und Maßstab
+    if len(sys.argv)>6: tt=TTFont(sys.argv[6]); gs=tt.getGlyphSet(); cm=tt.getBestCmap(); UPM=tt['head'].unitsPerEm
+    c,L=art['ecke']; g=unary_union([q[3] for q in L]); g=unary_union([Polygon(p.exterior,[h for h in p.interiors if Polygon(h).area>1.5]) for p in teile(g.buffer(.1).buffer(-.1))])
+    q=lambda X,Y:(px(X,Y)[0]-c[0],px(X,Y)[1]-c[1]); km=500*K; x1,y1=q(1058,1089); x0=x1-km; w=.8
+    sk=[box(x0,y1-w/2,x1,y1+w/2)]+[box(x-w/2,y1,x+w/2,y1+2.2) for x in(x0+w/2,(x0+x1)/2,x1-w/2)]
+    for t,x in(('0',x0),('0,25',(x0+x1)/2),('0,5 km',x1+1.6)): sk.append(text(t,x,y1+3.2,3.0,None,0,.1,1))
+    nx,ny=q(1062,1018); n=[text('N',nx,ny+5.2,3.8,None,0,.15,1),Polygon([(nx,ny+4.4),(nx+3.2,ny-3.6),(nx,ny-1.7),(nx-3.2,ny-3.6)])]
+    sk=unary_union(sk+[rotate(unary_union(n),-DREH,origin=(nx,ny))])
+    art['ecke']=(c,[('tinte',0,1.6,g.difference(sk.buffer(-.05))),('creme',0,2.4,sk)])
+
 # ---------- Ausgabe ----------
 def ringe(g,mn=.05):
     o=[]
@@ -266,7 +284,7 @@ lay=[('flach2',.3,w1),('flach1',.6,w2),('sand',.9,sand),('sockel',1.2,sockel),('
      ('block',2.0,unary_union(hell)),('block2',2.2,unary_union(dunkel)),('block',2.6,unary_union(hoch)),('pink',2.4,unary_union(pink)),('strasse',2.3,netz)]
 belegt=unary_union([g for _,_,g in lay[:4]]).buffer(.02)
 meer=glatt(BOX.difference(belegt),.6)
-out=dict(plate=PLATE,scale=round(1000/K),mm_per_m=K,exag=1,size_m=round(SIZE),center=[LAT0,LON0],minfeat=.8,
+out=dict(plate=PLATE,scale=round(1000/K),mm_per_m=K,exag=1,size_m=round(SIZE),center=[LAT0,LON0],drehung=DREH,minfeat=.8,
   inside={k:True for k in art},landmarks={k:[round(v,2) for v in c] for k,(c,_) in art.items()},lmfoot={},
   water=ringe(meer),parks=[],roads=[],buildings=[],removed=[],
   layers=[dict(m=m,h=h,p=ringe(g)) for m,h,g in lay],
