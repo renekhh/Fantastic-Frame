@@ -74,16 +74,34 @@ for y in ys:
 xo=np.array(xo); sued=P(25.7650,0)[1]; ok=(ys>sued)&~np.isnan(xo)
 a,b=np.polyfit(ys[ok][:25],xo[ok][:25],1); xo=np.where(ok,xo,a*ys+b)
 xo=np.convolve(np.pad(xo,6,'edge'),np.ones(13)/13,'valid')
-def saum(d,amp,lam,ph): 
-    yy=np.linspace(-R,R,460); x=np.interp(yy,ys,xo)+d+amp*np.sin(yy/lam*2*np.pi+ph)+amp*.45*np.sin(yy/lam*4.7+ph*2)
-    return Polygon([(-R,-R)]+list(zip(x,yy))+[(-R,R)]).buffer(0)
-osten=Polygon([(R,-R)]+list(zip(xo-14,ys))+[(R,R)]).buffer(0)
-bucht=BOX.difference(saum(-1.5,0,30,0))
-beach=unary_union(poly(lambda t:t.get('natural')=='beach')).intersection(osten)
-sand=glatt(auf(unary_union([beach,saum(3.2,.5,34,1).difference(saum(-1.0,0,30,0))]).intersection(BOX).intersection(box(-R,sued-4,R,R)),.4),3)
-offen=bucht.difference(land.buffer(.35)).difference(sand)
+# Sand und Flachwasser folgen der Küste: je Küstenpunkt ein Kreis, dessen Radius davon abhängt, wie offen er zum
+# Atlantik liegt. So schmiegen sich die Bänder um South Pointe und Fisher Island und laufen zur Bucht hin aus.
+from shapely.prepared import prep
+masse=unary_union([p for p in teile(land) if p.area>20]); PM=prep(masse.buffer(-.05))
+def offenheit(x,y):
+    n=0; W=range(-75,56,10)
+    for w in W:
+        c,d=math.cos(math.radians(w)),math.sin(math.radians(w))
+        n+=not PM.intersects(LineString([(x+c*.15,y+d*.15),(x+c*230,y+d*230)]))
+    return n/len(W)
+kueste=[]
+for p in teile(masse):
+    r=p.exterior; n=int(r.length/.8); q=[r.interpolate(i*r.length/n) for i in range(n)]
+    o=np.array([0 if max(abs(u.x),abs(u.y))>R-.1 and u.x<0 else offenheit(u.x,u.y) for u in q])
+    m=9; o=np.convolve(np.r_[o[-m:],o,o[:m]],np.ones(2*m+1)/(2*m+1),'valid')
+    kueste+=[(u.x,u.y,v,i*.8) for i,(u,v) in enumerate(zip(q,o)) if v>.04]
+stufe=lambda v,a,b:(lambda t:t*t*(3-2*t))(min(1,max(0,(v-a)/(b-a))))
+def band(d,amp,lam,ph,a,b,basis=0):
+    k=[]
+    for x,y,v,l in kueste:
+        r=(d+amp*math.sin(l/lam*2*math.pi+ph)+amp*.45*math.sin(l/lam*4.7+ph*2))*stufe(v,a,b)+basis
+        if r>.15: k.append(Point(x,y).buffer(r,quad_segs=10))
+    g=unary_union(k); return g.buffer(1.5).buffer(-3).buffer(1.5).intersection(BOX)
+beach=unary_union(poly(lambda t:t.get('natural')=='beach'))
+sand=glatt(auf(unary_union([beach.intersection(band(5,0,1,0,.05,.3)),band(3.0,.4,34,1,.2,.6).difference(land.buffer(-.8))]).buffer(.5).buffer(-1).buffer(.5).intersection(BOX),.3),3)
+offen=BOX.difference(land.buffer(.35)).difference(sand)
 frei=lambda g:unary_union([p for p in teile(g) if p.intersects(sand.buffer(1))])
-w2=frei(saum(11,1.5,30,.6).intersection(offen)); w1=frei(saum(20,2.2,42,2.2).intersection(offen)).difference(w2)
+w2=frei(band(10.5,1.4,30,.6,.05,.75).intersection(offen)); w1=frei(band(19.5,2.1,42,2.2,.05,.8).intersection(offen)).difference(w2)
 w2=glatt(w2,4); w1=glatt(w1,4)
 
 # ---------- Straßen ----------
