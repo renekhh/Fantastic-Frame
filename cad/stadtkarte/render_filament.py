@@ -45,7 +45,13 @@ def koerper(name,polys,z0,z1,mat,o=(0,0)):
     me=bpy.data.meshes.new(name); me.from_pydata(v,[],f); me.materials.append(MAT[mat]); ob=bpy.data.objects.new(name,me); ob.location=(o[0],o[1],Z0); sz.collection.objects.link(ob)
 def kasten(name,x0,x1,y0,y1,z0,z1,mat):
     v=[(x,y,z) for z in(z0,z1) for x,y in((x0,y0),(x1,y0),(x1,y1),(x0,y1))]; g=bpy.data.meshes.new(name); g.from_pydata(v,[],[(3,2,1,0),(4,5,6,7),(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7)]); g.materials.append(mat); sz.collection.objects.link(bpy.data.objects.new(name,g))
-R=m['plate']/2; kasten('Sockel',-R,R,-R,R,Z0-1.6,Z0,MAT['tuerkis'])
+F7=m if isinstance(m,list) else None   # Farbkörper aus druck_3mf.py: genau das, was gedruckt wird
+if F7:
+    for q in F7:
+        g=bpy.data.meshes.new(q['farbe']); g.from_pydata([(x,y,z+Z0-1.6) for x,y,z in q['v']],[],q['t']); g.materials.append(MAT[q['farbe']]); sz.collection.objects.link(bpy.data.objects.new(q['farbe'],g))
+    m=dict(plate=226.4,layers=[],art={})
+R=m['plate']/2
+if not F7: kasten('Sockel',-R,R,-R,R,Z0-1.6,Z0,MAT['tuerkis'])
 for l in m['layers']: koerper(l['m'],l['p'],-.02,l['h'],ZU[l['m']])
 teile=lambda g:[p for p in getattr(g,'geoms',[g]) if p.geom_type=='Polygon' and p.area>.05]
 ringe=lambda p:[list(np.array(r.coords)[:-1].ravel()) for r in[p.exterior,*p.interiors]]
