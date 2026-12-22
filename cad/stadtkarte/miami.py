@@ -1,6 +1,7 @@
-"""Miami Beach im Stil des Vorlagenbilds als Schichtenkarte für „City Frame Hamburg“ (Motiv „GTA 6“).
+"""Miami Beach im Stil des Vorlagenbilds als Schichtenkarte für „City Frame Hamburg“ (Motiv „Miami Beach“).
 Echte OSM-Daten (© OpenStreetMap-Mitwirkende, ODbL), vereinfacht zu Blöcken, Straßen, Grün, Strand und Wellen.
-Aufruf: python3 miami.py osm-ordner schrift.woff2 ziel.json [vorschau.png]"""
+Aufruf: python3 miami.py osm-ordner schrift.woff2 ziel.json vorschau.png [vorlage.json]
+Mit vorlage.json (aus vorlage.py) kommen Schriftzug, Palmenecke und Boot aus dem nachgezeichneten Vorbild."""
 import sys, os, json, math
 import xml.etree.ElementTree as ET
 import numpy as np
@@ -251,6 +252,9 @@ def strandpalmen():
     return [x,y],[('tinte',0,2.0,glatt(auf(g,.2),.2,.2,.03))]
 art['strandpalmen']=strandpalmen()
 
+if len(sys.argv)>5:
+    vb=json.load(open(sys.argv[5])); pg=lambda p:Polygon(np.array(p[0]).reshape(-1,2),[np.array(r).reshape(-1,2) for r in p[1:]]).buffer(0)
+    for k in('logo','ecke','boot'): art[k]=(vb['landmarks'][k],[(l['m'],l['z0'],l['z1'],unary_union([pg(p) for p in l['p']])) for l in vb['art'][k]])
 # ---------- Ausgabe ----------
 def ringe(g,mn=.05):
     o=[]
