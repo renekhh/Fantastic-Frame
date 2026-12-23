@@ -403,7 +403,7 @@ function loadEvents(){
     $('events').innerHTML=evs.map(e=>{const t=new Date(e.zeit);const lbl=({bewegung:'🚶 ',foto:'📷 ',video:'🎬 '}[e.typ]||'⏱ ')+t.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'})+' '+t.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
       const x=`<button class="del" title="Löschen" onclick="event.stopPropagation();event.preventDefault();delEvent('${e.id}')">×</button>`;
       const vid=e.video===true?`/api/events/${e.id}.mp4`:'';
-      const badge=e.video===true?`<b class="play">▶ ${e.dauer_s?e.dauer_s+' s':'Video'}</b>`:e.video==='laeuft'?'<b class="play">● Video läuft …</b>':'';
+      const badge=e.video===true?`<b class="play">▶ ${e.dauer_s?e.dauer_s+' s':'Video'}</b>`:e.video==='laeuft'?'<b class="play">● Recording</b>':'';
       const img=`/api/events/${e.id}.jpg?v=${e.video===true?1:0}`;
       return e.foto?`<a class="ev" href="#" onclick="openBox('${img}','${lbl}','${e.id}','${vid}');return false"><img loading="lazy" src="${img}">${badge}<span>${lbl}</span>${x}</a>`:`<div class="ev"><span>${lbl} (ohne Foto)</span>${x}</div>`}).join('');
   });
