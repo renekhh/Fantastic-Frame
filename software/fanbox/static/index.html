@@ -63,7 +63,8 @@ nav button.on{color:var(--acc)}
 .hint{color:var(--mut);font-size:13px}
 #box{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.92);display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;
   padding:calc(env(safe-area-inset-top) + 12px) 12px calc(env(safe-area-inset-bottom) + 12px)}
-#box.on{display:flex}#boxImg{max-width:100%;max-height:78vh;border-radius:10px}
+#box.on{display:flex}#boxImg,#boxVid{max-width:100%;max-height:78vh;border-radius:10px}
+.ev .play{position:absolute;left:8px;top:8px;background:rgba(0,0,0,.6);color:#fff;border-radius:16px;padding:2px 9px;font-size:13px}
 .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#333;padding:10px 16px;border-radius:20px;display:none;z-index:9}
 @media(min-width:900px){
   nav{display:none}main{padding-bottom:30px}
@@ -201,6 +202,7 @@ nav button.on{color:var(--acc)}
 <div class="toast" id="toast"></div>
 <div id="box" onclick="if(event.target===this)closeBox()">
   <img id="boxImg" alt="">
+  <video id="boxVid" controls playsinline muted style="display:none"></video>
   <div class="row" style="width:100%;max-width:900px">
     <a class="btn" id="boxDl" download style="text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center">⬇︎ Speichern</a>
     <button class="warn" id="boxDel">🗑 Löschen</button>
@@ -292,7 +294,10 @@ function takePhoto(){
     toastUndo('📷 Foto unter „Ereignisse“ gespeichert',()=>document.querySelector('nav button[data-s=events]').click(),'Ansehen',3000);
   }).catch(()=>toast('Foto fehlgeschlagen')).finally(()=>{b.disabled=false;b.textContent='📷 Foto'});
 }
-function openBox(src,lbl,id){$('boxImg').src=src;$('boxDl').href=src;$('boxTxt').textContent=lbl||'';
+function openBox(src,lbl,id,vid){
+  const v=$('boxVid');v.style.display=vid?'':'none';$('boxImg').style.display=vid?'none':'';
+  if(vid){v.poster=src;v.src=vid;v.play().catch(()=>{})}else{v.removeAttribute('src');$('boxImg').src=src}
+  $('boxDl').href=vid||src;$('boxTxt').textContent=lbl||'';
   $('boxDel').style.display=id?'':'none';$('boxDel').onclick=()=>delEvent(id,true);$('box').classList.add('on')}
 function delEvent(id,fromBox){
   post('/api/events/delete',{id}).then(r=>{
@@ -306,7 +311,7 @@ function toggleTrash(){trashOpen=!trashOpen;$('trash').style.display=trashOpen?'
 function loadTrash(){
   get('/api/trash').then(items=>{
     const mb=st.papierkorb_mb!=null?' · '+st.papierkorb_mb+' MB':'';
-    $('trashTxt').textContent=items.length?items.length+' Foto(s)'+mb:'leer';
+    $('trashTxt').textContent=items.length?items.length+' Ereignis(se)'+mb:'leer';
     if(!trashOpen)return;
     $('trash').innerHTML=items.map(e=>{const t=new Date(e.zeit);const lbl=t.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'})+' '+t.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
       return `<div class="ev">${e.foto?`<img loading="lazy" src="/api/trash/${e.id}.jpg">`:''}<span>${lbl}</span><button class="del" title="Wiederherstellen" onclick="restore('${e.id}')">↺</button></div>`}).join('');
@@ -319,7 +324,7 @@ function toastUndo(text,undo,label,ms){
   b.onclick=()=>{e.style.display='none';undo()};e.append(b);e.style.display='block';
   clearTimeout(e._t);e._t=setTimeout(()=>e.style.display='none',ms||5000);
 }
-function closeBox(){$('box').classList.remove('on')}
+function closeBox(){$('box').classList.remove('on');$('boxVid').pause()}
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeBox()});
 
 // --- light
@@ -388,7 +393,10 @@ function loadEvents(){
     $('noev').style.display=evs.length?'none':'block';
     $('events').innerHTML=evs.map(e=>{const t=new Date(e.zeit);const lbl=({bewegung:'🚶 ',foto:'📷 '}[e.typ]||'⏱ ')+t.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'})+' '+t.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
       const x=`<button class="del" title="Löschen" onclick="event.stopPropagation();event.preventDefault();delEvent('${e.id}')">×</button>`;
-      return e.foto?`<a class="ev" href="#" onclick="openBox('/api/events/${e.id}.jpg','${lbl}','${e.id}');return false"><img loading="lazy" src="/api/events/${e.id}.jpg"><span>${lbl}</span>${x}</a>`:`<div class="ev"><span>${lbl} (ohne Foto)</span>${x}</div>`}).join('');
+      const vid=e.video===true?`/api/events/${e.id}.mp4`:'';
+      const badge=e.video===true?`<b class="play">▶ ${e.dauer_s?e.dauer_s+' s':'Video'}</b>`:e.video==='laeuft'?'<b class="play">● Video läuft …</b>':'';
+      const img=`/api/events/${e.id}.jpg?v=${e.video===true?1:0}`;
+      return e.foto?`<a class="ev" href="#" onclick="openBox('${img}','${lbl}','${e.id}','${vid}');return false"><img loading="lazy" src="${img}">${badge}<span>${lbl}</span>${x}</a>`:`<div class="ev"><span>${lbl} (ohne Foto)</span>${x}</div>`}).join('');
   });
 }
 
@@ -447,7 +455,7 @@ function connect(){
   es.onerror=()=>$('conn').classList.remove('on');
   es.addEventListener('ring',e=>drawRing(JSON.parse(e.data)));
   es.addEventListener('status',e=>fillStatus(JSON.parse(e.data)));
-  es.addEventListener('ereignis',e=>{const ev=JSON.parse(e.data);if(ev.typ==='bewegung')toast('🚶 Bewegung erkannt');loadEvents()});
+  es.addEventListener('ereignis',e=>{const ev=JSON.parse(e.data);if(ev.fertig)toast('🎬 Video fertig');else if(ev.typ==='bewegung')toast('🚶 Bewegung erkannt');loadEvents()});
 }
 get('/api/led').then(fillLed);
 get('/api/status').then(s=>{fillStatus(s);

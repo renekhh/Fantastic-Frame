@@ -11,6 +11,11 @@ DEFAULTS = {
     "led": {"anzahl": 16, "farbfolge": "GRB", "spi_bus": 0, "spi_geraet": 0},
     "radar": {"gpio_out": 17, "pause_sekunden": 30, "uart": "/dev/serial0"},
     "kamera": {"breite": 1280, "hoehe": 720, "fps": 15, "leerlauf_aus_sekunden": 8},
+    # motion video: frames from `vorlauf` seconds before the radar fired until nobody has been
+    # there for `nachlauf` seconds (at most max_sekunden). vorlauf > 0 keeps the camera
+    # running (and the recording light on) while the surveillance is switched on.
+    "video": {"an": True, "vorlauf_sekunden": 2, "nachlauf_sekunden": 3, "max_sekunden": 60,
+              "fps": 10, "breite": 960},
     "speicherdauer_tage": 7,
     "zeitraffer_minuten": 0,         # 0 = off
     # trash: emptied automatically (oldest first) when bigger than max_mb

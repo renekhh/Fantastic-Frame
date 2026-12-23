@@ -10,6 +10,7 @@ import argparse
 import json
 import mimetypes
 import os
+import re
 import shutil
 import socket
 import socketserver
@@ -29,6 +30,7 @@ from led import fremde_ring_programme, LedService, EFFECTS          # noqa: E402
 from camera import CameraService             # noqa: E402
 from events import EventStore, ntfy_send, Radar   # noqa: E402
 from radar_config import RadarConfig, GATE_M     # noqa: E402
+import video as V                                # noqa: E402
 
 
 class SimRadarConfig:
@@ -68,9 +70,15 @@ class Fanbox:
             self.led.set_recording(**self.state.data.get("aufnahme", {}))
         except (ValueError, TypeError):
             pass
+        vc = cfg["video"]
         self.cam = CameraService(self.led, kc["breite"], kc["hoehe"], kc["fps"],
-                                 kc["leerlauf_aus_sekunden"], sim=sim)
+                                 kc["leerlauf_aus_sekunden"], sim=sim,
+                                 history_s=vc.get("vorlauf_sekunden", 0) + 1)
         self.events = EventStore(self.dir / "ereignisse")
+        for f in self.events.folder.glob(".clip_*"):      # left over after a power cut
+            f.unlink(missing_ok=True)
+        self.clip_active = False
+        self.warm = False                   # camera kept running for the pre-roll
         self.radar = Radar(cfg["radar"]["gpio_out"], self.on_motion, sim=sim)
         self.radar_cfg = SimRadarConfig() if sim else RadarConfig(cfg["radar"].get("uart", "/dev/serial0"))
         self.started = time.time()
@@ -81,9 +89,11 @@ class Fanbox:
     # ------------------------------------------------------------------ lifecycle
     def start(self):
         self.led.start()
+        self.set_armed(self.state.data["scharf"])
         threading.Thread(target=self._housekeeping, daemon=True).start()
 
     def stop(self):
+        self.warm = False
         self.cam.close()
         self.led.stop()
 
@@ -119,16 +129,48 @@ class Fanbox:
             for q in list(self.listeners):
                 q.append(msg)
 
+    # ------------------------------------------------------------------ surveillance
+    def video_on(self):
+        return bool(self.cfg["video"].get("an")) and V.ffmpeg_available()
+
+    def set_armed(self, on):
+        """Switch the surveillance on/off. With a pre-roll the camera keeps running while
+        armed, so a video also shows the seconds *before* the radar fired."""
+        self.state.data["scharf"] = bool(on)
+        need = bool(on) and self.video_on() and self.cfg["video"].get("vorlauf_sekunden", 0) > 0
+        if need and not self.warm:
+            try:
+                self.cam.acquire()
+                self.warm = True
+            except Exception as e:              # noqa: BLE001
+                print("Vorlauf: Kamera startet nicht:", e)
+        elif not need and self.warm:
+            self.warm = False
+            self.cam.release()
+
     # ------------------------------------------------------------------ motion
     def on_motion(self):
         self.publish("radar", {"person": True})
         if not self.state.data["scharf"]:
             self.led.flash(1.0)
             return
+        if self.clip_active:                    # the running video simply goes on
+            return
         if time.time() - self.last_motion_photo < self.cfg["radar"]["pause_sekunden"]:
             return
         self.last_motion_photo = time.time()
-        threading.Thread(target=self._motion_photo, daemon=True).start()
+        if self.video_on():
+            self.clip_active = True
+            threading.Thread(target=self._motion_clip, daemon=True).start()
+        else:
+            threading.Thread(target=self._motion_photo, daemon=True).start()
+
+    def _push(self, jpg, text):
+        n = self.cfg["ntfy"]
+        if n.get("kanal") and not self.sim:          # simulation never sends real pushes
+            ok, txt = ntfy_send(n["server"], n["kanal"], f"{self.cfg['geraetename']}: Bewegung", text, jpg)
+            if not ok:
+                print("Push fehlgeschlagen:", txt)
 
     def _motion_photo(self):
         try:
@@ -138,12 +180,72 @@ class Fanbox:
             print("Kamera-Fehler bei Bewegung:", e)
         ev = self.events.add("bewegung", jpg)
         self.publish("ereignis", ev)
-        n = self.cfg["ntfy"]
-        if n.get("kanal") and not self.sim:          # simulation never sends real pushes
-            ok, txt = ntfy_send(n["server"], n["kanal"], f"{self.cfg['geraetename']}: Bewegung",
-                                f"Bewegung erkannt um {datetime.now():%H:%M:%S}", jpg)
-            if not ok:
-                print("Push fehlgeschlagen:", txt)
+        self._push(jpg, f"Bewegung erkannt um {datetime.now():%H:%M:%S}")
+
+    def _motion_event(self, jpg):
+        """Create the event + push right away; the video is attached when it is finished."""
+        ev = self.events.add("bewegung", jpg, {"video": "laeuft"})
+        self.publish("ereignis", ev)
+        threading.Thread(target=self._push, daemon=True,
+                         args=(jpg, f"Bewegung erkannt um {datetime.now():%H:%M:%S} - Video folgt in der App")).start()
+        return ev
+
+    def _motion_clip(self):
+        vc = self.cfg["video"]
+        fps = max(1, int(vc.get("fps", 10)))
+        t0 = time.time()
+        raw = self.events.folder / f".clip_{int(t0 * 1000)}.mjpg"
+        ev, frames = None, 0
+        first, best = V.BestFrame(), V.BestFrame()
+        try:
+            try:
+                self.cam.acquire()
+            except Exception as e:              # noqa: BLE001
+                print("Kamera-Fehler bei Bewegung:", e)
+                self.events.add("bewegung", None)
+                return
+            w = V.ClipWriter(raw, fps)
+            try:
+                seq = self.cam.buffer.seq
+                for t, f in self.cam.buffer.since(t0 - vc.get("vorlauf_sekunden", 0)):
+                    w.add(t, f)                 # the seconds before the radar fired
+                while True:
+                    frame, seq = self.cam.buffer.next_frame(seq, 3)
+                    now = time.time()
+                    if frame:
+                        w.add(now, frame)
+                        best.offer(frame)
+                        if now - t0 < 2.5:
+                            first.offer(frame)
+                    if ev is None and ((first.jpeg and now - t0 >= 2.0) or now - t0 >= 6):
+                        ev = self._motion_event(first.jpeg)
+                    gone = (not self.radar.present
+                            and now - self.radar.last_change >= vc.get("nachlauf_sekunden", 3))
+                    if (gone and now - t0 >= 3) or now - t0 >= vc.get("max_sekunden", 60):
+                        break
+            finally:
+                w.close()
+                frames = w.frames
+                self.cam.release()
+        finally:
+            self.clip_active = False
+        if ev is None:
+            ev = self._motion_event(first.jpeg or best.jpeg)
+        out = raw.with_suffix(".mp4")
+        try:
+            if frames < 2:
+                raise RuntimeError("keine Bilder von der Kamera")
+            secs = V.encode_mp4(raw, out, fps, vc.get("breite", 960))
+            self.events.update(ev["id"], jpeg=best.jpeg, video_file=out,
+                               video=True, dauer_s=round(frames / fps))
+            print(f"Video {ev['id']}: {frames / fps:.0f} s, umgewandelt in {secs:.0f} s")
+        except Exception as e:                  # noqa: BLE001
+            print("Video fehlgeschlagen:", e)
+            out.unlink(missing_ok=True)
+            self.events.update(ev["id"], jpeg=best.jpeg, video=False)
+        finally:
+            raw.unlink(missing_ok=True)
+        self.publish("ereignis", {"id": ev["id"], "typ": "bewegung", "fertig": True})
 
     # ------------------------------------------------------------------ status
     def status(self):
@@ -162,6 +264,7 @@ class Fanbox:
         return {
             "geraet": self.cfg["geraetename"], "version": VERSION, "simulation": self.sim,
             "scharf": self.state.data["scharf"],
+            "video": self.video_on(), "video_laeuft": self.clip_active, "vorlauf_aktiv": self.warm,
             "aufnahme": self.cam.running, "zuschauer": self.cam.users,
             "kamera_fehler": self.cam.error,
             "radar": {"verfuegbar": self.radar.available or self.sim, "person": self.radar.present,
@@ -252,6 +355,9 @@ def make_handler(box):
                     return self._send(200, {"ok": False, "fehler": str(e)})
             if path == "/api/trash":
                 return self._send(200, box.events.list_trash())
+            if path.startswith(("/api/events/", "/api/trash/")) and path.endswith(".mp4"):
+                p = box.events.video_path(Path(path).stem, trash=path.startswith("/api/trash/"))
+                return self._media(p) if p else self._send(404, {"fehler": "kein Video"})
             if path.startswith("/api/trash/") and path.endswith(".jpg"):
                 p = box.events.trash_image_path(Path(path).stem)
                 return self._file(p) if p else self._send(404, {"fehler": "kein Foto"})
@@ -281,6 +387,44 @@ def make_handler(box):
             if str(p).endswith(".webmanifest"):
                 ctype = "application/manifest+json"
             return self._send(200, Path(p).read_bytes(), ctype)
+
+        def _media(self, p):
+            """Video with byte ranges - Safari/iPhone only plays videos served this way."""
+            size = p.stat().st_size
+            start, end = 0, size - 1
+            m = re.match(r"bytes=(\d*)-(\d*)", self.headers.get("Range") or "")
+            if m and (m.group(1) or m.group(2)):
+                if m.group(1):
+                    start = int(m.group(1))
+                    end = min(int(m.group(2)), size - 1) if m.group(2) else size - 1
+                else:                                   # "bytes=-500": the last 500 bytes
+                    start = max(0, size - int(m.group(2)))
+                if start > end:
+                    self.send_response(416)
+                    self.send_header("Content-Range", f"bytes */{size}")
+                    self.send_header("Content-Length", "0")
+                    self.end_headers()
+                    return
+                self.send_response(206)
+                self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
+            else:
+                self.send_response(200)
+            self.send_header("Content-Type", "video/mp4")
+            self.send_header("Accept-Ranges", "bytes")
+            self.send_header("Content-Length", str(end - start + 1))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            if self.command == "HEAD":
+                return
+            with open(p, "rb") as f:
+                f.seek(start)
+                left = end - start + 1
+                while left > 0:
+                    chunk = f.read(min(65536, left))
+                    if not chunk:
+                        break
+                    self.wfile.write(chunk)
+                    left -= len(chunk)
 
         def _stream(self):
             try:
@@ -384,7 +528,7 @@ def make_handler(box):
                 box.state.save()
                 return self._send(200, box.state.data["presets"])
             if path in ("/api/arm", "/api/disarm"):
-                box.state.data["scharf"] = path == "/api/arm"
+                box.set_armed(path == "/api/arm")
                 box.state.save()
                 box.publish("status", box.status())
                 return self._send(200, {"scharf": box.state.data["scharf"]})

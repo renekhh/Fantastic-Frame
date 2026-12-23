@@ -22,6 +22,7 @@ def server(tmp_path):
     C.atomic_write_json(cfgp, {"datenordner": str(tmp_path / "daten"),
                                "kamera": {"leerlauf_aus_sekunden": 1},
                                "radar": {"pause_sekunden": 0},
+                               "video": {"vorlauf_sekunden": 0},   # camera only on demand
                                "ntfy": {"kanal": ""}})
     cfg = C.load_config(cfgp)
     box = A.Fanbox(cfg, sim=True)
@@ -275,3 +276,52 @@ def test_aufnahme_anzeige_einstellbar_aber_nie_aus():
     assert fr[0][0] > 0 and fr[0][1] == 0
     s.set_recording(farbe="#0000ff", art="puls", tempo=1.0)
     assert all(px[2] > 0 for _ in range(50) for px in [s._recording_frame(0.05)[0]])
+
+
+def _wait_video(base, timeout=40):
+    t0 = time.time()
+    while time.time() - t0 < timeout:
+        evs = get(base + "/api/events")
+        if evs and evs[0].get("video") is True:
+            return evs[0]
+        time.sleep(0.3)
+    return get(base + "/api/events")
+
+
+@pytest.mark.skipif(not __import__("shutil").which("ffmpeg"), reason="ffmpeg fehlt")
+def test_motion_video_with_preroll_and_range(server):
+    box, base = server
+    box.cfg["video"].update({"vorlauf_sekunden": 2, "nachlauf_sekunden": 0, "max_sekunden": 3, "fps": 5})
+    post(base + "/api/arm")
+    assert get(base + "/api/status")["vorlauf_aktiv"] is True
+    assert box.cam.running                      # camera (and recording light) on while armed
+    time.sleep(2.5)                             # pre-roll fills up
+    post(base + "/api/events/trigger", {"type": "motion"})
+    ev = _wait_video(base)
+    assert isinstance(ev, dict) and ev["video"] is True and ev["foto"], ev
+    assert ev["dauer_s"] >= 4                   # 2 s before + at least 3 s after the trigger
+    data, h = get(f"{base}/api/events/{ev['id']}.mp4", raw=True)
+    assert data[4:8] == b"ftyp" and h["Accept-Ranges"] == "bytes"
+    req = urllib.request.Request(f"{base}/api/events/{ev['id']}.mp4", headers={"Range": "bytes=0-1"})
+    with urllib.request.urlopen(req, timeout=10) as r:
+        assert r.status == 206 and r.read() == data[:2]
+        assert r.headers["Content-Range"] == f"bytes 0-1/{len(data)}"
+    # delete -> trash takes the video along, restore brings it back
+    post(base + "/api/events/delete", {"id": ev["id"]})
+    assert not (box.events.folder / f"{ev['id']}.mp4").exists()
+    assert (box.events.trash / f"{ev['id']}.mp4").exists()
+    post(base + "/api/trash/restore", {"id": ev["id"]})
+    assert (box.events.folder / f"{ev['id']}.mp4").exists()
+    post(base + "/api/disarm")
+    assert get(base + "/api/status")["vorlauf_aktiv"] is False
+    assert not list(box.events.folder.glob(".clip_*"))
+
+
+def test_clipwriter_fills_gaps(tmp_path):
+    import video as V
+    w = V.ClipWriter(tmp_path / "x.mjpg", fps=10)
+    w.add(0.0, b"A")
+    w.add(0.1, b"B")
+    w.add(0.5, b"C")        # camera hiccup: 0.2-0.4 are filled with B
+    w.close()
+    assert (tmp_path / "x.mjpg").read_bytes() == b"ABBBBC"

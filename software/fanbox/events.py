@@ -1,4 +1,4 @@
-"""Event store (photos + JSON lines), retention, push via ntfy, radar input."""
+"""Event store (photo + optional video per event, JSON lines), retention, push via ntfy, radar input."""
 import json
 import shutil
 import threading
@@ -6,6 +6,9 @@ import time
 import urllib.request
 from datetime import datetime, timedelta
 from pathlib import Path
+
+
+MEDIA = (".jpg", ".mp4")          # files that belong to one event: <id>.jpg, <id>.mp4
 
 
 class EventStore:
@@ -44,6 +47,8 @@ class EventStore:
                 continue
             if ev.get("foto") and not (self.folder / f"{ev['id']}.jpg").exists():
                 ev["foto"] = False
+            if ev.get("video") is True and not (self.folder / f"{ev['id']}.mp4").exists():
+                ev["video"] = False
             out.append(ev)
             if len(out) >= limit:
                 break
@@ -72,6 +77,42 @@ class EventStore:
         self._rewrite(index, keep)
         return hit
 
+    def _patch(self, index, eid, fields):
+        """Change fields of entry `eid` inside an index file. True if found."""
+        if not index.exists():
+            return False
+        lines, hit = [], False
+        for line in index.read_text(encoding="utf-8").splitlines():
+            try:
+                ev = json.loads(line)
+            except ValueError:
+                continue
+            if ev.get("id") == eid:
+                ev.update(fields)
+                hit = True
+            lines.append(json.dumps(ev, ensure_ascii=False))
+        if hit:
+            self._rewrite(index, lines)
+        return hit
+
+    def update(self, eid, jpeg=None, video_file=None, **fields):
+        """Change an event later (new preview photo, finished video, ...). It may already be
+        in the trash - then the files go there. False if the event is gone completely."""
+        eid = Path(str(eid)).name
+        with self.lock:
+            for folder, index in ((self.folder, self.index), (self.trash, self.trash_index)):
+                if self._patch(index, eid, fields):
+                    if jpeg:
+                        tmp = folder / f"{eid}.jpg.tmp"
+                        tmp.write_bytes(jpeg)
+                        tmp.replace(folder / f"{eid}.jpg")
+                    if video_file:
+                        Path(video_file).replace(folder / f"{eid}.mp4")
+                    return True
+        if video_file:
+            Path(video_file).unlink(missing_ok=True)
+        return False
+
     def delete(self, eid):
         """Move one event (photo + entry) into the trash. True if found."""
         eid = Path(str(eid)).name
@@ -83,8 +124,10 @@ class EventStore:
             ev = ev or {"id": eid, "typ": "foto", "zeit": datetime.now().isoformat(timespec="seconds")}
             ev["geloescht"] = datetime.now().isoformat(timespec="seconds")
             self.trash.mkdir(exist_ok=True)
-            if img.exists():
-                img.replace(self.trash / img.name)
+            for ext in MEDIA:
+                f = self.folder / f"{eid}{ext}"
+                if f.exists():
+                    f.replace(self.trash / f.name)
             with open(self.trash_index, "a", encoding="utf-8") as f:
                 f.write(json.dumps(ev, ensure_ascii=False) + "\n")
         return True
@@ -96,9 +139,10 @@ class EventStore:
             if ev is None:
                 return False
             ev.pop("geloescht", None)
-            img = self.trash / f"{eid}.jpg"
-            if img.exists():
-                img.replace(self.folder / img.name)
+            for ext in MEDIA:
+                f = self.trash / f"{eid}{ext}"
+                if f.exists():
+                    f.replace(self.folder / f.name)
             with open(self.index, "a", encoding="utf-8") as f:
                 f.write(json.dumps(ev, ensure_ascii=False) + "\n")
         return True
@@ -115,7 +159,9 @@ class EventStore:
         return out
 
     def trash_bytes(self):
-        return sum(f.stat().st_size for f in self.trash.glob("*.jpg")) if self.trash.exists() else 0
+        if not self.trash.exists():
+            return 0
+        return sum(f.stat().st_size for ext in MEDIA for f in self.trash.glob(f"*{ext}"))
 
     def empty_trash(self, keep_newest=0):
         """Delete trashed photos for good (oldest first). Returns number removed."""
@@ -123,9 +169,8 @@ class EventStore:
             items = self.list_trash()                    # newest first
             drop, keep = items[keep_newest:], items[:keep_newest]
             for ev in drop:
-                f = self.trash / f"{ev['id']}.jpg"
-                if f.exists():
-                    f.unlink()
+                for ext in MEDIA:
+                    (self.trash / f"{ev['id']}{ext}").unlink(missing_ok=True)
             if self.trash_index.exists():
                 self._rewrite(self.trash_index,
                               [json.dumps(e, ensure_ascii=False) for e in reversed(keep)])
@@ -149,11 +194,15 @@ class EventStore:
         p = self.folder / f"{Path(eid).name}.jpg"
         return p if p.exists() else None
 
+    def video_path(self, eid, trash=False):
+        p = (self.trash if trash else self.folder) / f"{Path(eid).name}.mp4"
+        return p if p.exists() else None
+
     def cleanup(self, days, now=None):
         limit = (now or datetime.now()) - timedelta(days=days)
         removed = 0
         with self.lock:
-            for f in self.folder.glob("*.jpg"):
+            for f in [f for ext in MEDIA for f in self.folder.glob(f"*{ext}")]:
                 try:
                     ts = datetime.strptime(f.stem[:15], "%Y%m%d_%H%M%S")
                 except ValueError:

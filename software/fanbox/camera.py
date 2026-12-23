@@ -1,23 +1,37 @@
 """Camera service: one Picamera2 instance, MJPEG frames shared by stream, photos and events.
 The camera only runs while somebody needs it; while it runs the LED ring shows the
 recording indicator."""
+import collections
 import io
 import threading
 import time
 
 
 class FrameBuffer(io.BufferedIOBase):
-    def __init__(self):
+    """Latest JPEG frame plus the last few seconds (pre-roll for motion videos)."""
+
+    def __init__(self, history_s=3.0):
         self.frame = None
         self.seq = 0
+        self.history_s = history_s
+        self.history = collections.deque()          # (time, jpeg)
         self.cond = threading.Condition()
 
     def write(self, buf):
+        now = time.time()
         with self.cond:
             self.frame = bytes(buf)
             self.seq += 1
+            self.history.append((now, self.frame))
+            while self.history and now - self.history[0][0] > self.history_s:
+                self.history.popleft()
             self.cond.notify_all()
         return len(buf)
+
+    def since(self, t):
+        """Frames (time, jpeg) recorded at or after time t (only the last few seconds are kept)."""
+        with self.cond:
+            return [x for x in self.history if x[0] >= t]
 
     def next_frame(self, after_seq, timeout):
         with self.cond:
@@ -26,9 +40,9 @@ class FrameBuffer(io.BufferedIOBase):
 
 
 class CameraService:
-    def __init__(self, led, width=1280, height=720, fps=15, idle_off=8, sim=False):
+    def __init__(self, led, width=1280, height=720, fps=15, idle_off=8, sim=False, history_s=3.0):
         self.led, self.size, self.fps, self.idle_off, self.sim = led, (width, height), fps, idle_off, sim
-        self.buffer = FrameBuffer()
+        self.buffer = FrameBuffer(history_s)
         self.users = 0
         self.running = False
         self.lock = threading.Lock()
@@ -71,8 +85,14 @@ class CameraService:
                 from picamera2.encoders import MJPEGEncoder
                 from picamera2.outputs import FileOutput
                 self.cam = Picamera2()
-                cfg = self.cam.create_video_configuration(
-                    main={"size": self.size}, controls={"FrameRate": self.fps})
+                ctrl = {"FrameRate": self.fps}
+                try:
+                    # "Short" exposure: more gain, shorter shutter -> people walking by are not smeared
+                    from libcamera import controls as lc
+                    ctrl["AeExposureMode"] = lc.AeExposureModeEnum.Short
+                except (ImportError, AttributeError):
+                    pass
+                cfg = self.cam.create_video_configuration(main={"size": self.size}, controls=ctrl)
                 self.cam.configure(cfg)
                 self.cam.start_recording(MJPEGEncoder(), FileOutput(self.buffer))
             self.running, self.error = True, None

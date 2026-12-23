@@ -3,7 +3,7 @@
 **Ein** Programm für alles, das automatisch beim Einschalten startet:
 - **LED-Ring:** Kamin, Kerze, Glut, Farbe, Atmen, Aus; Helligkeit und Tempo live vom iPhone
 - **Kamera:** Livestream und Foto auf Knopfdruck. Die Kamera läuft **nur, wenn sie gebraucht wird**.
-- **Radar:** erkennt eine Person → Foto → Ereignis → **Push aufs iPhone (ntfy)**
+- **Radar:** erkennt eine Person → **kurzes Video** (inkl. 2 s *vor* dem Auslösen) + schärfstes Foto → Ereignis → **Push aufs iPhone (ntfy)** mit Foto; das Video liegt in der App unter „Ereignisse“. Kein Ton, nie.
 - **Aufnahme-Anzeige:** Solange die Kamera läuft, **pulsiert der Ring rot**. Das hat Vorrang vor jedem Effekt, ist nur dimmbar und nicht abschaltbar.
 - **Web-App** für iPhone und Mac, auch als App-Symbol auf dem Home-Bildschirm
 - Zeitraffer (optional), automatisches Löschen alter Fotos, Status, Herunterfahren-Knopf
@@ -53,7 +53,7 @@ Auf dem Mac geht das genauso mit Safari: Ablage → „Zum Dock hinzufügen“.
 | Ring | Bedeutung |
 |---|---|
 | gewählter Effekt (Kamin, Kerze …) | Ruhezustand |
-| **rot, langsam pulsierend** | **Kamera läuft**: Livestream, Foto oder Bewegungsfoto |
+| **rot, langsam pulsierend** | **Kamera läuft**: Livestream, Foto, Bewegungsvideo – und bei eingeschalteter Überwachung **dauerhaft** (Vorlauf, siehe `video.vorlauf_sekunden`) |
 | kurz rot (ca. 1 s) bei ausgeschalteter Überwachung | Radar hat jemanden bemerkt, es wird **kein** Foto gemacht |
 
 ## Konfiguration
@@ -65,7 +65,12 @@ Die Datei `~/.config/fanbox/config.json` wird beim ersten Start angelegt. Änder
 | `geraetename` | Fanbox | Name in App und Push |
 | `port` | 80 | Web-App-Port |
 | `kamera.breite / hoehe / fps` | 1280 / 720 / 15 | Stream- und Fotoqualität |
-| `radar.pause_sekunden` | 30 | Mindestabstand zwischen zwei Bewegungsfotos |
+| `radar.pause_sekunden` | 30 | Mindestabstand zwischen zwei Bewegungs-Ereignissen (und Push-Nachrichten) |
+| `video.an` | true | false = nur ein Foto statt Video |
+| `video.vorlauf_sekunden` | 2 | so viele Sekunden *vor* dem Radar-Signal sind im Video. Dafür läuft die Kamera (und das rote Licht), solange die Überwachung an ist. 0 = Kamera startet erst beim Radar-Signal |
+| `video.nachlauf_sekunden` | 3 | Video läuft weiter, bis so lange niemand mehr da ist |
+| `video.max_sekunden` | 60 | Höchstlänge eines Videos |
+| `video.fps / breite` | 10 / 960 | Bilder pro Sekunde und Breite des MP4-Videos |
 | `speicherdauer_tage` | 7 | ältere Fotos werden gelöscht |
 | `zeitraffer_minuten` | 0 | 0 = aus, sonst Foto alle X Minuten |
 | `papierkorb.max_mb` / `papierkorb.min_frei_gb` | 500 / 1.0 | Papierkorb wird automatisch geleert (älteste zuerst), wenn er größer als 500 MB ist oder weniger als 1 GB frei ist |
@@ -112,6 +117,7 @@ Alle Antworten sind JSON. Ist ein `token` gesetzt: Header `X-Token: …` oder `?
 | GET | `/stream.mjpg` | Livestream (MJPEG) |
 | GET | `/api/events` | Liste der Ereignisse `{id, typ: bewegung\|zeitraffer, zeit, foto}` (neueste zuerst) |
 | GET | `/api/events/{id}.jpg` | Foto zu einem Ereignis |
+| GET | `/api/events/{id}.mp4` | Video zu einem Ereignis (falls `video: true`; `"laeuft"` = wird noch aufgenommen) |
 | POST | `/api/arm`, `/api/disarm` | Überwachung an/aus |
 | GET/POST | `/api/led` | `{effekt, helligkeit 0–1, tempo 0–1, farbe "#rrggbb"}` |
 | POST | `/api/led/presets` | `{name}` speichern, `{name, loeschen: true}` löschen |
