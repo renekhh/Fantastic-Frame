@@ -34,7 +34,7 @@ Auf dem Mac geht das genauso mit Safari: Ablage → „Zum Dock hinzufügen“.
 
 | Bereich | Was du dort machst |
 |---|---|
-| **Live** | Livestream starten/stoppen, **Foto** (wird ohne Nachfrage direkt unter Ereignisse gespeichert; kurzer Hinweis mit „Ansehen“), Überwachung an/aus (Knopf antippen schaltet um), Bewegung testen |
+| **Live** | Livestream starten/stoppen, **🎬 Video 10 s** (feste Länge, auch bei ausgeschalteter Überwachung, ohne Push), **Foto** (wird ohne Nachfrage direkt unter Ereignisse gespeichert; kurzer Hinweis mit „Ansehen“), Überwachung an/aus (Knopf antippen schaltet um), Bewegung testen |
 | **Licht** | Effekt wählen, Helligkeit, Tempo, Farbe; Lieblings-Einstellungen speichern (lange drücken = löschen); Vorschau des Rings |
 | **Ereignisse** | alle Bewegungs-, Knopf- und Zeitraffer-Fotos; antippen öffnet sie groß in der App; **× oben rechts** verschiebt ein Foto ohne Rückfrage in den **Papierkorb** (mit „Rückgängig“). Im Papierkorb: ↺ = wiederherstellen, „Endgültig leeren“ |
 | **Status** | Temperatur, WLAN, Speicher; **Radar-Reichweite (0,75–6 m) und Nachlaufzeit**; Push einrichten und testen; Zeitraffer; Herunterfahren |
@@ -117,6 +117,7 @@ Alle Antworten sind JSON. Ist ein `token` gesetzt: Header `X-Token: …` oder `?
 | GET | `/stream.mjpg` | Livestream (MJPEG) |
 | GET | `/api/events` | Liste der Ereignisse `{id, typ: bewegung\|zeitraffer, zeit, foto}` (neueste zuerst) |
 | GET | `/api/events/{id}.jpg` | Foto zu einem Ereignis |
+| POST | `/api/video` | Video auf Knopfdruck, Body `{"sekunden": 10}`; 409 wenn schon eins läuft |
 | GET | `/api/events/{id}.mp4` | Video zu einem Ereignis (falls `video: true`; `"laeuft"` = wird noch aufgenommen) |
 | POST | `/api/arm`, `/api/disarm` | Überwachung an/aus |
 | GET/POST | `/api/led` | `{effekt, helligkeit 0–1, tempo 0–1, farbe "#rrggbb"}` |

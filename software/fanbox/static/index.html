@@ -86,6 +86,7 @@ nav button.on{color:var(--acc)}
     <div class="row">
       <button class="acc" id="liveBtn" onclick="toggleLive()">Live starten</button>
       <button id="photoBtn" onclick="takePhoto()">📷 Foto</button>
+      <button id="videoBtn" onclick="takeVideo()">🎬 Video 10 s</button>
     </div>
   </div>
   <div class="card">
@@ -286,6 +287,14 @@ document.addEventListener('visibilitychange',()=>{
 });
 
 // --- photo inside the app (saved under Ereignisse)
+function takeVideo(){
+  const b=$('videoBtn');b.disabled=true;b.textContent='● Aufnahme …';
+  post('/api/video',{sekunden:10}).then(r=>{
+    if(r.fehler){toast(r.fehler);b.disabled=false;b.textContent='🎬 Video 10 s';return}
+    setTimeout(()=>{b.disabled=false;b.textContent='🎬 Video 10 s'},r.sekunden*1000);
+    toastUndo('🎬 Video wird aufgenommen – erscheint unter „Ereignisse“',()=>document.querySelector('nav button[data-s=events]').click(),'Ansehen',4000);
+  }).catch(()=>{toast('Video fehlgeschlagen');b.disabled=false;b.textContent='🎬 Video 10 s'});
+}
 function takePhoto(){
   const b=$('photoBtn');b.disabled=true;b.textContent='📷 …';
   post('/api/photo').then(ev=>{
@@ -391,7 +400,7 @@ function drawRing(cols){
 function loadEvents(){
   get('/api/events').then(evs=>{
     $('noev').style.display=evs.length?'none':'block';
-    $('events').innerHTML=evs.map(e=>{const t=new Date(e.zeit);const lbl=({bewegung:'🚶 ',foto:'📷 '}[e.typ]||'⏱ ')+t.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'})+' '+t.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
+    $('events').innerHTML=evs.map(e=>{const t=new Date(e.zeit);const lbl=({bewegung:'🚶 ',foto:'📷 ',video:'🎬 '}[e.typ]||'⏱ ')+t.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'})+' '+t.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
       const x=`<button class="del" title="Löschen" onclick="event.stopPropagation();event.preventDefault();delEvent('${e.id}')">×</button>`;
       const vid=e.video===true?`/api/events/${e.id}.mp4`:'';
       const badge=e.video===true?`<b class="play">▶ ${e.dauer_s?e.dauer_s+' s':'Video'}</b>`:e.video==='laeuft'?'<b class="play">● Video läuft …</b>':'';
@@ -455,7 +464,7 @@ function connect(){
   es.onerror=()=>$('conn').classList.remove('on');
   es.addEventListener('ring',e=>drawRing(JSON.parse(e.data)));
   es.addEventListener('status',e=>fillStatus(JSON.parse(e.data)));
-  es.addEventListener('ereignis',e=>{const ev=JSON.parse(e.data);if(ev.fertig)toast('🎬 Video fertig');else if(ev.typ==='bewegung')toast('🚶 Bewegung erkannt');loadEvents()});
+  es.addEventListener('ereignis',e=>{const ev=JSON.parse(e.data);if(ev.fertig)toast('🎬 Video fertig');else if(ev.typ==='video');else if(ev.typ==='bewegung')toast('🚶 Bewegung erkannt');loadEvents()});
 }
 get('/api/led').then(fillLed);
 get('/api/status').then(s=>{fillStatus(s);

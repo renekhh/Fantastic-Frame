@@ -325,3 +325,17 @@ def test_clipwriter_fills_gaps(tmp_path):
     w.add(0.5, b"C")        # camera hiccup: 0.2-0.4 are filled with B
     w.close()
     assert (tmp_path / "x.mjpg").read_bytes() == b"ABBBBC"
+
+
+@pytest.mark.skipif(not __import__("shutil").which("ffmpeg"), reason="ffmpeg fehlt")
+def test_manual_video_button_works_while_disarmed(server):
+    box, base = server
+    post(base + "/api/disarm")
+    r = post(base + "/api/video", {"sekunden": 3})
+    assert r["ok"] and r["sekunden"] == 3
+    with pytest.raises(urllib.error.HTTPError) as e:      # only one video at a time
+        post(base + "/api/video", {"sekunden": 3})
+    assert e.value.code == 409
+    ev = _wait_video(base)
+    assert isinstance(ev, dict) and ev["typ"] == "video" and ev["video"] is True, ev
+    assert 3 <= ev["dauer_s"] <= 4

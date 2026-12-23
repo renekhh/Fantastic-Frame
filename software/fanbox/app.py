@@ -182,15 +182,26 @@ class Fanbox:
         self.publish("ereignis", ev)
         self._push(jpg, f"Bewegung erkannt um {datetime.now():%H:%M:%S}")
 
-    def _motion_event(self, jpg):
+    def start_manual_video(self, seconds):
+        """Video on button press - no radar, no push, also when the surveillance is off."""
+        if self.clip_active:
+            return False
+        self.clip_active = True
+        threading.Thread(target=self._motion_clip, args=(seconds,), daemon=True).start()
+        return True
+
+    def _motion_event(self, jpg, manual=False):
         """Create the event + push right away; the video is attached when it is finished."""
-        ev = self.events.add("bewegung", jpg, {"video": "laeuft"})
+        ev = self.events.add("video" if manual else "bewegung", jpg, {"video": "laeuft"})
         self.publish("ereignis", ev)
+        if manual:
+            return ev
         threading.Thread(target=self._push, daemon=True,
                          args=(jpg, f"Bewegung erkannt um {datetime.now():%H:%M:%S} - Video folgt in der App")).start()
         return ev
 
-    def _motion_clip(self):
+    def _motion_clip(self, manual=0):
+        """Record one video. manual = length in seconds for a button video, 0 = radar video."""
         vc = self.cfg["video"]
         fps = max(1, int(vc.get("fps", 10)))
         t0 = time.time()
@@ -202,7 +213,7 @@ class Fanbox:
                 self.cam.acquire()
             except Exception as e:              # noqa: BLE001
                 print("Kamera-Fehler bei Bewegung:", e)
-                self.events.add("bewegung", None)
+                self.events.add("video" if manual else "bewegung", None)
                 return
             w = V.ClipWriter(raw, fps)
             try:
@@ -218,7 +229,11 @@ class Fanbox:
                         if now - t0 < 2.5:
                             first.offer(frame)
                     if ev is None and ((first.jpeg and now - t0 >= 2.0) or now - t0 >= 6):
-                        ev = self._motion_event(first.jpeg)
+                        ev = self._motion_event(first.jpeg, bool(manual))
+                    if manual:
+                        if now - t0 >= manual:
+                            break
+                        continue
                     gone = (not self.radar.present
                             and now - self.radar.last_change >= vc.get("nachlauf_sekunden", 3))
                     if (gone and now - t0 >= 3) or now - t0 >= vc.get("max_sekunden", 60):
@@ -230,7 +245,7 @@ class Fanbox:
         finally:
             self.clip_active = False
         if ev is None:
-            ev = self._motion_event(first.jpeg or best.jpeg)
+            ev = self._motion_event(first.jpeg or best.jpeg, bool(manual))
         out = raw.with_suffix(".mp4")
         try:
             if frames < 2:
@@ -245,7 +260,7 @@ class Fanbox:
             self.events.update(ev["id"], jpeg=best.jpeg, video=False)
         finally:
             raw.unlink(missing_ok=True)
-        self.publish("ereignis", {"id": ev["id"], "typ": "bewegung", "fertig": True})
+        self.publish("ereignis", {"id": ev["id"], "typ": ev["typ"], "fertig": True})
 
     # ------------------------------------------------------------------ status
     def status(self):
@@ -532,6 +547,13 @@ def make_handler(box):
                 box.state.save()
                 box.publish("status", box.status())
                 return self._send(200, {"scharf": box.state.data["scharf"]})
+            if path == "/api/video":
+                if not box.video_on():
+                    return self._send(503, {"fehler": "Video nicht verfügbar (ffmpeg fehlt?)"})
+                sek = max(3, min(int(b.get("sekunden", 10)), box.cfg["video"].get("max_sekunden", 60)))
+                if not box.start_manual_video(sek):
+                    return self._send(409, {"fehler": "Es läuft schon eine Videoaufnahme"})
+                return self._send(200, {"ok": True, "sekunden": sek})
             if path == "/api/photo":
                 try:
                     jpg = box.cam.photo()
