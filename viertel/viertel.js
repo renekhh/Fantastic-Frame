@@ -26,28 +26,37 @@ const setze=(o,f)=>{ Object.assign(st,o); regler(f); return zeige(); };
 const KUESTE=/kiel|lübeck|rostock|bremerhaven|cuxhaven|sylt|westerland|norderney|usedom|warnemünde|flensburg|büsum|husum|wilhelmshaven|stralsund|travemünde|sankt peter/i;
 function motivFuer(z1,z2,lat){ const s=z1+' '+z2; if(/ottensen/i.test(s)) return 'fabrik'; if(KUESTE.test(s)) return 'leuchtturm'; if(/hamburg|bremen|duisburg|rotterdam|antwerpen/i.test(s)) return 'hafen';
   if(/berlin|frankfurt|düsseldorf|stuttgart|new york|london/i.test(s)) return 'skyline'; if(/essen|dortmund|bochum|gelsenkirchen|leipzig|chemnitz|wuppertal/i.test(s)) return 'fabrik'; if(lat>45.5&&lat<47.95) return 'berge'; return 'kirche'; }
+const eintrag=([n,o,lon,lat])=>({titel:n,neben:o+', Hamburg',adresse:`${n}, Hamburg-${o}`,strasse:n,lat,lon,z1:klein(o),z2:'hamburg'});
 async function lokal(q,max=7){ const {strassen}=await Karte.index(); const w=q.replace(/\d+\s*[a-z]?\b/gi,' ').replace(/\b(hamburg|deutschland)\b/gi,' ').split(/[,\s]+/).map(Karte.norm).filter(Boolean); if(!w.length) return [];
   const g=w.join(''); return strassen.map(s=>{ const a=Karte.norm(s[0]),b=a+Karte.norm(s[1]); return w.every(x=>b.includes(x))?[a===g||b===g?0:a.startsWith(w[0])?1:2,s]:null; }).filter(Boolean).sort((x,y)=>x[0]-y[0]||x[1][0].localeCompare(y[1][0],'de')).slice(0,max)
-   .map(([r,[n,o,lon,lat]])=>({gut:r<2,titel:n,neben:o+', Hamburg',adresse:`${n}, Hamburg-${o}`,strasse:n,lat,lon,z1:klein(o),z2:'hamburg'})); }
+   .map(([r,s])=>({...eintrag(s),gut:r<2})); }
+// Tippfehler: ähnlichste Straßennamen, höchstens zwei Abweichungen (bei kurzen Namen eine)
+function abweichung(a,b,max){ if(Math.abs(a.length-b.length)>max) return 9; let v=[...Array(b.length+1).keys()]; for(let i=1;i<=a.length;i++){ const w=[i]; for(let j=1;j<=b.length;j++) w[j]=Math.min(v[j]+1,w[j-1]+1,v[j-1]+(a[i-1]===b[j-1]?0:1)); if(Math.min(...w)>max) return 9; v=w; } return v[b.length]; }
+async function aehnlich(q){ const {strassen}=await Karte.index(); const a=Karte.norm(q.split(',')[0].replace(/\d+\s*[a-z]?\b.*$/i,' ').replace(/\bhamburg\b/gi,' ')), max=a.length>7?2:1; if(a.length<4) return [];
+  return strassen.map(s=>[abweichung(a,Karte.norm(s[0]),max),s]).filter(x=>x[0]<=max).sort((x,y)=>x[0]-y[0]).slice(0,5).map(([,s])=>eintrag(s)); }
 async function online(q){ const c=new AbortController(), t=setTimeout(()=>c.abort(),8000);
   try{ const r=await fetch('https://nominatim.openstreetmap.org/search?'+new URLSearchParams({q,format:'jsonv2',addressdetails:1,limit:5,'accept-language':'de'}),{signal:c.signal}); if(!r.ok) throw Error(r.status);
     const ge=new Set(); return (await r.json()).map(e=>{ const a=e.address||{}, stadt=a.city||a.town||a.village||a.municipality||a.county||'', t0=a.suburb||a.quarter||a.city_district||a.village||a.town||stadt, teil=stadt.includes(t0)?stadt:t0, s=a.road||a.pedestrian||'';
       const nr=a.house_number?' '+a.house_number:'', ort=teil&&teil!==stadt?`${stadt}-${teil}`:stadt; return {genau:!!nr,titel:s?s+nr:(e.name||teil),neben:[ort,a.state,a.country].filter((v,i,l)=>v&&l.indexOf(v)===i).join(', '),adresse:[s+nr,ort].filter(Boolean).join(', '),strasse:s,lat:+e.lat,lon:+e.lon,z1:klein(teil||e.name),z2:teil===stadt?'':klein(stadt)}; })
       .filter(e=>{ const k=e.adresse; return ge.has(k)?0:ge.add(k); }); }
   finally{ clearTimeout(t); } }
-function liste(l){ treffer=l; wahl=-1; $('liste').replaceChildren(...l.map((e,i)=>{ const b=document.createElement('button'),s=document.createElement('small'); b.type='button'; b.id='ffv-v'+i; b.tabIndex=-1; b.setAttribute('role','option'); b.append(e.titel); s.textContent=e.neben; b.append(s); b.onclick=()=>nimm(e); return b; })); $('liste').hidden=!l.length; $('adresse').setAttribute('aria-expanded',!!l.length); $('adresse').removeAttribute('aria-activedescendant'); }
+function liste(l){ treffer=l; wahl=-1; $('liste').replaceChildren(...l.map((e,i)=>{ const b=document.createElement('button'),s=document.createElement('small'); b.type='button'; b.id='ffv-v'+i; b.tabIndex=-1; b.setAttribute('role','option'); b.append(e.titel); s.textContent=e.neben; b.append(s); b.onclick=()=>waehle(e); return b; })); $('liste').hidden=!l.length; $('adresse').setAttribute('aria-expanded',!!l.length); $('adresse').removeAttribute('aria-activedescendant'); }
 function nimm(e,text){ liste([]); info(text||''); setze({adresse:e.adresse,strasse:e.strasse,lat:e.lat,lon:e.lon,z1:e.z1.slice(0,24),z2:e.z2.slice(0,24),motiv:motivFuer(e.z1,e.z2,e.lat)}); }
+async function waehle(e){ const nr=($('adresse').value.split(',')[0].match(/\s(\d+\s*[a-z]?)\b/i)||[])[1]; const n=++such; liste([]); $('adresse').value=e.adresse;
+  if(nr){ info('Hausnummer wird gesucht …'); let l=[]; try{ l=(await online(`${e.strasse} ${nr}, ${e.z1}, Hamburg`)).filter(x=>x.genau&&Karte.norm(x.strasse)===Karte.norm(e.strasse)); }catch{} if(n!==such) return; if(l.length) return nimm(l[0]); return nimm(e,'Die Hausnummer wurde nicht gefunden, die Karte zeigt die Mitte der Straße.'); }
+  nimm(e); }
 let such=0;
-$('adresse').oninput=async()=>{ const n=++such, q=$('adresse').value.trim(); info(''); const l=q.length<3?[]:await lokal(q); if(n===such) liste(l); };
+$('adresse').oninput=async()=>{ const n=++such, q=$('adresse').value.trim(); info(''); let l=q.length<3?[]:await lokal(q); if(!l.length&&q.length>4) l=await aehnlich(q); if(n===such) liste(l); };
 $('adresse').onfocus=e=>e.target.select();
 $('adresse').onkeydown=e=>{ if(e.key==='Escape') return liste([]); if(!treffer.length||!/^Arrow(Up|Down)$/.test(e.key)) return; e.preventDefault(); wahl=(wahl+(e.key==='ArrowDown'?1:-1)+treffer.length)%treffer.length;
   [...$('liste').children].forEach((b,i)=>{ b.classList.toggle('an',i===wahl); b.setAttribute('aria-selected',i===wahl); if(i===wahl) b.scrollIntoView({block:'nearest'}); }); e.target.setAttribute('aria-activedescendant','ffv-v'+wahl); };
 document.addEventListener('pointerdown',e=>{ if(!$('suche').contains(e.target)) liste([]); });
-$('suche').onsubmit=async e=>{ e.preventDefault(); const q=$('adresse').value.trim(); if(wahl>=0) return nimm(treffer[wahl]); if(!q) return info('Bitte eine Straße und einen Ort eingeben.',1); if(q===st.adresse) return liste([]);
+$('suche').onsubmit=async e=>{ e.preventDefault(); const q=$('adresse').value.trim(); if(wahl>=0) return waehle(treffer[wahl]); if(!q) return info('Bitte eine Straße und einen Ort eingeben.',1); if(q===st.adresse) return liste([]);
   const n=++such; liste([]); info('Suche läuft …'); $('los').disabled=true; let netz=true, l=[];
   try{ l=await online(q); }catch{ netz=false; } if(!l.length){ const a=await lokal(q); l=netz?a:a.filter(v=>v.gut); } $('los').disabled=false; if(n!==such) return;
   if(l.length){ nimm(l[0],/\d/.test(q)&&!l[0].genau?'Die Hausnummer wurde nicht gefunden, die Karte zeigt die Mitte der Straße.':''); if(l.length>1){ treffer=[]; info(($('info').textContent+' Nicht richtig? Tippe weiter und wähle aus der Liste oder ergänze den Ort.').trim()); } }
-  else info(netz?'Diese Adresse haben wir nicht gefunden. Prüfe die Schreibweise und ergänze den Ort.':'Der Adressdienst ist hier nicht erreichbar. Straßen im inneren Hamburg funktionieren trotzdem.',1); };
+  else if((l=await aehnlich(q)).length){ $('adresse').focus(); liste(l); info('Diese Schreibweise kennen wir nicht. Meintest du eine dieser Straßen?'); }
+  else info(netz?'Diese Adresse haben wir nicht gefunden. Prüfe die Schreibweise und ergänze den Ort.':'Diese Straße haben wir nicht gefunden. In dieser Testversion geht nur das innere Hamburg, bitte prüfe auch die Schreibweise.',1); };
 
 // ---------- Einstellungen ----------
 let warte; for(const z of['z1','z2']) $(z).oninput=e=>{ st[z]=klein(e.target.value.trim()); regler(false); clearTimeout(warte); warte=setTimeout(zeige,120); };
