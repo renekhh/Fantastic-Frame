@@ -9,6 +9,7 @@ Prototyp: Adresse eingeben, echte Karte im Comic-Stil des Miami-Beach-Motivs seh
 - Farbwelten „Klassik“ und „Neon“ (Bambu-Filamente der Miami-Karte) stehen in `karte.js` unter `PALETTEN`.
 - Rendering per Mail: Das Formular löst das Ereignis `ffv:rendering` aus (Mail, Werbe-Einwilligung, Angaben). Die Demo speichert und sendet nichts.
 - `beispiele.js` die Städte der Galerie, `bsp/` ihre vorab gezeichneten Bilder (`tools/beispiele_zeichnen.js`).
+- `render/` fotorealistisches Bild aus einem Entwurf (`detail.entwurf` des Ereignisses `ffv:rendering`): `render/auftrag.sh entwurf.json bild.jpg`. Rechnet mit Blender (`pip install bpy opencv-python-headless shapely`, Python 3.13) und Playwright, 1200 px in knapp einer Minute auf vier Kernen.
 - `karte/` (auch die Beispielstädte, `tools/karte_packen.py ../karte --beispiele`) Kacheln und Straßenverzeichnis für das innere Hamburg, damit die Seite auch ohne Netzzugriff läuft (Claude-Artifact). Erneuern: `python3 tools/karte_packen.py karte`.
 - Andere Orte lädt die Seite live: Adresse über Nominatim, Karte über OpenFreeMap. Das geht nur auf einer normalen Webseite, nicht im Artifact.
 - Lokal starten: `python3 -m http.server 8770` in diesem Ordner.

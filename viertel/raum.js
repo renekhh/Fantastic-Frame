@@ -15,7 +15,7 @@ vec4 strahl(vec2 u){ vec3 d=normalize(uV+uR*u.x+uU*u.y), i=1./d, a=(vec3(-A,-A,B
  vec3 m=r>P-1.?(p.z<T-.2&&r>P-.02?normalize(vec3(-(abs(p.x)>abs(p.y)?vec2(sign(p.x),0.):vec2(0.,sign(p.y))),.15)):vec3(0,0,1)):normalize(vec3(H(p.xy-e)-H(p.xy+e),H(p.xy-e.yx)-H(p.xy+e.yx),.8));
  float sch=licht(p+m*.12+vec3(0,0,.06)), di=max(dot(m,L),0.), gl=pow(max(dot(reflect(d,m),L),0.),24.)*.10; return vec4(c*(.36+.86*di*sch)+gl*sch,1.); }
 void main(){ vec4 s=vec4(0.); for(int y=0;y<uN;y++) for(int x=0;x<uN;x++){ vec2 o=(vec2(x,y)+.5)/float(uN); vec4 c=strahl((floor(gl_FragCoord.xy)+o-uG*.5)/uG.y); s+=vec4(c.rgb*c.a,c.a); } aus=s/float(uN*uN); }`;
-let gl=null, pr, u={}, tex=[], blick={dreh:-.3,kipp:.95}, daten=null, cv=null, bild=0, ruhe;
+let gl=null, pr, u={}, tex=[], blick={dreh:.1,kipp:1.1}, daten=null, cv=null, bild=0, ruhe;
 const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);
 function start(c){ gl=c.getContext('webgl2',{premultipliedAlpha:true,antialias:false}); if(!gl) return false; const s=(t,q)=>{ const x=gl.createShader(t); gl.shaderSource(x,q); gl.compileShader(x); if(!gl.getShaderParameter(x,gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(x)); return x; };
   pr=gl.createProgram(); gl.attachShader(pr,s(gl.VERTEX_SHADER,'#version 300 es\nvoid main(){ gl_Position=vec4(vec2((gl_VertexID<<1)&2,gl_VertexID&2)*2.-1.,0,1); }')); gl.attachShader(pr,s(gl.FRAGMENT_SHADER,FS)); gl.linkProgram(pr); if(!gl.getProgramParameter(pr,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(pr)); gl.useProgram(pr);

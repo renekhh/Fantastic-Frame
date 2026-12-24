@@ -163,7 +163,7 @@ $('kopie').onclick=async()=>{ try{ await navigator.clipboard.writeText($('text')
 $('zu').onclick=()=>$('dlg').close();
 // Rendering per Mail: im Shop übernimmt ein Skript das Ereignis ffv:rendering (Server rendert, Mail-System verschickt). Die Demo speichert und sendet nichts.
 $('mailknopf').onclick=()=>{ $('mailform').hidden=false; $('mailfertig').hidden=true; $('maildlg').showModal(); };
-$('mailform').onsubmit=e=>{ e.preventDefault(); const detail={mail:$('mail').value.trim(),werbung:$('werbung').checked,angaben:alleAngaben()}; const demo=document.querySelector('.ffv').dispatchEvent(new CustomEvent('ffv:rendering',{bubbles:true,cancelable:true,detail}));
+$('mailform').onsubmit=e=>{ e.preventDefault(); const detail={mail:$('mail').value.trim(),werbung:$('werbung').checked,angaben:alleAngaben(),entwurf:Object.fromEntries(['strasse','lat','lon','z1','z2','motiv','palette','haus','f','ton'].map(k=>[k,st[k]]))};   // entwurf → render/auftrag.sh const demo=document.querySelector('.ffv').dispatchEvent(new CustomEvent('ffv:rendering',{bubbles:true,cancelable:true,detail}));
   $('mailtext').textContent=demo?'So würde es weitergehen: Das Bild wird gerendert und kommt per Mail. In dieser Demo wurde nichts gespeichert und nichts verschickt.':'Danke! Dein Bild wird gerendert und kommt in Kürze per Mail.'; $('mail').value=''; $('werbung').checked=false; $('mailform').hidden=true; $('mailfertig').hidden=false; };
 for(const k of['mailzu','mailzu2']) $(k).onclick=()=>$('maildlg').close();
 
