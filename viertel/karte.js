@@ -5,7 +5,7 @@ const PLATE=226.4, Z=14, NT=2**Z;                    // Bildfläche in mm wie be
 // Farbwelten; 'neon' sind die Bambu-Filamente der Miami-Karte
 const PALETTEN={klassik:{ink:'#1c2024',land:'#2a2e31',gleis:'#8f8577',meer:'#0f7d8b',tief:'#0c6d7c',flach:'#24a0a6',flach2:'#38bdbb',sand:'#f9d48a',park:'#69a834',block:['#c9b49f','#bda792','#d3c0ab'],pink:'#f57f95',strasse:'#fbe2be',creme:'#fdeacb',sonne:'#fb8590',sonne2:'#fdaa9f'},
  neon:{ink:'#482960',land:'#52336b',gleis:'#9b9ea0',meer:'#00b1b7',tief:'#00a7ae',flach:'#2cbfc5',flach2:'#a3d8e1',sand:'#e8dbb7',park:'#3f8e43',block:['#9b9ea0','#93969a','#a5a8aa'],pink:'#f5547c',strasse:'#ffffff',creme:'#ffffff',sonne:'#f99963',sonne2:'#f99963',himmel:['#5e43b7','#f5547c']}};
-let F=PALETTEN.klassik; const palette=o=>{ F=PALETTEN[o.palette]||PALETTEN.klassik; };
+let F=PALETTEN.klassik; const palette=o=>{ F=PALETTEN[o.palette]||PALETTEN.neon; };
 const tx=lo=>(lo+180)/360*NT, ty=la=>(1-Math.asinh(Math.tan(la*Math.PI/180))/Math.PI)/2*NT;
 const mPerTile=la=>40075016.7*Math.cos(la*Math.PI/180)/NT;
 

@@ -1,9 +1,9 @@
 // Bedienung: Adresssuche, Schriftzug, Motiv, Rahmen, Bestellknopf. Braucht motive.js und karte.js.
 {
-const $=i=>document.getElementById('ffv-'+i), METER=3000, FARBE={schwarz:['Schwarz','#1d1d1f'],weiss:['Weiß','#f7f7f5'],wunsch:['Wunschfarbe','']}, WELT={klassik:['Klassik','#c9b49f','#24a0a6','#fb8590'],neon:['Neon','#5e43b7','#00b1b7','#f5547c']};
+const $=i=>document.getElementById('ffv-'+i), METER=3000, FARBE={schwarz:['Schwarz','#1d1d1f'],weiss:['Weiß','#f7f7f5'],wunsch:['Wunschfarbe','']}, WELT={neon:['Neon','#5e43b7','#00b1b7','#f5547c'],klassik:['Klassik','#c9b49f','#24a0a6','#fb8590']};
 const ANFANG={adresse:'Bahrenfelder Straße, Hamburg-Ottensen',strasse:'Bahrenfelder Straße',lat:53.5530,lon:9.9293,z1:'ottensen',z2:'hamburg',motiv:'fabrik',f:'schwarz'};
 const HH=['Hamburg','DE','Hamburg',53.5507,9.993];
-let st={...ANFANG,haus:true,ort:HH,sound:'hafen',selbst:false,palette:'klassik',ansicht:'vorn',ton:'#1f6f8b',tonname:''}, basis=null, key='', lauf=0;
+let st={...ANFANG,haus:true,ort:HH,sound:'hafen',selbst:false,palette:'neon',ansicht:'vorn',ton:'#1f6f8b',tonname:''}, basis=null, key='', lauf=0;
 // Die Vorschau in Claude darf nichts aus dem Internet laden und zeigt nur mitgelieferte Karten (Hamburg und die Beispiele)
 const ENG=!!window.claude||/claude/.test(location.hostname);
 const nurDemo=()=>{ info('Diese Vorschau kennt nur Hamburg und die Beispielstädte. Alle Adressen gehen hier: ',1); const a=document.createElement('a'); a.href='https://dein-viertel-vorschau.netlify.app'; a.target='_blank'; a.rel='noopener'; a.textContent='dein-viertel-vorschau.netlify.app'; a.style.color='inherit'; $('info').append(a); };
@@ -174,6 +174,6 @@ $('gal').replaceChildren(...BEISPIELE.map(({id,teil,...b})=>{ const t=document.c
 const sanft=()=>matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth', band=$('gal');
 const blaettern=r=>band.scrollBy({left:r*(band.clientWidth+32),behavior:sanft()}), enden=()=>{ $('zurueck').disabled=band.scrollLeft<8; $('weiter').disabled=band.scrollLeft>band.scrollWidth-band.clientWidth-8; };
 $('zurueck').onclick=()=>blaettern(-1); $('weiter').onclick=()=>blaettern(1); band.addEventListener('scroll',enden,{passive:true}); new ResizeObserver(enden).observe(band);
-async function start(d){ if(d&&d.adresse&&Array.isArray(d.ort)&&MOTIVE[d.motiv]&&FARBE[d.f]) st={...st,...d,palette:WELT[d.palette]?d.palette:'klassik',...(d.sound==='eigen'||!Sound.PACKS[d.sound]?{sound:Sound.VORSCHLAG[d.motiv],selbst:false,datei:''}:{})}; if(st.ansicht!=='3d'||!Raum.geht()) st.ansicht='vorn'; regler(); klangZeigen(); ansicht(st.ansicht); await zeige(); }
+async function start(d){ if(d&&d.adresse&&Array.isArray(d.ort)&&MOTIVE[d.motiv]&&FARBE[d.f]) st={...st,...d,palette:WELT[d.palette]?d.palette:'neon',...(d.sound==='eigen'||!Sound.PACKS[d.sound]?{sound:Sound.VORSCHLAG[d.motiv],selbst:false,datei:''}:{})}; if(st.ansicht!=='3d'||!Raum.geht()) st.ansicht='vorn'; regler(); klangZeigen(); ansicht(st.ansicht); await zeige(); }
 const hot=window.claude?.hot; hot?.snapshot?.(()=>st); hot?.ready?hot.ready(start):start(hot?.data);
 }
