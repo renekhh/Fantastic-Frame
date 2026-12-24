@@ -57,23 +57,23 @@ function stift(c,x,y,s,dunkel,hell){ const o=([a,b])=>[x+a*s,y-b*s]; return {
   fl(q){ c.fillStyle=dunkel; c.beginPath(); vorn(c,q,o); c.closePath(); c.fill(); }, li(q,w){ c.strokeStyle=dunkel; c.lineWidth=w*s; c.lineJoin='round'; c.lineCap='butt'; c.beginPath(); vorn(c,q,o); c.stroke(); },
   hell(q){ c.fillStyle=hell; c.beginPath(); vorn(c,q,o); c.closePath(); c.fill(); }, hellk(a,b,r){ c.fillStyle=hell; c.beginPath(); c.arc(...o([a,b]),r*s,0,7); c.fill(); } }; }
 
-function emblem(c,mm,S,z1,z2,motiv){
+function emblem(c,mm,S,z1,z2,motiv,nurSchrift){
   const cx=-63.5,cy=79, X=v=>S/2+v*mm, Y=v=>S/2-v*mm, W=61, li=-94;         // Mittelpunkt der Sonne, linke Kante
   const zeile=(t,cap)=>{ if(!t) return null; const px=cap*mm/.6885; c.font=`${px}px "Squada One"`; const w=c.measureText(t).width/mm; const f=Math.min(1.12,W/w); return {t,px,w:w*f,f}; };
   const a=zeile(z1,15.5), b=zeile(z2,15.5); let h=15.5; 
   // sehr lange Namen: nicht nur schmaler, sondern auch niedriger
   const klein=l=>{ if(l&&l.f<.62){ const k=Math.max(.62,l.f/.62); l.px*=k; l.f/=k; l.cap=15.5*k; } else if(l) l.cap=15.5; return l; }; klein(a); klein(b);
   const y1=cy-(a&&b?10.5:17)+(a?15.5-a.cap:0), y2=y1-1.2-(b?b.cap:0)-1.1;
-  c.save(); c.fillStyle=F.ink; c.beginPath(); c.arc(X(cx),Y(cy),31.2*mm,0,7); c.fill();
+  if(!nurSchrift){ c.save(); c.fillStyle=F.ink; c.beginPath(); c.arc(X(cx),Y(cy),31.2*mm,0,7); c.fill();
   c.beginPath(); c.arc(X(cx),Y(cy),30*mm,0,7); c.clip(); c.fillStyle=F.sonne; c.fillRect(X(cx-31),Y(cy+31),62*mm,62*mm);
   if(F.himmel) [[14,40],[5,14]].forEach(([u,o],i)=>{ c.fillStyle=F.himmel[i]; c.fillRect(X(cx-31),Y(cy+o),62*mm,(o-u)*mm); });
   else { c.fillStyle=F.sonne2; [[17,-3,14],[21,4,20],[13.2,8,27],[9,-22,-6],[5.2,-28,-12],[2,18,29],[24,-14,-4]].forEach(([y,p,q])=>{ c.beginPath(); vorn(c,[[p,y],[p+(q-p)*.3,y+.8],[q,y+.4],[q-3,y-.6],[p+4,y-.7]],([u,v])=>[X(cx+u),Y(cy+v)]); c.fill(); }); }
-  const basis=y1+(a?a.cap:0)-1; MOTIVE[motiv].z(stift(c,X(cx),Y(basis),.92*mm,F.ink,F.sonne2)); c.fillStyle=F.ink; c.fillRect(X(cx-31),Y(basis+.3),62*mm,60*mm); c.restore();
+  const basis=y1+(a?a.cap:0)-1; MOTIVE[motiv].z(stift(c,X(cx),Y(basis),.92*mm,F.ink,F.sonne2)); c.fillStyle=F.ink; c.fillRect(X(cx-31),Y(basis+.3),62*mm,60*mm); c.restore(); }
   const setz=(l,x,y,rand)=>{ if(!l) return; c.save(); c.translate(X(x),Y(y)); c.scale(l.f,1); c.font=`${l.px}px "Squada One"`; c.lineJoin='miter'; c.miterLimit=2.2;
     if(rand){ c.strokeStyle=c.fillStyle=F.ink; c.lineWidth=3.5*mm; c.strokeText(l.t,0,0); } else { c.fillStyle=c.strokeStyle=F.creme; c.lineWidth=.35*mm; c.strokeText(l.t,0,0); c.fillText(l.t,0,0); } c.restore(); };
   const xa=a?Math.max(li,Math.min(cx-a.w/2-4,li+8)):0, xb=b?Math.min(li+9+Math.max(0,(W-b.w)/2),li+W+6-b.w):0;
-  c.fillStyle=F.ink; if(a&&b) { const l=Math.max(xa,xb)-1, r=Math.min(xa+a.w,xb+b.w)+1; if(r>l) c.fillRect(X(l),Y(y1),(r-l)*mm,(y1-y2-b.cap)*mm); }
-  setz(a,xa,y1,1); setz(b,xb,y2,1); setz(a,xa,y1); setz(b,xb,y2); }
+  if(!nurSchrift){ c.fillStyle=F.ink; if(a&&b) { const l=Math.max(xa,xb)-1, r=Math.min(xa+a.w,xb+b.w)+1; if(r>l) c.fillRect(X(l),Y(y1),(r-l)*mm,(y1-y2-b.cap)*mm); }
+  setz(a,xa,y1,1); setz(b,xb,y2,1); } setz(a,xa,y1); setz(b,xb,y2); }
 
 function ecke(c,mm,S,motiv,len,km){
   const X=v=>S/2+v*mm, Y=v=>S/2-v*mm, R=PLATE/2, e=canvas(S), g=e.getContext('2d');
@@ -94,11 +94,13 @@ function schiff(c,mm,x,y,w,gross){ c.save(); c.translate(x,y); c.rotate(w); c.sc
   [0,1,2,3].forEach(i=>[-1.9,.15].forEach((v,j)=>po([[-6+i*3.1,v],[-3.3+i*3.1,v],[-3.3+i*3.1,v+1.75],[-6+i*3.1,v+1.75]],[F.pink,F.meer,F.ink,F.park][(i+j*3)%4]))); po([[-10,-1.8],[-7,-1.8],[-7,1.8],[-10,1.8]],'#fff'); po([[-9,-1],[-8.2,-1],[-8.2,1],[-9,1]],F.ink); c.restore(); }
 
 // ---------- Karte zeichnen ----------
-// Relief für die 3D-Ansicht: ist H gesetzt, fallen gemalte Schatten weg und jede Ebene schreibt ihre Höhe (mm, höchstens 9) als Grauwert
-let H=null; const HAUS0=2.8, HAUSJE=.4;   // Häuser von 2,8 bis 6,0, Straßen 2,4, Schriftzug 6,4
-function hoch(e,h){ const S=e.width, q=canvas(S), g=q.getContext('2d'), v=Math.round(h/9*255); g.drawImage(e,0,0); g.globalCompositeOperation='source-in'; g.fillStyle=`rgb(${v},${v},${v})`; g.fillRect(0,0,S,S); H.drawImage(q,0,0); }
+// Relief für die 3D-Ansicht: ist H gesetzt, fallen gemalte Schatten weg und jede Ebene schreibt ihre Höhe (mm, höchstens HMAX) als Grauwert
+let H=null; const HMAX=48, BUENDIG=2.4;   // Rahmenkante 4 mm; Straßen, Emblem und Ecke liegen bündig auf 2,4 darunter, die Häuser wachsen darüber hinaus
+const HAUSSTUFEN=[...Array.from({length:12},(_,i)=>3.6+.8*i),...Array.from({length:17},(_,i)=>14+2*i)], rund=h=>HAUSSTUFEN.reduce((a,b)=>Math.abs(b-h)<Math.abs(a-h)?b:a);   // gleiche Stufen in render/rahmen.py
+function hoch(e,h){ const S=e.width, q=canvas(S), g=q.getContext('2d'), v=Math.round(h/HMAX*255); g.drawImage(e,0,0); g.globalCompositeOperation='source-in'; g.fillStyle=`rgb(${v},${v},${v})`; g.fillRect(0,0,S,S); H.drawImage(q,0,0); }
 function auflegen(c,malen,tiefe,mm,h,oben){ const S=c.canvas.width,e=canvas(S); malen(e.getContext('2d'));
   if(H){ c.drawImage(e,0,0); let q=e; if(oben){ q=canvas(S); oben(q.getContext('2d')); } return hoch(q,h); }
+  if(!tiefe){ c.drawImage(e,0,0); return; }
   c.save(); c.shadowColor='rgba(8,14,18,.55)'; c.shadowOffsetX=tiefe*.7*mm; c.shadowOffsetY=tiefe*mm; c.shadowBlur=tiefe*.8*mm; c.drawImage(e,0,0); c.restore(); }
 async function grund(S,o){   // o: lat, lon, meter, strasse
   const mm=S/PLATE, k=PLATE/o.meter;
@@ -139,15 +141,17 @@ async function grund(S,o){   // o: lat, lon, meter, strasse
   const flaeche=r=>{ let a=0; for(let i=0,j=r.length-1;i<r.length;j=i++) a+=(r[j][0]*r[i][1]-r[i][0]*r[j][1]); return a/2; };
   const topf=[[],[],[],[]];
   for(const f of alle('building')){ let cur=null; const hm=f.p.render_height??5; for(const r of f.g){ if(r.length<3) continue; if(flaeche(r)>0||!cur){ cur={g:[r],h:hm};
-      let x=0,y=0; r.forEach(q=>{x+=q[0];y+=q[1];}); x/=r.length; y/=r.length; const [a,b]=pr([x,y]); if(a<-60||b<-60||a>S+60||b>S+60){ cur={g:[],h:hm}; continue; }
+      let x=0,y=0; r.forEach(q=>{x+=q[0];y+=q[1];}); x/=r.length; y/=r.length; const [a,b]=pr([x,y]); if(a<-60||b<-60||a>S+60||b>S+60){ cur={g:[],h:hm}; continue; } cur.x=(a-S/2)/mm; cur.y=(S/2-b)/mm; cur.o=Math.max(...r.map(q=>(S/2-pr(q)[1])/mm));
       let i=Math.floor(Math.abs(Math.sin(Math.round(x*9000)*1.7+Math.round(y*9000)*2.9))*2.999);
       if(eigen.length&&nah([x,y])<42&&Math.min(...r.map(nah))<17) i=3; topf[i].push(cur); } else cur.g.push(r); } }
   const luecke=Math.min(.62,4.4*k)*mm;
   const dach=e=>topf.forEach((t,i)=>fuell(e,t,i===3?F.pink:F.block[i],luecke));
-  // Relief: echte Gebäudehöhen in neun Stufen. Die Skala richtet sich nach dem Ausschnitt, damit Ottensen genauso lebendig wirkt wie Manhattan
-  const alleH=topf.flat().map(q=>q.h).sort((a,b)=>a-b), hoch0=Math.max(28,alleH[Math.floor(alleH.length*.985)]||0), stufe=h=>Math.round(8*Math.min(1,Math.max(0,h-4)/(hoch0-4))**.7);
-  const haeuserHoch=()=>{ for(let i=0;i<9;i++){ const t=topf.flat().filter(q=>stufe(q.h)===i); if(!t.length) continue; const e=canvas(S); fuell(e.getContext('2d'),t,'#fff',luecke); hoch(e,HAUS0+i*HAUSJE); } };
-  ebene(e=>{ fuell(e,topf.flat(),F.ink,luecke+1.1*mm); dach(e); },.45,HAUS0,dach); if(H) haeuserHoch();
+  // Relief: Höhen aus OpenStreetMap, 2,8 mm Sockel plus 0,2 mm je Meter (15 m → 5,8 mm, 100 m → 23 mm), gut 2,5-fach überhöht; stehen viele Türme im Ausschnitt, wird die Skala kleiner
+  let nadel=0, hoechst=0; const haeuserHoch=()=>{ const t=topf.flat().filter(q=>q.g.length), h=t.map(q=>q.h).sort((a,b)=>a-b), je=Math.min(.2,38/(h[Math.floor(h.length*.995)]||1));
+    for(const q of t){ q.z=2.8+je*Math.max(4,q.h); if(q.x>-100&&q.x<-22&&q.y<49) q.z=Math.min(q.z,3.4+1.6*Math.max(0,48-q.o)); }   // vor dem Emblem niedriger, damit der Schriftzug frei bleibt
+    nadel=rund(1.6+Math.max(3,...t.filter(q=>Math.hypot(q.x,q.y)<7).map(q=>q.z))); for(const q of t){ if(Math.abs(q.x)<7&&q.y<-2&&q.y>-25) q.z=Math.min(q.z,nadel+2*(-2-q.y)); q.z=rund(q.z); hoechst=Math.max(hoechst,q.z); }
+    for(const z of HAUSSTUFEN){ const u=t.filter(q=>q.z===z), v=Math.round(z/HMAX*255); if(u.length) fuell(H,u,`rgb(${v},${v},${v})`,luecke); } };
+  ebene(e=>{ fuell(e,topf.flat(),F.ink,luecke+1.1*mm); dach(e); },.45,3.6,dach); if(H) haeuserHoch();
   // Straßen mit dunkler Kante
   const fak=Math.max(.8,Math.min(1.25,2600/o.meter)), str=wege.filter(f=>BR[f.p.class]||(f.p.class==='path'&&f.p.subclass==='pedestrian')||(f.p.class==='pier'));
   const breite=f=>(BR[f.p.class]||.85)*(f.p.ramp?.7:1)*fak; str.sort((a,b)=>RANG.indexOf(a.p.class)-RANG.indexOf(b.p.class));
@@ -158,12 +162,12 @@ async function grund(S,o){   // o: lat, lon, meter, strasse
     if(best>5.2){ const x=bi%n,y=Math.floor(bi/n); let wi=0,wl=0; for(let w=0;w<24;w++){ const a=w*Math.PI/24; let l=0; for(const s of[1,-1]) for(let r=0;r<n/3;r++){ const u=Math.round(x+Math.cos(a)*r*s),v=Math.round(y+Math.sin(a)*r*s); if(!m[v*n+u]) break; l++; } if(l>wl){wl=l;wi=a;} }
       const boot=e=>schiff(e,mm,x*S/n,y*S/n,wi>Math.PI/2?wi+Math.PI:wi,Math.min(1.15,best/4.6)); H?auflegen(c,boot,0,mm,2.2):boot(c); } }
   H=null;
-  return {bild:c.canvas,hoehe:relief,strasse:eigen.length>0,haeuser:topf.flat().length,wasser:nass/n/n}; }
+  return {bild:c.canvas,hoehe:relief,nadel,hoechst:Math.max(nadel,hoechst),strasse:eigen.length>0,haeuser:topf.flat().length,wasser:nass/n/n}; }
 
 function beschriften(ziel,g,o,hoehe){   // o: meter, z1, z2, motiv, haus
   palette(o); const S=ziel.width, mm=S/PLATE, c=ziel.getContext('2d'); c.drawImage(g.bild,0,0); H=hoehe?hoehe.getContext('2d'):null; if(H) H.drawImage(g.hoehe,0,0);
-  if(o.haus){ const p=[[-3.4,.4],[0,3.8],[3.4,.4],[2.3,.4],[2.3,-2.8],[-2.3,-2.8],[-2.3,.4]], q=([a,b])=>[S/2+a*mm,S/2-b*mm]; auflegen(c,e=>{ e.lineJoin='miter'; e.beginPath(); vorn(e,p,q); e.closePath(); e.lineWidth=2.4*mm; e.strokeStyle=F.ink; e.stroke(); e.fillStyle='#fff'; e.fill(); e.fillStyle=F.ink; e.fillRect(S/2-.7*mm,S/2+.4*mm,1.4*mm,2.4*mm); },.4,mm,6.4); }
-  if(o.z1||o.z2) auflegen(c,e=>emblem(e,mm,S,o.z1,o.z2,o.motiv),.8,mm,6.4);
-  auflegen(c,e=>ecke(e,mm,S,o.motiv,500*PLATE/o.meter,.5),.6,mm,5); H=null; }
+  if(o.haus){ const p=[[-3.4,.4],[0,3.8],[3.4,.4],[2.3,.4],[2.3,-2.8],[-2.3,-2.8],[-2.3,.4]], q=([a,b])=>[S/2+a*mm,S/2-b*mm]; auflegen(c,e=>{ e.lineJoin='miter'; e.beginPath(); vorn(e,p,q); e.closePath(); e.lineWidth=2.4*mm; e.strokeStyle=F.ink; e.stroke(); e.fillStyle='#fff'; e.fill(); e.fillStyle=F.ink; e.fillRect(S/2-.7*mm,S/2+.4*mm,1.4*mm,2.4*mm); },.4,mm,g.nadel||6); }
+  if(o.z1||o.z2) { auflegen(c,e=>emblem(e,mm,S,o.z1,o.z2,o.motiv),0,mm,BUENDIG); if(H) auflegen(c,e=>emblem(e,mm,S,o.z1,o.z2,o.motiv,1),0,mm,2.8); }
+  auflegen(c,e=>ecke(e,mm,S,o.motiv,500*PLATE/o.meter,.5),0,mm,BUENDIG); H=null; }
 window.Karte={grund,beschriften,index,norm};
 }
