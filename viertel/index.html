@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<title>Dein Viertel im Rahmen</title>
+<meta name="claude:search" content="Produktvorschau für eine personalisierte Stadtkarte im Bilderrahmen. Man gibt erst die Stadt, dann die Straße ein, die Seite zeichnet daraus eine echte Karte im bunten Retro-Comic-Stil von Open-World-Game-Maps mit Schriftzug, Wahrzeichen, Rahmenfarbe und wählbarem oder eigenem Sound. Schwarze Shopseite, großer Rahmen links, Einstellungen rechts. Auch: City Map Poster Konfigurator, Kartenposter, Stadtplan personalisiert.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="viertel.css">
+<style>/* nur Demo-Umgebung: Kopf und Fuß bringt später der Shop mit */
+:root{color-scheme:dark}body{margin:0;background:#000;overflow-x:clip}
+.demo{font:700 14px/1.4 "Inter Tight",Inter,sans-serif;color:#fff;background:#000}.demo a{color:inherit}
+.demo .leiste{text-align:center;padding:8px 16px;font-size:13px;border-bottom:1px solid #222}
+.demo .in{box-sizing:border-box;max-width:1240px;margin:auto;padding:16px max(16px,4vw);display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between;align-items:center}
+/* Logo in Form und Schrift wie im Shop, nur als Sonnenuntergang eingefärbt */
+.demo .logo{display:block;height:56px;aspect-ratio:419/160;background:linear-gradient(180deg,#8d6bff 18%,#f5547c 50%,#f99963 78%);-webkit-mask:url(logo.png) center/contain no-repeat;mask:url(logo.png) center/contain no-repeat}.demo.fuss{background:#efefef;color:#000}</style></head><body>
+<header class="demo"><div class="leiste">Demo: Es wird noch nichts bestellt</div><div class="in"><a href="https://www.fantasticframes.com"><span class="logo" role="img" aria-label="Fantastic Frames"></span></a><a href="https://www.fantasticframes.com">Zum Shop</a></div></header>
+<!-- Baustein Anfang: dieser Teil kommt später als Abschnitt ins Shopify-Theme -->
+<div class="ffv"><div class="w haupt">
+ <section class="kopf"><p class="ober">Deine Hood als Game-Map. Mit deinem Sound.</p><h1>Dein Viertel im Rahmen</h1><p class="mut">Dein echter Stadtplan im Stil der Karten aus Open-World-Games. Stadt und Straße eingeben, fertig, weltweit. Der Lautsprecher spielt dazu deinen Sound.</p>
+  <form id="ffv-suche" autocomplete="off"><div class="feld"><label for="ffv-stadt">Stadt oder Ort</label><input type="text" id="ffv-stadt" role="combobox" aria-expanded="false" aria-controls="ffv-stadtliste" aria-autocomplete="list" placeholder="z. B. Hamburg"><div class="liste" id="ffv-stadtliste" role="listbox" aria-label="Städte" hidden></div></div>
+   <div class="feld"><label for="ffv-adresse">Straße und Hausnummer</label><div class="zeile"><input type="text" id="ffv-adresse" role="combobox" aria-expanded="false" aria-controls="ffv-liste" aria-autocomplete="list" placeholder="z. B. Bahrenfelder Straße"><button class="tuerkis" id="ffv-los">Zeigen</button></div><div class="liste" id="ffv-liste" role="listbox" aria-label="Straßen" hidden></div></div></form><p id="ffv-info" role="status"></p></section>
+ <section class="bild" aria-label="Vorschau"><div class="wand"><div class="ansicht" id="ffv-ansicht" role="group" aria-label="Ansicht"><button type="button" data-a="vorn">Von vorne</button><button type="button" data-a="3d">In 3D</button></div>
+  <div class="raumbox" id="ffv-raumbox" hidden><canvas id="ffv-raum" width="1000" height="1000" tabindex="0" role="img" aria-label="Rahmen schräg von oben, mit Ziehen oder Pfeiltasten drehen"></canvas><div class="laedt" id="ffv-raumlaedt">3D-Ansicht wird gebaut …</div><p class="mut klein">Auf dem Bild ziehen zum Drehen, daneben scrollen</p></div>
+  <div class="rahmen" id="ffv-rahmen"><canvas id="ffv-karte" width="1400" height="1400" role="img" aria-label="Karte im Rahmen"></canvas><div class="laedt" id="ffv-laedt">Karte wird gezeichnet …</div></div>
+  <button type="button" class="hoeren" id="ffv-hoeren" aria-label="Sound anhören"><i aria-hidden="true"></i><span id="ffv-hoertext">Sound anhören</span></button>
+  <div class="unter"><span>Vorschau, Farben im Druck können abweichen</span><span>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap-Mitwirkende</a>, <a href="https://openfreemap.org">OpenFreeMap</a>, <a href="https://www.geonames.org">GeoNames</a>, <a href="https://www.openplzapi.org">OpenPLZ</a></span></div></div></section>
+ <section class="regler">
+  <div class="zwei"><div><label for="ffv-z1">Schriftzug oben</label><input type="text" id="ffv-z1" maxlength="24"></div><div><label for="ffv-z2">Schriftzug unten</label><input type="text" id="ffv-z2" maxlength="24"></div></div>
+  <div><h3 id="ffv-mt">Motiv</h3><div class="motive" id="ffv-motive" role="group" aria-labelledby="ffv-mt"></div></div>
+  <div><h3 id="ffv-st">Sound</h3><div class="sounds" id="ffv-sounds" role="group" aria-labelledby="ffv-st"></div>
+   <label class="ablage" id="ffv-ablage" for="ffv-datei"><input type="file" id="ffv-datei" accept="audio/*,.mp3,.m4a,.wav,.ogg"><b>Eigenen Sound hochladen</b><small>MP3, M4A oder WAV, bis 30 MB. Nur Aufnahmen, die du verwenden darfst.</small></label>
+   <div class="eigen" id="ffv-eigen" hidden><button type="button" id="ffv-eigenplay" data-s="eigen"><i aria-hidden="true"></i><span><span id="ffv-eigenname"></span><small id="ffv-eigendauer"></small></span></button><button type="button" id="ffv-eigenweg">Entfernen</button></div>
+   <p class="mut klein" id="ffv-klanginfo" role="status"></p></div>
+  <div><h3 id="ffv-wt">Kartenfarben</h3><div class="farben" id="ffv-welten" role="group" aria-labelledby="ffv-wt"></div></div>
+  <div><h3 id="ffv-rt">Rahmen</h3><div class="farben" id="ffv-farben" role="group" aria-labelledby="ffv-rt"></div>
+   <div class="wunsch" id="ffv-wunsch" hidden><input type="color" id="ffv-ton" aria-label="Wunschfarbe wählen"><input type="text" id="ffv-tonname" maxlength="40" placeholder="z. B. RAL 5018" aria-label="Farbton oder RAL-Nummer"><p class="mut klein">Wir lackieren den Rahmen in deinem Ton, gegen Aufpreis. Die Vorschau zeigt ihn nur ungefähr.</p></div></div>
+  <label class="check" for="ffv-haus"><input type="checkbox" id="ffv-haus" checked>Adresse mit kleinem Haus markieren</label>
+  <div class="kauf"><dl id="ffv-fazit"></dl><button class="tuerkis" id="ffv-bestellen">Diesen Rahmen bestellen</button><button type="button" id="ffv-mailknopf">Fotorealistisches Bild per Mail</button><p class="mut klein">Prototyp: Es wird noch nichts bestellt, der Preis steht noch nicht fest.</p></div>
+ </section></div><section class="bsp" id="ffv-beispiele"><div class="w galkopf"><div><p class="ober">Zwölf Straßen, zwölf Karten</p><h2>Beispiele aus aller Welt</h2><p class="mut">Durchswipen, antippen und oben weiter anpassen.</p></div><div class="pfeile"><button type="button" id="ffv-zurueck" aria-label="Vorherige Beispiele">←</button><button type="button" id="ffv-weiter" aria-label="Weitere Beispiele">→</button></div></div><div class="w"><div class="gal" id="ffv-gal"></div></div></section>
+<dialog id="ffv-dlg" aria-labelledby="ffv-dt"><h2 id="ffv-dt">So käme die Bestellung an</h2><p class="mut">Hier würde der Warenkorb folgen. Zum Testen kannst du die Angaben kopieren.</p><textarea id="ffv-text" readonly aria-label="Bestellangaben"></textarea><div class="farben"><button id="ffv-kopie">Kopieren</button><button class="weiss" id="ffv-zu">Schließen</button></div></dialog>
+<dialog id="ffv-maildlg" aria-labelledby="ffv-mdt"><h2 id="ffv-mdt">Dein Rahmen als Foto</h2><form id="ffv-mailform"><p class="mut">Wir rendern deinen Entwurf fotorealistisch und schicken dir das Bild per Mail, kostenlos und unverbindlich.</p>
+ <div><label for="ffv-mail">E-Mail-Adresse</label><input type="email" id="ffv-mail" required autocomplete="email" placeholder="name@beispiel.de"></div>
+ <label class="check lang" for="ffv-werbung"><input type="checkbox" id="ffv-werbung">Schickt mir auch Neuigkeiten und Angebote. Freiwillig, jederzeit abbestellbar.</label>
+ <p class="mut klein">Ohne Häkchen nutzen wir deine Adresse nur für dieses Bild. Demo: Es wird nichts gespeichert oder verschickt.</p>
+ <div class="farben"><button type="button" id="ffv-mailzu">Abbrechen</button><button class="tuerkis">Bild anfordern</button></div></form>
+ <div id="ffv-mailfertig" role="status" hidden><p id="ffv-mailtext"></p><br><div class="farben"><button type="button" class="weiss" id="ffv-mailzu2">Schließen</button></div></div></dialog></div>
+<!-- Baustein Ende -->
+<footer class="demo fuss"><div class="in"><span>© Fantastic Frames</span><a href="https://www.fantasticframes.com">www.fantasticframes.com</a></div></footer>
+<script src="motive.js"></script><script src="karte.js"></script><script src="raum.js"></script><script src="sound.js"></script><script src="beispiele.js"></script><script src="viertel.js"></script>
+</body></html>

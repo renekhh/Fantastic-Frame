@@ -1,0 +1,1331 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>City Frame Hamburg</title>
+<meta name="claude:search" content="Interaktiver 3D-Konfigurator für einen Bilderrahmen mit 3D-gedrucktem Stadtrelief von Hamburg. Man wählt Maßstab und Ausschnitt, setzt Wahrzeichen wie Elbphilharmonie, Michel, Fernsehturm und Millerntor-Stadion auf das Relief, prüft die Druckbarkeit und hört einen passenden Stadtklang. Ähnlich wie 3D City Maps oder Stadtrelief-Wandbilder.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+ --bg:light-dark(#ffffff,#0f1a24);--ink:light-dark(#121a22,#e8eef3);--mut:light-dark(#566270,#9fb0bf);
+ --sea:#0f3550;--panel:light-dark(#f3f5f7,#16242f);--line:light-dark(#d8dee4,#2a3a47);--acc:#e8452c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Semi Condensed",Barlow,sans-serif;line-height:1.05;margin:0}
+header{background:var(--sea);color:#fff;padding:18px 20px 16px}
+header .in{max-width:1400px;margin:0 auto;display:flex;flex-wrap:wrap;gap:6px 24px;align-items:baseline;justify-content:space-between}
+header h1{font-size:clamp(30px,4vw,44px);font-weight:700}
+header p{margin:0;color:#c7d6e2}
+.app{max-width:1400px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) 370px;min-height:calc(100vh - 140px)}
+@media(max-width:900px){.app{grid-template-columns:minmax(0,1fr)}}
+#stage{position:sticky;top:0;align-self:start;height:calc(100vh - 80px);min-height:420px;background:#dfe6ec;touch-action:none;overflow:hidden}
+@media(max-width:900px){#stage{position:relative;height:62vh}}
+#c{position:absolute;inset:0;width:100%;height:100%;display:block;outline:none}
+#load{position:absolute;inset:0;display:grid;place-items:center;font-weight:600;color:#566270}
+.tag{position:absolute;left:0;top:0;pointer-events:none;transform:translate(-50%,-130%);background:#121a22e6;color:#fff;font:600 13px/1 Barlow,sans-serif;padding:5px 8px;border-radius:4px;white-space:nowrap}
+.tag.on{background:var(--acc)}
+.hint{position:absolute;left:12px;bottom:12px;right:12px;font-size:13px;color:#566270;pointer-events:none}
+.views{position:absolute;right:12px;top:12px;display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+.fmt{position:absolute;left:12px;top:12px;display:flex;flex-direction:column;gap:6px;max-width:58%}
+.fmt .frow{display:flex;flex-wrap:wrap;gap:6px}
+aside{background:var(--panel);border-left:1px solid var(--line);padding:18px 18px 28px;display:flex;flex-direction:column;gap:22px}
+@media(max-width:900px){aside{border-left:0;border-top:1px solid var(--line)}}
+aside h2{font-size:22px;margin-bottom:10px}
+.lm{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px;border-radius:8px;border:2px solid transparent;cursor:pointer;background:var(--bg)}
+.lm+.lm{margin-top:8px}
+.lm.sel{border-color:var(--acc)}
+.lm .sw{width:44px;height:44px;border-radius:6px;display:grid;place-items:center;color:#fff;font:700 15px "Barlow Semi Condensed",sans-serif}
+.lm b{display:block;font-weight:600;line-height:1.2}
+.lm small{color:var(--mut);font-size:13px;line-height:1.3;display:block}
+.lm small.out{color:var(--acc)}
+button{font:600 15px Barlow,sans-serif;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible,.lm:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#stage button{min-height:36px;padding:0 10px;font-size:13px;background:#ffffffe0;color:#121a22;border-color:#0002}
+#stage button.on{background:#121a22;color:#fff}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+label.sl[hidden]{display:none}
+label.sl{display:grid;grid-template-columns:70px minmax(0,1fr) 52px;align-items:center;gap:10px;font-size:15px;margin-top:6px}
+input[type=range]{width:100%;accent-color:var(--acc);height:32px}
+#selbox{border-top:1px solid var(--line);padding-top:14px;margin-top:14px}
+#selbox[hidden]{display:none}
+#selbox h3{font-size:19px;margin-bottom:4px}
+.note{font-size:14px;color:var(--mut);margin:8px 0 0}
+.facts{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;font-size:15px;margin:0}
+.facts dt{color:var(--mut)}.facts dd{margin:0;font-weight:600}
+.facts dd.warn{color:var(--acc)}
+#snd{width:100%;justify-content:center;display:flex;align-items:center;gap:10px;font-size:16px}
+.eq{display:inline-flex;gap:2px;height:16px;align-items:flex-end}
+.eq i{width:3px;background:currentColor;height:30%}
+.playing .eq i{animation:eq .8s infinite ease-in-out alternate}
+.playing .eq i:nth-child(2){animation-delay:-.3s}.playing .eq i:nth-child(3){animation-delay:-.6s}
+@keyframes eq{to{height:100%}}
+@media(prefers-reduced-motion:reduce){.playing .eq i{animation:none;height:80%}}
+footer{background:var(--sea);color:#c7d6e2;font-size:13px;padding:14px 20px}
+footer .in{max-width:1400px;margin:0 auto;display:flex;flex-wrap:wrap;gap:6px 20px;justify-content:space-between}
+footer a{color:#fff}
+#out{width:100%;font:13px/1.4 ui-monospace,monospace;height:110px;margin-top:8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:8px}
+#out[hidden],#undo[hidden]{display:none}
+</style>
+</head>
+<body>
+<header><div class="in">
+ <h1>City Frame Hamburg</h1>
+ <p>3D-Stadtrelief für den Fantastic Frame · Bildfläche 226,4 × 226,4 mm · Prototyp</p>
+</div></header>
+
+<main class="app">
+ <section id="stage" aria-label="3D-Vorschau des Rahmens">
+  <canvas id="c" tabindex="0"></canvas>
+  <div id="tags"></div>
+  <div id="load">Lade Karte …</div>
+  <div class="fmt" id="fmts"></div>
+  <div class="views">
+   <button data-v="top">Von vorn</button><button data-v="tilt">Schräg</button><button data-v="low">Flach</button>
+   <button id="reset">Zurücksetzen</button><button id="undo" hidden>Rückgängig</button>
+  </div>
+  <div class="hint">Wahrzeichen antippen zum Auswählen · Ziehen dreht die Ansicht · Zwei Finger / Mausrad zoomt</div>
+ </section>
+
+ <aside>
+  <div>
+   <h2>Wahrzeichen</h2>
+   <div id="lms"></div>
+   <div id="selbox" hidden>
+    <h3 id="selname"></h3>
+    <label class="sl" hidden>Drehen <input type="range" id="rot" min="0" max="359" step="1"><span id="rotv"></span></label>
+    <label class="sl">Größe <input type="range" id="scl" min="0.3" max="3" step="0.05"><span id="sclv"></span></label>
+    <div class="row" style="margin-top:8px">
+     <button id="home" title="Originalgröße">Originalgröße</button>
+     <button id="play1">Klang anhören</button>
+     <button id="rem">Entfernen</button>
+    </div>
+   </div>
+  </div>
+
+  <div>
+   <h2>Druckbarkeit</h2>
+   <dl class="facts" id="facts"></dl>
+   <div class="row" style="margin-top:10px">
+    <button id="chk">Druckprüfung zeigen</button>
+    <button id="spk">Lautsprecher zeigen</button>
+   </div>
+   <p class="note">Rot: schmaler als 0,8 mm (zwei Bahnen der 0,4-mm-Düse), wird nicht gedruckt. Aneinandergebaute Häuser bleiben als Block stehen.
+   Rote Flächen an Wahrzeichen: Überhang flacher als 45° (etwa 60° mit Toleranz), der ohne Stützen in der Luft hängen würde.</p>
+  </div>
+
+  <div>
+   <h2>Klangfläche</h2>
+   <p class="note" style="margin:0 0 10px">Wasser oder Grün offen drucken: darunter liegt farbiger Stoff, der Schall des Lautsprechers geht durch.</p>
+   <div class="row" id="opens"></div>
+   <div class="row" id="halts" style="margin-top:8px"></div>
+   <div id="grids" hidden>
+    <label class="sl">Raster <input type="range" id="gp" min="2" max="10" step="0.5"><span id="gpv"></span></label>
+    <label class="sl">Steg <input type="range" id="gw" min="0.8" max="2.4" step="0.1"><span id="gwv"></span></label>
+    <label class="sl">Höhe <input type="range" id="gh" min="0.4" max="1.6" step="0.2"><span id="ghv"></span></label>
+    <p class="note" id="gnote"></p>
+   </div>
+   <div class="row" id="stoffs" style="margin-top:8px"></div>
+   <dl class="facts" id="klang" style="margin-top:10px"></dl>
+  </div>
+
+  <div>
+   <h2>Rahmen &amp; Karte</h2>
+   <div class="row" id="frames"></div>
+   <div class="row" id="styles" style="margin-top:8px"></div>
+   <div class="row" id="lmcols" style="margin-top:8px"></div>
+  </div>
+
+  <div>
+   <h2>City Sound</h2>
+   <button id="snd" class="pri"><span class="eq"><i></i><i></i><i></i></span><span id="sndt">Stadtklang abspielen</span></button>
+   <p class="note">Der Lautsprecher im Rahmen spielt den Klang der gewählten Orte: Hafen und Möwen als Grundton, dazu Glocken vom Michel, Stadionchor vom Millerntor, Orgel aus der Elphi, Wind am Fernsehturm. Im Volkspark: Stadionatmosphäre, HSV-Rufe und Stadionhorn. In St. Pauli: Jahrmarktsorgel vom DOM, Stadionchor vom Millerntor, Clubbass vom Kiez. Hier synthetisch erzeugt, im Produkt echte Aufnahmen.</p>
+  </div>
+
+  <div>
+   <h2>Für die Fertigung</h2>
+   <div class="row"><button id="stl" class="pri">Als STL exportieren</button><button id="copy">Konfiguration kopieren</button><button id="glb" title="Ganze Szene mit Rahmen, benannten Materialien und der aktuellen Kamera, zum fotorealistischen Rendern in Blender">3D-Szene für Blender (GLB)</button><button id="blender" title="Schickt die aktuelle Ansicht direkt an Blender auf diesem Rechner (Add-on City Frame, Empfang gestartet)">An Blender senden</button></div>
+   <div class="row" id="meshes" aria-label="Netzfeinheit"></div>
+   <p class="note">Netzfeinheit der Wahrzeichen: feiner heißt rundere Kurven, glatteres Stadiondach und Elphi-Welle, aber größere Dateien und längere Rechenzeit.</p>
+   <p class="note" id="stlmsg" aria-live="polite"></p>
+   <textarea id="out" readonly hidden></textarea>
+   <p class="note">Positionen in mm ab Bildmitte. Daraus entsteht die Druckdatei: Relief plus gewählte Wahrzeichen.</p>
+  </div>
+ </aside>
+</main>
+
+<footer><div class="in">
+ <span>Kartendaten © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap-Mitwirkende</a> (ODbL) · Rahmen aus der STEP-Datei des Fantastic Frame</span>
+ <span>Wahrzeichen vereinfacht modelliert</span>
+</div></footer>
+
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+"three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
+import {GLTFExporter} from 'three/addons/exporters/GLTFExporter.js';
+{
+const $ = id => document.getElementById(id);
+// Maße aus cad/analyse/ANALYSE.md (STEP-Datei)
+const PLATE = 226.4;          // Bildfläche / Tasche
+const CARRIER = 1.14;         // Oberkante Trägerplatte (Z)
+const RELIEF = 1.6;           // Sockelstärke des Reliefs
+const GROUND = CARRIER + RELIEF;
+const LIP = 7.08;             // Vorderkante Rahmen (Z)
+const MINW = 0.8;             // kleinste druckbare Breite (mm)
+const FORMATS = {
+  detail:     {grp:'hafen', file:'hamburg_detail.json',     name:'Detail 1:4.000',     sub:'0,9 km · Hafen bis Michel'},
+  alle:       {grp:'hafen', file:'hamburg_alle.json',       name:'Alle vier 1:11.500', sub:'2,6 km · Elphi, Michel, Millerntor und Fernsehturm am echten Ort, Höhen 1,5-fach'},
+  uebersicht: {grp:'hafen', file:'hamburg_uebersicht.json', name:'Übersicht 1:12.500', sub:'2,8 km · alle vier am echten Ort'},
+  vp2500:     {grp:'volkspark', file:'hamburg_volkspark_2500.json', name:'Nah 1:2.500',  sub:'0,57 km · Stadion groß, Barclays Arena, Trainingsplätze und Parkplätze'},
+  vp4000:     {grp:'volkspark', file:'hamburg_volkspark_4000.json', name:'Mittel 1:4.000', sub:'0,9 km · Stadion, Barclays Arena und Volkspark'},
+  vp6000:     {grp:'volkspark', file:'hamburg_volkspark_6000.json', name:'Weit 1:6.000',  sub:'1,4 km · Volkspark mit Umgebung, Höhen 1,5-fach'},
+  sp5000:     {grp:'stpauli', file:'hamburg_stpauli_5000.json', name:'Nah 1:5.000',  sub:'1,1 km · DOM auf dem Heiligengeistfeld über dem Lautsprecher, Millerntor, Tanzende Türme'},
+  sp7500:     {grp:'stpauli', file:'hamburg_stpauli_7500.json', name:'Weit 1:7.500', sub:'1,7 km · mit Reeperbahn, Landungsbrücken und Elbe, Höhen 1,5-fach'},
+};
+const GROUPS = {hafen:'Hafen & City', volkspark:'Volkspark (HSV)', stpauli:'St. Pauli & DOM'};
+const lastOf = {};   // zuletzt gewählte Zoomstufe je Motiv
+
+/* ---------- Szene ---------- */
+const canvas = $('c'), stage = $('stage');
+const renderer = new THREE.WebGLRenderer({canvas, antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(35, 1, 1, 4000);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8899aa, 1.6));
+const sun = new THREE.DirectionalLight(0xffffff, 2.2);
+sun.position.set(-160, 260, 140);
+sun.castShadow = true;
+sun.shadow.mapSize.set(4096, 4096);
+Object.assign(sun.shadow.camera, {left:-140, right:140, top:140, bottom:-140, near:50, far:800});
+sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.2;
+scene.add(sun);
+const world = new THREE.Group(); world.position.y = GROUND; scene.add(world);
+
+/* ---------- Geometrie-Helfer ---------- */
+function pushTri(pos, a, b, c, want){
+  const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];
+  const nx=uy*vz-uz*vy, ny=uz*vx-ux*vz, nz=ux*vy-uy*vx;
+  if (nx*want[0]+ny*want[1]+nz*want[2] < 0) pos.push(...a,...c,...b); else pos.push(...a,...b,...c);
+}
+// Geschlossener Körper aus Ringen gleicher Punktzahl übereinander: [[ring (x,y flach), y], …] von unten nach oben
+function loftRings(levels){
+  const pos=[], r0=levels[0][0], n=r0.length/2; let cx=0, cy=0; for (let i=0;i<n;i++){ cx+=r0[2*i]; cy+=r0[2*i+1]; } cx/=n; cy/=n;
+  for (let k=0;k+1<levels.length;k++){ const [a,ya]=levels[k], [b,yb]=levels[k+1];
+    for (let i=0;i<n;i++){ const j=(i+1)%n, want=[(a[2*i]+a[2*j])/2-cx, 0, -((a[2*i+1]+a[2*j+1])/2-cy)];
+      const A=[a[2*i],ya,-a[2*i+1]], B=[a[2*j],ya,-a[2*j+1]], C=[b[2*j],yb,-b[2*j+1]], D=[b[2*i],yb,-b[2*i+1]];
+      pushTri(pos,A,B,C,want); pushTri(pos,A,C,D,want); } }
+  const L=levels[levels.length-1]; capTris(pos,[r0],levels[0][1],false); capTris(pos,[L[0]],L[1],true);
+  return pos;
+}
+const vec2 = r => { const o=[]; for (let i=0;i<r.length;i+=2) o.push(new THREE.Vector2(r[i], r[i+1])); return o; };
+function capTris(pos, rings, y, up=true, yf=null){
+  const outer = vec2(rings[0]); if (outer.length<3) return;
+  const holes = rings.slice(1).map(vec2).filter(h=>h.length>2);
+  const all = outer.concat(...holes), Y = v => yf ? yf(v.x) : y;
+  const tris = THREE.ShapeUtils.triangulateShape(outer, holes).map(t=>t.map(i=>[all[i].x, Y(all[i]), -all[i].y]));
+  // Eine Ausrichtung für den ganzen Deckel (nach dem größten Dreieck), damit auch entartete Dreiecke passen
+  let best=0, flip=false;
+  for (const [a,b,c] of tris){ const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];
+    const ny=uz*vx-ux*vz, ar=Math.abs(ny); if (ar>best){ best=ar; flip=(ny<0)===up; } }
+  for (const [a,b,c] of tris) flip ? pos.push(...a,...c,...b) : pos.push(...a,...b,...c);
+}
+function wallTris(pos, rings, y0, y1){
+  rings.forEach((r, ri) => {
+    const pts = vec2(r); if (pts.length<3) return;
+    const s = (ri===0) === !THREE.ShapeUtils.isClockWise(pts) ? 1 : -1;
+    for (let i=0;i<pts.length;i++){
+      const p=pts[i], q=pts[(i+1)%pts.length], dx=q.x-p.x, dy=q.y-p.y, want=[dy*s,0,dx*s];
+      const a=[p.x,y0,-p.y], b=[q.x,y0,-q.y], c=[q.x,y1,-q.y], d=[p.x,y1,-p.y];
+      pushTri(pos,a,b,c,want); pushTri(pos,a,c,d,want);
+    }
+  });
+}
+function geo(pos){ const g=new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos,3)); g.computeVertexNormals(); return g; }
+function ribbon(pos, l, w, y){
+  for (let i=0;i<l.length-2;i+=2){
+    const x0=l[i],y0=l[i+1],x1=l[i+2],y1=l[i+3], dx=x1-x0, dy=y1-y0, L=Math.hypot(dx,dy)||1;
+    const nx=-dy/L*w/2, ny=dx/L*w/2, ex=dx/L*w/2*0.9, ey=dy/L*w/2*0.9;
+    pushTri(pos,[x0-nx-ex,y,-(y0-ny-ey)],[x1-nx+ex,y,-(y1-ny+ey)],[x1+nx+ex,y,-(y1+ny+ey)],[0,1,0]);
+    pushTri(pos,[x0-nx-ex,y,-(y0-ny-ey)],[x1+nx+ex,y,-(y1+ny+ey)],[x0+nx-ex,y,-(y0+ny-ey)],[0,1,0]);
+  }
+}
+const mat = (color, o={}) => new THREE.MeshStandardMaterial({color, roughness:0.85, metalness:0, ...o});
+
+/* ---------- Rahmen (echtes CAD-Netz) ---------- */
+const frameMat = mat(0x1d1d1f, {roughness:0.55});
+const backMat = mat(0x2a2a2c, {roughness:0.8});
+function decode(part){
+  const b = s => Uint8Array.from(atob(s), c=>c.charCodeAt(0)).buffer;
+  const p = new Int16Array(b(part.p)), idx = part.i32 ? new Uint32Array(b(part.i)) : new Uint16Array(b(part.i));
+  const pos = new Float32Array(p.length);
+  for (let i=0;i<p.length;i+=3){ pos[i]=p[i]/100; pos[i+1]=p[i+2]/100; pos[i+2]=-p[i+1]/100; } // (X,Y,Z) → (X,Z,−Y)
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos,3)); g.setIndex(new THREE.BufferAttribute(idx,1));
+  const flat = g.toNonIndexed(); flat.computeVertexNormals(); return flat;
+}
+async function loadFrame(){
+  try{
+    const d = await (await fetch('rahmen.json')).json();
+    for (const [k,m] of [['rahmen',frameMat],['rueckwand',backMat]]){ const o=new THREE.Mesh(decode(d[k]), m); o.castShadow=o.receiveShadow=true; scene.add(o); }
+  }catch(e){ // Ersatz: einfacher Kasten
+    const o=new THREE.Mesh(new THREE.BoxGeometry(250.7,49,250.7), frameMat); o.position.y=LIP-24.5-0.1; scene.add(o);
+  }
+}
+
+const STYLES = {
+  papier:{name:'Papier', plate:0xf3f0e9, bld:0xffffff, road:0xe7e2d8, water:0x8fb3cf, park:0xdbe1cf},
+  weiss: {name:'Ganz weiß', plate:0xf6f6f4, bld:0xffffff, road:0xf6f6f4, water:0xe9eaea, park:0xf6f6f4},
+  hafen: {name:'Hafen', plate:0xe8e2d6, bld:0xd6cfc2, road:0xfbfaf7, water:0x2f6f9f, park:0x93bd82},
+  nacht: {name:'Nacht', plate:0x2b2f35, bld:0x4d535b, road:0x3c4249, water:0x0f2740, park:0x2f3b33},
+};
+const FRAMES = {schwarz:{name:'Schwarz',c:0x1d1d1f}, weiss:{name:'Weiß',c:0xf1f1ef}, eiche:{name:'Eiche',c:0xb88b5c}};
+const mats = {plate:mat(0xf3f0e9), bld:mat(0xffffff), road:mat(0xe4dfd4), water:mat(0x8fb3cf,{roughness:0.35}), park:mat(0xdbe1cf),
+  bad:mat(0xe8452c,{emissive:0x5a0d05}), fab:mat(0x2c5a86,{roughness:1}), fabW:mat(0x2c5a86,{roughness:1}), spk:new THREE.MeshBasicMaterial({color:0xe8452c, transparent:true, opacity:0.28, depthWrite:false})};
+
+/* ---------- Wahrzeichen ---------- */
+let F=1, H=1; // mm pro Meter (Grundriss / Höhe) inkl. Größe des Wahrzeichens
+// Netzfeinheit der Wahrzeichen: Faktor für Rundungen, Kissendach, Elphi-Welle, Riesenrad.
+// Bewusst kantige Formen (Achteck-Turm, Säulen) bleiben wie sie sind.
+const MESH = {grob:['Grob',0.5], normal:['Normal',1], fein:['Fein',2], sehrfein:['Sehr fein',3]};
+let Q = 1;
+const seg = n => Math.max(6, Math.round(n*Q));
+const C = {brick:0x8f4632, brick2:0xa45a40, copper:0x5f9f89, stone:0xe9e1cf, glass:0xcfe0ea, dark:0x2c3a44, conc:0xd9d6cf, white:0xf5f5f2, gold:0xd9a640, pitch:0x3f8f3a, brown:0x5a3a28, red:0xc8372d, hsv:0x1d4f91, facade:0xd8dadd, yellow:0xe8b931, blue:0x3d7cc9, pink:0xd9577f, tdark:0x3a4350};
+const M = Object.fromEntries(Object.entries(C).map(([k,v])=>[k, mat(v, k==='glass'?{roughness:0.15,metalness:0.35}:k==='gold'?{metalness:0.7,roughness:0.3}:{})]));
+const noExp = o => (o.userData.noExport=true, o);
+function part(g, m, x=0, y=0, z=0){ const o=new THREE.Mesh(g,m); o.position.set(x,y,z); o.castShadow=o.receiveShadow=true; return o; }
+const rr = r => Math.max(r*F, MINW/2);                 // Radius, nie dünner als druckbar
+const cyl = (r0,r1,h,s=24)=>new THREE.CylinderGeometry(rr(r1),rr(r0),h*H, s>=16?seg(s):s);
+const box = (x,y,z)=>new THREE.BoxGeometry(Math.max(x*F,MINW),y*H,Math.max(z*F,MINW));
+
+function buildElphi(foot){
+  const g = new THREE.Group();
+  const ring = (foot ? foot.r_m : [-66,24,40,32,47,-50,-65,3]).map(v=>v*F);
+  const brickH = 37*H, gapH = 3*H;
+  const pos=[]; wallTris(pos,[ring],0,brickH); capTris(pos,[ring],brickH); capTris(pos,[ring],0,false); g.add(part(geo(pos), M.brick));
+  const p2=[]; wallTris(p2,[shrink(ring, 2*F)],brickH,brickH+gapH); g.add(noExp(part(geo(p2), M.dark)));
+  const d0 = densify(ring, 4*F/Q), xs=d0.filter((_,i)=>i%2===0), minX=Math.min(...xs), maxX=Math.max(...xs);
+  // Dach in schmalen Streifen quer zur Welle: die Fläche folgt der Welle und bleibt geschlossen
+  const NC=seg(60), cuts = Array.from({length:NC-1}, (_,i)=>minX+(maxX-minX)*(i+1)/NC), dense = stripRing(d0, cuts);
+  // Dachprofil von West nach Ost (Höhe in m): Spitze 110 m an der Westspitze, dann Wellen hinab nach Osten
+  const PT=[0,0.1,0.32,0.55,0.78,1], PH=[102,110,87,99,83,90];
+  const wave = x => { const t=Math.min(1,Math.max(0,(x-minX)/(maxX-minX))); let i=0; while(i<PT.length-2 && t>PT[i+1]) i++;
+    const u=(t-PT[i])/(PT[i+1]-PT[i]), sm=u*u*(3-2*u); return (PH[i]+(PH[i+1]-PH[i])*sm)*H; };
+  const y0 = brickH+gapH, pts = vec2(dense), pg=[], s = THREE.ShapeUtils.isClockWise(pts)?-1:1;
+  for (let i=0;i<pts.length;i++){
+    const p=pts[i], q=pts[(i+1)%pts.length], dx=q.x-p.x, dy=q.y-p.y, want=[dy*s,0,dx*s];
+    pushTri(pg,[p.x,y0,-p.y],[q.x,y0,-q.y],[q.x,wave(q.x),-q.y],want); pushTri(pg,[p.x,y0,-p.y],[q.x,wave(q.x),-q.y],[p.x,wave(p.x),-p.y],want);
+  }
+  const roof=[]; waveCap(roof, dense, [minX,...cuts,maxX], x=>wave(x)+0.02, true);
+  g.add(noExp(part(geo(pg), M.glass))); g.add(noExp(part(geo(roof), M.white)));
+  for (let k=1;k<4;k++){ const bp=[]; wallTris(bp,[shrink(dense,-0.02)], y0+k*9*H, y0+k*9*H+0.25); g.add(noExp(part(geo(bp), M.dark))); }
+  // Druckkörper des Glasaufbaus: über der Plaza-Fuge, die drei dunklen Geschosslinien werden umlaufende Fugen
+  const G=Math.max(0.4, 0.25*H*4), lines=[1,2,3].map(k=>y0+k*9*H), inset=shrink(dense, 0.4), exo=[];
+  const prism=(r,a,b)=>{ const q=[]; wallTris(q,[r],a,b); capTris(q,[r],b); capTris(q,[r],a,false); return q; };
+  // Fuge: unten waagerecht, oben 45° zurück auf die volle Kontur – so hängt nichts in der Luft
+  let yb=y0; for (const L of lines){ exo.push(prism(dense, yb, L-G/2)); exo.push(prism(inset, L-G/2-0.05, L+G/2+0.05));
+    exo.push(loftRings([[inset, L+G/2], [dense, L+G/2+0.4]])); yb=L+G/2+0.4; }
+  const ex=[];
+  for (let i=0;i<pts.length;i++){
+    const p=pts[i], q=pts[(i+1)%pts.length], dx=q.x-p.x, dy=q.y-p.y, want=[dy*s,0,dx*s];
+    pushTri(ex,[p.x,yb,-p.y],[q.x,yb,-q.y],[q.x,wave(q.x),-q.y],want); pushTri(ex,[p.x,yb,-p.y],[q.x,wave(q.x),-q.y],[p.x,wave(p.x),-p.y],want);
+  }
+  waveCap(ex, dense, [minX,...cuts,maxX], wave, true); capTris(ex,[dense],yb,false);
+  for (const q of exo){ const o=part(geo(q), M.glass); o.visible=false; o.userData.exportOnly=true; g.add(o); }
+  // Plaza: zurückgesetzter Kern, trägt den Glasaufbau, bildet im Druck die umlaufende Fuge
+  // Oberkante der Fuge 45° schräg, damit der Glasaufbau nicht frei über der Fuge hängt
+  const dep=Math.min(Math.max(0.6, 2*F), gapH), core=shrink(ring, dep);
+  const pz=loftRings([[core, brickH-0.1], [core, y0-dep], [ring, y0+0.1]]);
+  const pm=part(geo(pz), M.dark); pm.visible=false; pm.userData.exportOnly=true; g.add(pm);
+  const em=part(geo(ex), M.glass); em.visible=false; em.userData.exportOnly=true; g.add(em);
+  return g;
+}
+// Ring an den Schnittlinien x=c mit zusätzlichen Punkten versehen (gleiche Punkte für Wand und Dach)
+function stripRing(r, cuts){
+  const o=[], L=r.length;
+  for (let i=0;i<L;i+=2){ const px=r[i], py=r[i+1], qx=r[(i+2)%L], qy=r[(i+3)%L]; o.push(px,py);
+    const cs=cuts.filter(c=>(c-px)*(c-qx)<0).sort((a,b)=>qx>px?a-b:b-a);
+    for (const c of cs) o.push(c, py+(qy-py)*(c-px)/(qx-px)); }
+  return o;
+}
+function clipStrip(r, a, b){
+  let P=[]; for (let i=0;i<r.length;i+=2) P.push([r[i],r[i+1]]);
+  for (const [lim,sg] of [[a,1],[b,-1]]){
+    const out=[], ins=p=>(p[0]-lim)*sg>=-1e-7;
+    for (let i=0;i<P.length;i++){ const p=P[i], q=P[(i+1)%P.length], ip=ins(p), iq=ins(q);
+      if (ip) out.push(p);
+      if (ip!==iq){ const t=(lim-p[0])/(q[0]-p[0]); out.push([lim, p[1]+(q[1]-p[1])*t]); } }
+    P=out.filter((p,i)=>{ const q=out[(i+1)%out.length]; return Math.hypot(p[0]-q[0],p[1]-q[1])>1e-6; });
+    if (P.length<3) return null; }
+  return P.flat();
+}
+function waveCap(pos, r, xs, yf, up){
+  for (let i=0;i+1<xs.length;i++){ const c=clipStrip(r, xs[i], xs[i+1]); if (c) capTris(pos,[c],0,up,yf); }
+}
+function shrink(r, d){
+  let cx=0, cy=0; const n=r.length/2; for(let i=0;i<r.length;i+=2){cx+=r[i];cy+=r[i+1];} cx/=n; cy/=n;
+  const o=[]; for(let i=0;i<r.length;i+=2){ const dx=r[i]-cx, dy=r[i+1]-cy, L=Math.hypot(dx,dy)||1; o.push(r[i]-dx/L*d, r[i+1]-dy/L*d); } return o;
+}
+function densify(r, step){
+  const o=[], n=r.length/2;
+  for (let i=0;i<n;i++){ const x0=r[2*i],y0=r[2*i+1],x1=r[(2*i+2)%r.length],y1=r[(2*i+3)%r.length], k=Math.max(1,Math.ceil(Math.hypot(x1-x0,y1-y0)/step));
+    for (let j=0;j<k;j++) o.push(x0+(x1-x0)*j/k, y0+(y1-y0)*j/k); }
+  return o;
+}
+function gable(L, W, h, roofH, mWall, mRoof){
+  const g=new THREE.Group(); g.add(part(box(L,h,W), mWall, 0, h*H/2, 0));
+  const s=new THREE.Shape(); s.moveTo(-W/2*F,0); s.lineTo(W/2*F,0); s.lineTo(0,roofH*H); s.closePath();
+  const rg=new THREE.ExtrudeGeometry(s,{depth:L*F, bevelEnabled:false}); rg.rotateY(Math.PI/2); rg.translate(-L*F/2, h*H, 0);
+  g.add(part(rg, mRoof)); return g;
+}
+function buildMichel(){
+  const g=new THREE.Group();
+  const nave=gable(56,34,26,16,M.brick2,M.copper); nave.position.x=-6*F; g.add(nave);
+  const tr=gable(30,52,26,16,M.brick2,M.copper); tr.rotation.y=Math.PI/2; tr.position.x=-4*F; g.add(tr);
+  const tx=26*F;
+  g.add(part(box(20,72,20), M.brick2, tx, 36*H, 0));
+  g.add(part(box(16,12,16), M.stone, tx, 78*H, 0));
+  for (const [dx,dz,ry] of [[8.1,0,Math.PI/2],[-8.1,0,-Math.PI/2],[0,8.1,0],[0,-8.1,Math.PI]]){
+    const cl=noExp(part(new THREE.CircleGeometry(4.2*F,20), M.white, tx+dx*F, 78*H, dz*F)); cl.rotation.y=ry; g.add(cl);
+  }
+  g.add(part(cyl(7.2,7.2,14,8), M.stone, tx, 91*H, 0));
+  const cr=Math.min(8.2, 8-rr(0.9)/F);   // Säulen stehen ganz auf dem Sockel (kein Überhang)
+  for (let i=0;i<8;i++){ const a=i/8*Math.PI*2; g.add(part(cyl(0.9,0.9,12,6), M.copper, tx+Math.cos(a)*cr*F, 91*H, Math.sin(a)*cr*F)); }
+  g.add(part(cyl(9,6.5,4,8), M.copper, tx, 100*H, 0));
+  g.add(part(cyl(5,5,8,8), M.copper, tx, 106*H, 0));
+  g.add(part(cyl(5.4,0.3,22,8), M.copper, tx, 121*H, 0));
+  g.add(part(new THREE.SphereGeometry(rr(1.6),seg(12),seg(8)), M.gold, tx, 132*H, 0));
+  return g;
+}
+function buildTower(){
+  const g=new THREE.Group();
+  g.add(part(cyl(9,7.5,204,28), M.conc, 0, 102*H, 0));
+  // Unter jeder Scheibe ein 45°-Kegel zum Schaft: sonst hängt die Unterseite frei in der Luft
+  const shaftR=y=>9-1.5*Math.min(y,204)/204;
+  const disc=(r,h,y,m=M.conc)=>{ g.add(part(cyl(r,r,h,40), m, 0, y*H, 0));
+    const yb=y-h/2, rs=shaftR(yb), ch=(r-rs)/MAP.exag;
+    if (ch>0) g.add(part(cyl(rs,r-0.3,ch+0.3,40), m, 0, (yb-ch/2+0.15)*H, 0)); };   // reicht etwas in die Scheibe: keine gemeinsamen Kanten
+  disc(20,2.5,124); disc(17,9,130,M.dark); disc(21,2.5,135.5); disc(18,6,140,M.dark); disc(22,2.5,144); disc(16,4,148);
+  disc(11,2,170); disc(12,3,204);
+  for (let i=0;i<8;i++){ const r=i%2?Math.max(2.2, 0.55/F):2.2; g.add(part(cyl(2.2,r,9.3,10), i%2?M.white:M.red, 0, (209+i*9.3)*H, 0)); }   // Farbwechsel als Stufe, breite Ringe unten schräg
+  g.add(part(cyl(9.5,9.5,6,28), M.conc, 0, 3*H, 0));
+  return g;
+}
+// Millerntor (FC St. Pauli): vier eigene Tribünen mit Backsteinfassade, offene Ecken.
+// Gegengerade zum Heiligengeistfeld (DOM) mit weißem Dach und Dreiecks-Bindern, Haupttribüne gegenüber mit Solardach.
+function buildStadium(){
+  const g=new THREE.Group(), L=105, W=68, gap=6;
+  // Spielfeld ist immer offen (Lautsprecher dahinter, wie bei der Fanbox) und zählt als Rasen: dort liegt derselbe Stoff wie unter den Grünflächen
+  // Tribüne im Querschnitt: vorn niedrige Brüstung, Ränge steigen nach hinten, hinten Fassade; Dach liegt hinten auf
+  const stand=(len,d,hb,seat,roof,place)=>{ const [x,z,ry]=place, sg=new THREE.Group(); sg.position.set(x*F,0,z*F); sg.rotation.y=ry; g.add(sg);
+    const ex=(pts,depth,m,exp=true)=>{ const sh=new THREE.Shape(); sh.moveTo(pts[0][0]*F,pts[0][1]*H); for (const q of pts.slice(1)) sh.lineTo(q[0]*F,q[1]*H); sh.closePath();
+      const eg=new THREE.ExtrudeGeometry(sh,{depth:depth*F,bevelEnabled:false}); eg.translate(0,0,-depth*F/2); const o=part(eg,m); if(!exp) noExp(o); sg.add(o); return o; };
+    ex([[0,0],[d,0],[d,hb],[d-3,hb],[0,3]], len, M.brick);                                   // Körper mit Rängen
+    ex([[0.6,3.1],[d-3,hb+0.1],[d-3,hb+0.5],[0.6,3.5]], len-2, seat, false);                  // Sitzfarbe
+    // Dach: vorn auskragend, Unterseite 45° (im Druck) zurück bis in die Ränge – druckt ohne Stützen
+    const x0=d*0.3, e=MAP.exag, sl=x=>3+(hb-3)*x/(d-3);
+    let x1=(hb+0.6+x0/e-3+0.3)/(1/e+(hb-3)/(d-3)), y1=sl(x1)-0.3; if (x1>d-3.5){ x1=d-3.5; y1=hb-0.6; }
+    ex([[x0,hb+1.4],[x0,hb+0.6],[x1,y1],[d-0.5,y1],[d-0.5,hb-0.4],[d+0.6,hb-0.4],[d+0.6,hb+1.4]], len+2, roof.m);
+    if (roof.binder) for (let k=-2;k<=2;k++){ const py=part(new THREE.ConeGeometry(Math.max(10*F,MINW), 9*H, 4), M.white, (d*0.65)*F, (hb+1.4+4.5)*H, k*len/5.4*F); py.rotation.y=Math.PI/4; sg.add(py); }
+    if (roof.solar) sg.add(noExp(part(new THREE.BoxGeometry((d*0.5)*F, 0.06, (len-6)*F), M.dark, (d*0.6)*F, (hb+1.4)*H+0.03, 0)));
+  };
+  const lx=L/2+gap, lz=W/2+gap;
+  stand(L+10, 26, 22, M.dark,  {m:M.white, binder:true}, [0,  lz, -Math.PI/2]);   // Gegengerade (zum DOM)
+  stand(L+10, 30, 26, M.dark,  {m:M.conc, solar:true},   [0, -lz,  Math.PI/2]);   // Haupttribüne
+  stand(W+10, 22, 20, M.red,   {m:M.conc},               [ lx, 0, 0]);            // Nordkurve
+  stand(W+10, 30, 24, M.conc,  {m:M.conc},               [-lx, 0, Math.PI]);      // Südkurve
+  // Eckgebäude zwischen Süd und Haupttribüne, die anderen Ecken bleiben offen
+  g.add(part(box(26, 18, 26), M.brick, -(lx+13)*F, 9*H, -(lz+13)*F));
+  return g;
+}
+
+// Volksparkstadion (HSV): geschlossener Ring mit Dach, Tribünen zum Spielfeld, Spielfeld bleibt frei
+function buildVolkspark(){
+  const g=new THREE.Group(), N=seg(120);
+  const se=(a,b,n,t)=>{ const c=Math.cos(t), s=Math.sin(t); return [a*F*Math.sign(c)*Math.abs(c)**(2/n), b*F*Math.sign(s)*Math.abs(s)**(2/n)]; };
+  const R=(a,b,n)=>Array.from({length:N},(_,i)=>se(a,b,n,i/N*Math.PI*2));
+  const out=R(119,101.5,4), open=R(82,66,5), mid=R(72,56,6), mid2=R(68,52,6), pit=R(60,42,9);
+  // Ring um d mm nach außen (+) oder innen (−) versetzen: für Fugen dort, wo in Farbe zwei Flächen aneinanderstoßen
+  const grow=(r,d)=>r.map(([x,y])=>{ const L=Math.hypot(x,y)||1; return [x*(1+d/L), y*(1+d/L)]; });
+  const outI=grow(out,-0.5), openO=grow(open,0.4);
+  // Ringe von außen unten über Dach und Tribünen (Ober- und Unterrang mit Logenband) bis zum Innenraum,
+  // zurück über den Boden: ein geschlossener Körper
+  // Fugen wie in der Farbansicht: Schattenfuge unter dem Dach, Schattenfuge unter der Dachkante innen,
+  // Umgang mit Logenwand zwischen Ober- und Unterrang. Jeder Eintrag: Ring, Höhe, Farbe des Streifens bis zum nächsten.
+  // Fugen mit 45°-Oberkante (Druck ohne Stützen): die Kante über einer Fuge steigt schräg zurück auf die volle Kontur
+  const yG=29.5*H+0.5, yO=34.5*H-0.4;
+  const LV=[[out,0,'facade'],[out,28.5*H,'facade'],[outI,28.5*H,'dark'],[outI,29.5*H,'white'],[out,yG,'white'],[out,Math.max(30*H,yG+0.05),'white'],
+    [open,36*H,'white'],[open,34.5*H,'white'],[openO,yO,'dark'],[openO,Math.min(33*H,yO-0.05),'hsv'],[mid,16*H,'dark'],[mid2,16*H,'dark'],[mid2,13*H,'hsv'],[pit,1.5*H,'hsv'],[pit,0,null]];
+  const strip=(ra,ya,rb,yb,pos)=>{ for(let i=0;i<N;i++){ const j=(i+1)%N;
+    const a=[ra[i][0],ya,-ra[i][1]], b=[ra[j][0],ya,-ra[j][1]], c=[rb[j][0],yb,-rb[j][1]], d=[rb[i][0],yb,-rb[i][1]];
+    pos.push(...a,...b,...c,...a,...c,...d); } };
+  const all=[]; for (let k=0;k<LV.length;k++){ const [ra,ya]=LV[k], [rb,yb]=LV[(k+1)%LV.length]; strip(ra,ya,rb,yb,all); }
+  // Ausrichtung prüfen (Volumen positiv = Normalen nach außen)
+  let vol=0; for(let i=0;i<all.length;i+=9){ const [ax,ay,az,bx,by,bz,cx,cy,cz]=all.slice(i,i+9); vol+=ax*(by*cz-bz*cy)-ay*(bx*cz-bz*cx)+az*(bx*cy-by*cx); }
+  const flip = vol<0;
+  const fix = pos => { if(!flip) return pos; for(let i=0;i<pos.length;i+=9) for(let k=0;k<3;k++){ const t=pos[i+3+k]; pos[i+3+k]=pos[i+6+k]; pos[i+6+k]=t; } return pos; };
+  const ex=part(geo(fix(all)), M.facade); ex.visible=false; ex.userData.exportOnly=true; g.add(ex);
+  // Sichtbare Teile in Farbe (nicht gedruckt, gleiche Flächen)
+  const vis=(k,m)=>{ const p=[]; const [ra,ya]=LV[k], [rb,yb]=LV[k+1]; strip(ra,ya,rb,yb,p); g.add(noExp(part(geo(fix(p)), m))); };
+  LV.forEach((l,k)=>{ if (l[2] && k<LV.length-1) vis(k, M[l[2]]); });
+  addStadiumDetail(g, out, open);
+  // Spielfeld: offen, darunter der Stoff wie bei den Grünflächen (zählt als Rasen)
+  return g;
+}
+
+// Feinheiten aus Manifold (gedruckt): Kissendach und Fassadenfalten, im Stil der HSV-Fanbox.
+// Radiale Felder, jedes Feld in Reihen gewölbter Kissen mit tiefen Fugen; die Fassade faltet sich unter jeder Fuge.
+const ROOF = {cols:44, rows:5, bulge:1.2, step:0.45};
+function addStadiumDetail(g, out, open){
+  const h0=30*H, h1=36*H, Fm=F;
+  manifold().then(M3=>{
+    const {CrossSection, Manifold}=M3, P=r=>new CrossSection([r]);
+    const outer=P(out), inner=P(open), parts=[]; let roof=null;
+    const sup=(x,y,a,b,n)=>(Math.abs(x/a)**n+Math.abs(y/b)**n)**(1/n);
+    // u: 0 am Innenrand (36 m) bis 1 am Außenrand (30 m); θ wie die Ringe parametrisiert
+    const U=(x,y)=>{ const f1=sup(x,y,119*Fm,101.5*Fm,4), f2=sup(x,y,82*Fm,66*Fm,5); return Math.max(0,Math.min(1,(f2-1)/((f2-1)+(1-f1)||1))); };
+    const roofH=(x,y)=>h1+(h0-h1)*U(x,y);
+    const TH=(x,y)=>{ const cx=Math.sign(x)*(x/(119*Fm))**2, cy=Math.sign(y)*(y/(101.5*Fm))**2; return (Math.atan2(cy,cx)/(2*Math.PI)+1)%1; };
+    const width=(101.5-66)*Fm;   // schmalste Dachbreite in mm
+    if (width >= 6){
+      const band=outer.offset(-0.3,'Miter').subtract(inner.offset(0.3,'Miter'));
+      const bump=(x,y)=>{ const u=U(x,y)*ROOF.rows, w=TH(x,y)*ROOF.cols, fu=u-Math.floor(u), fw=w-Math.floor(w);
+        return bul*(Math.sin(Math.PI*fu)**0.45)*(Math.sin(Math.PI*fw)**0.45); };
+      const bul=Math.min(ROOF.bulge, 0.45*width/ROOF.rows);
+      roof=(band.extrude(1).refineToLength(ROOF.step/Q).warp(v=>{ const t=v[2], h=roofH(v[0],v[1]);
+        v[2]= t>0.5 ? h+0.05+bump(v[0],v[1]) : h-0.6; }));
+    }
+    // Fassadenfalten: unter jeder Dachfuge eine 0,8 mm breite Lisene, 0,5 mm vor der Fassade
+    const spokes=[], L=140*Fm, w=0.4;
+    for (let k=0;k<ROOF.cols;k++){ const t=k/ROOF.cols*Math.PI*2, c=Math.cos(t), s2=Math.sin(t);
+      const px=Math.sign(c)*Math.abs(c)**0.5*119, py=Math.sign(s2)*Math.abs(s2)**0.5*101.5, d=Math.hypot(px,py), ca=px/d, sa=py/d;
+      spokes.push([[-sa*w,ca*w],[L*ca-sa*w,L*sa+ca*w],[L*ca+sa*w,L*sa-ca*w],[sa*w,-ca*w]]); }
+    const cols=outer.offset(0.5,'Miter').subtract(outer.offset(-0.3,'Miter')).intersect(new CrossSection(spokes,'NonZero'));
+    if (cols.area()>0) parts.push(cols.extrude(h0-0.3));
+    // Kissendach weich schattiert, Fassadenfalten kantig – zwei geschlossene Teile
+    const add=(man, smooth)=>{ if (man.status()!=='NoError' || man.isEmpty()){ console.warn('Stadion-Details', man.status()); return; }
+      const mesh=man.getMesh(), v=mesh.vertProperties, t=mesh.triVerts, np=mesh.numProp, pos=new Float32Array(t.length*3);
+      for (let i=0;i<t.length;i++){ const j=t[i]*np; pos[i*3]=v[j]; pos[i*3+1]=v[j+2]; pos[i*3+2]=-v[j+1]; }
+      let gg=geo(pos); if (smooth){ gg.deleteAttribute('normal'); gg=mergeVertices(gg,1e-5); gg.computeVertexNormals(); }
+      const o=part(gg, M.white); o.userData.id=g.userData.id; g.add(o); man.delete(); };
+    if (roof) add(roof, true);
+    if (parts.length){ add(Manifold.union(parts), false); parts.forEach(p=>p.delete()); }
+  }).catch(e=>console.warn('Stadion-Details', e));
+}
+
+// Hamburger DOM: Riesenrad an der Südspitze (Eingang Millerntorplatz, Richtung Reeperbahn),
+// Buden und Fahrgeschäfte unregelmäßig über das Heiligengeistfeld verteilt, mit Hauptgasse
+function beam(a, b, r, m){ const d=new THREE.Vector3(b[0]-a[0], b[1]-a[1], b[2]-a[2]), L=d.length();
+  const o=part(new THREE.CylinderGeometry(r,r,L,8), m, (a[0]+b[0])/2, (a[1]+b[1])/2, (a[2]+b[2])/2);
+  o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0), d.normalize()); return o; }
+function budeDach(pos, x0, x1, y0, y1, z0, zr){   // Satteldach entlang x (Kartenkoordinaten, z oben)
+  const ym=(y0+y1)/2, P=(x,y,z)=>[x,z,-y], c=[(x0+x1)/2, ym, z0+zr/3];
+  const T=(a,b,cc)=>{ const m=[(a[0]+b[0]+cc[0])/3,(a[1]+b[1]+cc[1])/3,(a[2]+b[2]+cc[2])/3]; pushTri(pos,P(...a),P(...b),P(...cc),[m[0]-c[0], m[2]-c[2], -(m[1]-c[1])]); };
+  const A=[x0,y0,z0], B=[x1,y0,z0], Cc=[x1,y1,z0], D=[x0,y1,z0], E=[x0,ym,z0+zr], G=[x1,ym,z0+zr];
+  T(A,B,Cc); T(A,Cc,D); T(A,B,G); T(A,G,E); T(D,Cc,G); T(D,G,E); T(A,D,E); T(B,Cc,G);
+}
+// Lage auf dem Heiligengeistfeld in Metern ab Platzmitte (Ost, Nord)
+const DOM_RAD = [-75, -205];
+const DOM_GASSE = [[-45,-330],[-62,-245],[-40,-140],[0,-20],[35,110],[70,260]];
+function buildDom(foot){
+  const g=new THREE.Group(), U=F*2.2;   // Riesenrad rund und gut doppelt so groß wie echt: der Blickfang des Motivs
+  const Pm=MAP.mm_per_m;                              // Lage maßstabsgetreu, nur die Objekte wachsen mit der Größe
+  const poly = foot ? foot.r_m.reduce((o,v,i)=>(i%2?o[o.length-1].push(v):o.push([v]),o),[]) : [[-110,-330],[200,-330],[200,330],[-110,330]];
+  const at=(o,x,y)=>{ o.position.x=x*Pm; o.position.z=-y*Pm; return o; };
+  // Riesenrad: Kranz, Speichen, Gondeln, A-Böcke und Sockel – Radebene Ost-West, von Süden gut zu sehen
+  const rad=at(new THREE.Group(), ...DOM_RAD); rad.rotation.y=0.25; g.add(rad);
+  const Rw=27, hub=31, rim=3, d=Math.max(2*F, 1.4);
+  // Offenes Rad: Kranz und sechs Speichen (45°, 90°, 135°) als ein Profil mit Fenstern – keine Speiche flacher als 45°.
+  // Oben würde der Kranz innen frei überhängen: dort laufen die Fenster spitz zu (Oberkante 45°), der Zwickel trägt den Kranz.
+  const wheel=new THREE.Group(); wheel.position.y=hub*U; rad.add(wheel);
+  const R=(Rw-rim)*U, hw=Math.max(0.9*U, MINW)/2, k=hw*Math.SQRT2, nA=seg(16);
+  const aK=Math.asin(Math.min(1,k/(Math.SQRT2*R))), dV=Math.asin(Math.min(1,hw/R));
+  const arcP=(t0,t1)=>{ const P=[]; for (let i=0;i<=nA;i++){ const t=t0+(t1-t0)*i/nA; P.push([R*Math.cos(t), R*Math.sin(t)]); } return P; };
+  const D=Math.PI/180, Rt=R-k, wins=[];
+  for (const sx of [-1,1]){
+    wins.push([[hw, hw+k], [hw, Rt-hw], [(Rt-k)/2, (Rt+k)/2]].map(([x,y])=>[sx*x,y]));                 // oben: Dreieck
+    wins.push([[k,0], ...arcP(-45*D+aK, 45*D-aK)].map(([x,y])=>[sx*x,y]));                               // Seite
+    wins.push([[hw,-hw-k], ...arcP(270*D+dV, 315*D-aK)].map(([x,y])=>[sx*x,y]));                         // unten
+  }
+  const sh=new THREE.Shape(); sh.absarc(0,0,Rw*U,0,Math.PI*2,false);
+  for (const w of wins){ const P=w.map(([x,y])=>new THREE.Vector2(x,y)); if (!THREE.ShapeUtils.isClockWise(P)) P.reverse(); sh.holes.push(new THREE.Path(P)); }
+  const wg=new THREE.ExtrudeGeometry(sh,{depth:d, bevelEnabled:false, curveSegments:seg(64)}); wg.translate(0,0,-d/2);
+  wheel.add(part(wg, M.white));
+  const hb=part(new THREE.CylinderGeometry(3*U,3*U,d,seg(16)), M.white); hb.rotation.x=Math.PI/2; wheel.add(hb);
+  // Druck ohne Stützen: Gondeln als auf der Spitze stehende Quadrate (alle Flächen 45°), das Stationshaus unter
+  // dem Rad trägt den unteren Bogen des Kranzes (dort flacher als 45°)
+  const gs=Math.max(3.4*U,MINW), hg=gs*Math.SQRT1_2, xw=(Rw-rim/2)*U*0.72;
+  for (let k=0;k<16;k++){ const a=k/16*Math.PI*2; let rg=(Rw+0.6)*U, cx=Math.cos(a)*rg, cy=Math.sin(a)*rg;
+    // unterste Ecke muss auf dem Kranz liegen (oder auf der Stützwand): sonst Gondel nach innen rücken
+    if (!(cy<0 && Math.abs(cx)<xw)) while (Math.hypot(cx, cy-hg) > (Rw-0.4)*U && rg>(Rw-rim)*U){ rg-=0.05*U; cx=Math.cos(a)*rg; cy=Math.sin(a)*rg; }
+    const gb=part(new THREE.BoxGeometry(gs, gs, d), [M.red,M.yellow,M.blue,M.pink][k%4], cx, cy, 0); gb.rotation.z=Math.PI/4; wheel.add(gb); }
+  const yB=0, web=new THREE.Shape(), nW=seg(24);   // Stützwand steht auf dem Sockel der Karte
+  const Rin=(Rw-rim/2)*U, yW=hub*U-Math.sqrt(Rin*Rin-xw*xw), xb=xw+0.35*yW;   // Stationshaus: Seiten leicht geneigt
+  web.moveTo(-xb, yB); web.lineTo(xb, yB);
+  for (let i=0;i<=nW;i++){ const x=xw-2*xw*i/nW; web.lineTo(x, hub*U-Math.sqrt(Rin*Rin-x*x)); }   // Oberkante in der Kranzmitte
+  const wbg=new THREE.ExtrudeGeometry(web,{depth:d, bevelEnabled:false}); wbg.translate(0,0,-d/2); rad.add(part(wbg, M.white));
+  const lr=Math.max(0.9*U, MINW/2);
+  for (const sx of [-1,1]) for (const sz of [-1,1]) rad.add(beam([sx*15*U, 0, sz*(d/2+6*F)], [0, hub*U, sz*d*0.5], lr, M.white));
+  rad.add(part(new THREE.BoxGeometry(32*U, 2*H, Math.max(16*F, d+12*F)), M.conc, 0, 1*H, 0));
+  // Freie Flächen prüfen: im Platz, Abstand zum Rand, nicht auf Gasse, Riesenrad, Stadion oder Häusern
+  const inPoly=(x,y)=>{ let c=false; for (let i=0,j=poly.length-1;i<poly.length;j=i++){ const [xi,yi]=poly[i],[xj,yj]=poly[j]; if ((yi>y)!==(yj>y) && x<(xj-xi)*(y-yi)/(yj-yi)+xi) c=!c; } return c; };
+  const segD=(x,y,P,Q)=>{ const dx=Q[0]-P[0], dy=Q[1]-P[1], t=Math.max(0,Math.min(1,((x-P[0])*dx+(y-P[1])*dy)/(dx*dx+dy*dy))); return Math.hypot(x-P[0]-t*dx, y-P[1]-t*dy); };
+  const edgeD=(x,y)=>Math.min(...poly.map((p,i)=>segD(x,y,p,poly[(i+1)%poly.length])));
+  const gasseD=(x,y)=>Math.min(...DOM_GASSE.slice(1).map((p,i)=>segD(x,y,DOM_GASSE[i],p)));
+  const fc=foot?foot.c:[0,0], mf=MAP.lmfoot?.millerntor;
+  const mill = mf ? {x:(mf.c[0]-fc[0])/Pm, y:(mf.c[1]-fc[1])/Pm, c:Math.cos(mf.a*Math.PI/180), s:Math.sin(mf.a*Math.PI/180)} : null;
+  const inMill=(x,y,m)=>{ if(!mill) return false; const dx=x-mill.x, dy=y-mill.y, lx=dx*mill.c+dy*mill.s, ly=-dx*mill.s+dy*mill.c; return Math.abs(lx)<90+m && Math.abs(ly)<72+m; };
+  const blds = MAP.buildings.filter(b=>!b.lm).map(bboxOf);
+  const onBld=(x,y,m)=>{ const X=fc[0]+x*Pm, Y=fc[1]+y*Pm, r=m*Pm; return blds.some(q=>X>q[0]-r&&X<q[2]+r&&Y>q[1]-r&&Y<q[3]+r); };
+  const free=(x,y,r)=>inPoly(x,y) && edgeD(x,y)>r+4 && gasseD(x,y)>r+5 && !nearRad(x,y,r) && !inMill(x,y,r+6) && !onBld(x,y,r+3);
+  // Riesenrad freihalten: Rechteck in Radebene (Kranz plus Gondeln) und quer dazu (Böcke und Sockel)
+  const nearRad=(x,y,r)=>{ const dx=x-DOM_RAD[0], dy=y-DOM_RAD[1], c=Math.cos(rad.rotation.y), sn=Math.sin(rad.rotation.y);
+    const lx=dx*c+dy*sn, ly=-dx*sn+dy*c; return Math.abs(lx)<(Rw+4)*U/Pm+r+4 && Math.abs(ly)<Math.max(16, 9*U/Pm)+r; };
+  let seed=7; const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+  const taken=[], ok=(x,y,r)=>free(x,y,r) && taken.every(t=>Math.hypot(x-t[0],y-t[1])>r+t[2]+1.5);
+  // Fahrgeschäfte zuerst: Karussells (Pavillon mit Kegeldach)
+  let rides=0;
+  for (let n=0; n<400 && rides<4; n++){ const x=-200+rnd()*400, y=-300+rnd()*620, r=10+rnd()*3; if(!ok(x,y,r)) continue;
+    taken.push([x,y,r]); rides++;
+    g.add(at(part(cyl(r-1.5,r-0.2,5,24), M.white, 0, 2.5*H, 0), x, y)); g.add(at(part(cyl(r,0.8,4.5,24), [M.red,M.blue,M.yellow,M.pink][rides%4], 0, 7.2*H, 0), x, y)); }
+  // Buden: lockeres Raster mit Versatz, Drehung entlang des Platzes oder quer, Lücken als Nebengassen
+  const bodies=[], roofs=[[],[],[],[]], ax=(foot?foot.a:78)*Math.PI/180;
+  const put=(dst, src, cx, cy, a)=>{ const c=Math.cos(a), sn=Math.sin(a);
+    for (let i=0;i<src.length;i+=3){ const mx=src[i], my=-src[i+2]; dst.push(cx*Pm+mx*c-my*sn, src[i+1], -(cy*Pm+mx*sn+my*c)); } };
+  for (let gy=-340; gy<=340; gy+=12) for (let gx=-230; gx<=230; gx+=12){
+    if (rnd()<0.15) continue;
+    const x=gx+(rnd()-0.5)*9, y=gy+(rnd()-0.5)*9, len=8+rnd()*8, dep=6+rnd()*4, r=Math.hypot(len+1.2,dep+1.6)/2;
+    if (!ok(x,y,r)) continue; taken.push([x,y,r]);
+    const a=ax+(rnd()<0.35?Math.PI/2:0)+(rnd()-0.5)*0.5, hh=3.5+rnd()*3, b=[], rf=[];
+    const ring=[-len/2*F,-dep/2*F, len/2*F,-dep/2*F, len/2*F,dep/2*F, -len/2*F,dep/2*F];
+    wallTris(b,[ring],0,hh*H); capTris(b,[ring],hh*H); capTris(b,[ring],0,false);
+    budeDach(rf, (-len/2-0.6)*F, (len/2+0.6)*F, (-dep/2-0.8)*F, (dep/2+0.8)*F, (hh-0.4)*H, (1.8+rnd()*1.4)*H);
+    put(bodies,b,x,y,a); put(roofs[Math.floor(rnd()*4)],rf,x,y,a);
+  }
+  g.add(part(geo(bodies), M.white));
+  roofs.forEach((p,k)=>p.length && g.add(part(geo(p), [M.red,M.yellow,M.blue,M.pink][k])));
+  return g;
+}
+
+// Tanzende Türme an der Reeperbahn: zwei Türme (85 m und 75 m) mit Knick, auf gemeinsamem Sockel
+function loftRect(pos, levels){   // levels: [x0,x1,y0,y1,z] von unten nach oben, Kartenkoordinaten
+  const ring=l=>[[l[0],l[2]],[l[1],l[2]],[l[1],l[3]],[l[0],l[3]]];
+  for (let k=0;k<levels.length-1;k++){ const a=ring(levels[k]), b=ring(levels[k+1]), za=levels[k][4], zb=levels[k+1][4];
+    for (let j=0;j<4;j++){ const n=(j+1)%4, p=[a[j][0],za,-a[j][1]], q=[a[n][0],za,-a[n][1]], r=[b[n][0],zb,-b[n][1]], s2=[b[j][0],zb,-b[j][1]];
+      const cx=(a[0][0]+a[2][0])/2, cy=(a[0][1]+a[2][1])/2, mx=(a[j][0]+a[n][0])/2-cx, my=(a[j][1]+a[n][1])/2-cy, want=[mx,0,-my];
+      pushTri(pos,p,q,r,want); pushTri(pos,p,r,s2,want); } }
+  const cap=(l,up)=>{ const r=ring(l), z=l[4], w=[0,up?1:-1,0], P=v=>[v[0],z,-v[1]]; pushTri(pos,P(r[0]),P(r[1]),P(r[2]),w); pushTri(pos,P(r[0]),P(r[2]),P(r[3]),w); };
+  cap(levels[0],false); cap(levels[levels.length-1],true);
+}
+function buildTanz(){
+  const g=new THREE.Group();
+  const tower=(xc,w,dp,h,kink,lean,m)=>{ const p=[], L=(off,z)=>[(xc-w/2+off)*F,(xc+w/2+off)*F,-dp/2*F,dp/2*F,z*H];
+    loftRect(p,[L(0,0),L(lean,kink*h),L(0,h)]); g.add(part(geo(p), m)); };
+  tower(-13, 22, 30, 75, 0.45, 5, M.tdark);
+  tower( 13, 22, 30, 85, 0.62, 5, M.tdark);
+  const base=[]; loftRect(base,[[-28*F,28*F,-21*F,21*F,0],[-28*F,28*F,-21*F,21*F,7*H]]); g.add(part(geo(base), M.conc));
+  return g;
+}
+
+const LMS = [
+  {id:'elphi', name:'Elbphilharmonie', sub:'Konzerthaus, 110 m', col:'#3f6f8f', ab:'E', build:buildElphi},
+  {id:'michel', name:'Michel', sub:'St. Michaelis, 132 m', col:'#5f9f89', ab:'M', build:buildMichel},
+  {id:'tower', name:'Fernsehturm', sub:'Heinrich-Hertz-Turm, 279 m', col:'#6d7680', ab:'F', build:buildTower},
+  {id:'millerntor', name:'Millerntor', sub:'Stadion des FC St. Pauli', col:'#5a3a28', ab:'S', build:buildStadium},
+  {id:'volkspark', name:'Volksparkstadion', sub:'Stadion des HSV, 57.000 Plätze', col:'#1d4f91', ab:'H', build:buildVolkspark},
+  {id:'dom', name:'Hamburger DOM', sub:'Riesenrad und Buden auf dem Heiligengeistfeld', col:'#c8372d', ab:'D', build:buildDom},
+  {id:'tanzend', name:'Tanzende Türme', sub:'Reeperbahn, 85 und 75 m', col:'#3a4350', ab:'T', build:buildTanz},
+];
+const LMSF = () => LMS.filter(l=>DEF[state.fmt][l.id]);   // Wahrzeichen dieses Maßstabs
+const byId = Object.fromEntries(LMS.map(l=>[l.id,l]));
+// Startwerte je Maßstab: Größe, an/aus, freie Position (mm) für Wahrzeichen außerhalb des Ausschnitts
+const DEF = {
+  detail:     {elphi:[1,1], michel:[1,1], tower:[0.6,1,[-80,70]], millerntor:[0.5,1,[-75,25]]},
+  alle:       {elphi:[1,1], michel:[1.2,1], tower:[1,1], millerntor:[1,1]},
+  uebersicht: {elphi:[1.6,1], michel:[1.5,1], tower:[1,1], millerntor:[1,1]},
+  vp2500:     {volkspark:[1,1]},
+  vp4000:     {volkspark:[1,1]},
+  vp6000:     {volkspark:[1,1]},
+  sp5000:     {dom:[1,1], millerntor:[1,1], tanzend:[1,1]},
+  sp7500:     {dom:[1.2,1], millerntor:[1,1], tanzend:[1.2,1]},
+};
+
+/* ---------- Zustand ---------- */
+let MAP=null, sel=null, mapGroup=null;
+const cache = {};
+// Gitter unter den offenen Flächen: Raster, Stegbreite, Höhe (mm) – einstellbar, mit Grenzen für den Druck
+const GRID0 = {p:4, w:0.8, h:0.6};
+const GR = () => { const g=state.grid||GRID0; return {p:Math.max(g.p, g.w+1), w:g.w, h:g.h}; };   // mind. 1 mm Loch
+const state = {stoffV:1, mesh:'normal', grid:{...GRID0}, fmt:'detail', frame:'schwarz', style:'papier', check:false, spk:false, open:'zu', halt:'gitter', stoff:'farbig', lmc:'bunt', lm:{detail:null, alle:null, uebersicht:null}};
+// Wahrzeichen bunt (Anschauung) oder weiß wie gedruckt: dann nur die Teile, die auch in der STL landen
+const LMCS = {bunt:'Wahrzeichen bunt', weiss:'Wahrzeichen weiß (wie gedruckt)'};
+// Klangfläche: Wasser/Grün als Durchbruch, darunter Stoff. „Gitter“ hält alles in einem Teil.
+const OPENS = {zu:'Geschlossen', wasser:'Wasser offen', gruen:'Grün offen', beides:'Wasser + Grün'};
+const HALTS = {gitter:'Mit Gitter (ein Teil)', frei:'Ganz offen (Teile auf Stoff kleben)'};
+const STOFFS = {farbig:['Bedruckt: Wasser blau, Grün grün',0x4d7a45], blau:['Blau',0x2c5a86], gruen:['Grün',0x4d7a45], schwarz:['Schwarz',0x1f2226], rot:['Rot',0xa3332c], sand:['Sand',0xcdb98f]};
+const BRIDGE=1.2, RIM=3, SPK=[-49,49,-39,59];
+const objs = {}, lmHidden = {}
+const LMSTATE = () => state.lm[state.fmt] || {};
+const ring = new THREE.Mesh(new THREE.RingGeometry(9,10.5,48), new THREE.MeshBasicMaterial({color:0xe8452c, transparent:true, opacity:0.9}));
+ring.rotation.x=-Math.PI/2; ring.position.y=0.25; ring.visible=false; world.add(ring);
+const spk = new THREE.Mesh(new THREE.PlaneGeometry(98,98), mats.spk); // Lautsprecherstoff X −49…49, Y −39…59
+spk.rotation.x=-Math.PI/2; spk.position.set(0,0.3,-10); spk.visible=false; spk.renderOrder=2; world.add(spk);
+
+function homeOf(id){ const f=MAP.lmfoot[id], p=MAP.landmarks[id]; const c=(f&&id!=='tower')?f.c:p; return {x:c[0], y:c[1], rot:f?f.a:0}; }
+function defaultLm(id){
+  const d=DEF[state.fmt][id], h=homeOf(id);
+  // Wahrzeichen außerhalb des Ausschnitts stehen an einem festen, vorgegebenen Platz (d[2])
+  const free = !MAP.inside[id] && d[2];
+  return {x: free?d[2][0]:h.x, y: free?d[2][1]:h.y, rot: (id==='elphi'||id==='dom')?0:Math.round(h.rot), s:d[0]};
+}
+function sizeKey(id,s){ return MAP.mm_per_m+'|'+s+'|'+Q; }
+function setLmGeo(id){
+  const s=LMSTATE()[id], key=sizeKey(id,s.s);
+  if (objs[id] && objs[id].userData.key===key) return;
+  if (objs[id]) { world.remove(objs[id]); objs[id].traverse(o=>o.geometry?.dispose()); }
+  F = MAP.mm_per_m*s.s; H = F*MAP.exag;
+  const g = byId[id].build(MAP.lmfoot[id]); g.userData={id,key}; g.traverse(o=>o.userData.id=id);
+  objs[id]=g; world.add(g);
+}
+function apply(){
+  if (!MAP) return;
+  Q = (MESH[state.mesh]||MESH.normal)[1];
+  const st=STYLES[state.style], L=LMSTATE();
+  for (const k of ['plate','bld','road','water','park']) mats[k].color.setHex(st[k]);
+  frameMat.color.setHex(FRAMES[state.frame].c);
+  scene.background = new THREE.Color(state.style==='nacht'?0x0d151d:0xdfe6ec);
+  stage.style.background = state.style==='nacht'?'#0d151d':'#dfe6ec';
+  for (const l of LMS){
+    const on = !!L[l.id] && !!DEF[state.fmt][l.id];
+    if (on) setLmGeo(l.id);
+    if (objs[l.id]) objs[l.id].visible = on;
+    if (lmHidden[l.id]) lmHidden[l.id].visible = !on;
+    if (on){ const s=L[l.id], g=objs[l.id]; g.position.set(s.x,0,-s.y); g.rotation.y = s.rot*Math.PI/180; }
+  }
+  const white = state.lmc==='weiss';
+  for (const [k,m] of Object.entries(M)){
+    m.color.setHex(white ? st.bld : C[k]);
+    m.metalness = white ? 0 : k==='glass'?0.35:k==='gold'?0.7:0; m.roughness = white ? 0.85 : k==='glass'?0.15:k==='gold'?0.3:0.85; }
+  for (const g of Object.values(objs)) g.traverse(o=>{ if(!o.isMesh) return;
+    o.visible = white ? (!o.userData.noExport || !!o.userData.exportOnly) : !o.userData.exportOnly;
+  });
+  updateCleared();
+  const op=state.open, U=mapGroup.userData;
+  mats.fab.color.setHex(STOFFS[state.stoff][1]); fabVis();
+  U.water.visible = !(op==='wasser'||op==='beides'); U.park.visible = !(op==='gruen'||op==='beides');
+  scheduleOpen();
+  if (sel && !L[sel]) sel=null;
+  ring.visible=!!sel;
+  if (sel){ const s=L[sel], b=new THREE.Box3().setFromObject(objs[sel]); const r=Math.max(b.max.x-b.min.x, b.max.z-b.min.z)/2+3;
+    ring.position.x=s.x; ring.position.z=-s.y; ring.scale.setScalar(r/10); }
+  U.bad.visible = state.check;
+  if (U.ovh) U.ovh.visible = state.check && OVHR?.map===MAP;
+  scheduleOvh();
+  spk.visible = state.spk;
+  renderUI(); save();
+}
+function heights(){
+  let maxLm=0, name='';
+  for (const [id,g] of Object.entries(objs)) if (g.visible){ const b=new THREE.Box3().setFromObject(g); const h=b.max.y-GROUND; if(h>maxLm){maxLm=h; name=byId[id].name;} }
+  return {maxLm, name};
+}
+const nf = (v,d=1) => v.toLocaleString('de-DE',{maximumFractionDigits:d, minimumFractionDigits:d});
+function renderUI(){
+  const L=LMSTATE();
+  const grp = FORMATS[state.fmt].grp;
+  $('fmts').innerHTML = `<div class="frow">${Object.entries(GROUPS).map(([k,n])=>`<button data-grp="${k}" class="${grp===k?'on':''}">${n}</button>`).join('')}</div>`
+    + `<div class="frow">${Object.entries(FORMATS).filter(([,f])=>f.grp===grp).map(([k,f])=>`<button data-fmt="${k}" class="${state.fmt===k?'on':''}" title="${f.sub}">${f.name}</button>`).join('')}</div>`;
+  $('lms').innerHTML = LMSF().map(l=>{ const on=!!L[l.id], out=!MAP.inside[l.id];
+    return `<div class="lm ${sel===l.id?'sel':''}" data-id="${l.id}" tabindex="0" role="button" aria-pressed="${on}">
+      <span class="sw" style="background:${l.col}">${l.ab}</span><span><b>${l.name}</b><small class="${out?'out':''}">${out?'Fester Platz – echter Ort liegt außerhalb dieses Ausschnitts':l.sub}</small></span>
+      <button data-add="${l.id}" class="${on?'on':''}">${on?'Auf Karte':'Hinzufügen'}</button></div>`; }).join('');
+  $('selbox').hidden = !sel;
+  if (sel){ const s=L[sel]; $('selname').textContent=byId[sel].name; $('rot').value=s.rot; $('rotv').textContent=s.rot+'°'; $('scl').value=s.s; $('sclv').textContent=nf(s.s,2)+'×'; }
+  const {maxLm,name}=heights(), st=MAP.stats, top=Math.max(st.maxh,maxLm);
+  const over = top + GROUND - LIP;
+  $('facts').innerHTML = [
+    ['Maßstab', '1:'+MAP.scale.toLocaleString('de-DE')+(MAP.exag>1?`, Höhen ${nf(MAP.exag)}-fach`:', Höhen echt')],
+    ['Ausschnitt', `${nf(MAP.size_m/1000,2)} × ${nf(MAP.size_m/1000,2)} km auf ${nf(PLATE)} mm`],
+    ['Gebäude', `${(st.osm-st.removed).toLocaleString('de-DE')} druckbar, <span class="${st.removed?'warn':''}">${st.removed.toLocaleString('de-DE')} zu schmal</span>`],
+    ['Häuser bis', `${nf(st.maxh)} mm hoch`],
+    ['Höchster Punkt', `${nf(top)} mm${name&&maxLm>st.maxh?' ('+name+')':''}`],
+    ['Über Rahmenkante', `${nf(Math.max(0,over))} mm`],
+    ['Druckbett X1C', `256 × 256 mm – Relief passt in einem Stück`],
+    ['Überhänge', !state.check ? 'mit „Druckprüfung zeigen“ prüfen' : !OVHR || OVHR.map!==MAP || OVHR.busy ? 'werden geprüft …'
+      : OVHR.err ? 'Prüfung fehlgeschlagen: '+OVHR.err
+      : OVHR.list.filter(o=>o.area>0).length ? `<span class="warn">${OVHR.list.filter(o=>o.area>0).map(o=>`${byId[o.id].name} ${nf(o.area)} mm² ab ${nf(o.z0-RELIEF)} mm`).join(', ')}</span>`
+      : 'keine – Wahrzeichen drucken ohne Stützen'],
+  ].map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('');
+  $('chk').classList.toggle('on', state.check); $('spk').classList.toggle('on', state.spk);
+  $('opens').innerHTML = Object.entries(OPENS).filter(([k])=>!['wasser','beides'].includes(k)||MAP.water.length).map(([k,n])=>`<button data-open="${k}" class="${state.open===k?'on':''}">${n}</button>`).join('');
+  $('halts').innerHTML = state.open==='zu' && !OPEN?.pitch ? '' : Object.entries(HALTS).map(([k,n])=>`<button data-halt="${k}" class="${state.halt===k?'on':''}">${n}</button>`).join('');
+  { const show=state.halt==='gitter' && (state.open!=='zu' || !!OPEN?.pitch), g=GR(); $('grids').hidden=!show;
+    if (show){ for (const k of ['p','w','h']){ const el=$('g'+k); if (document.activeElement!==el) el.value=(state.grid||GRID0)[k]; $('g'+k+'v').textContent=nf(+(state.grid||GRID0)[k])+' mm'; }
+      $('gnote').textContent=`Löcher ${nf(g.p-g.w)} × ${nf(g.p-g.w)} mm, das Gitter lässt ${pc(gridOpen())} der offenen Fläche durch. Stege ab 0,8 mm (zwei Düsenbahnen), Höhe bis zur Sockelstärke ${nf(RELIEF)} mm.`; } }
+  $('stoffs').innerHTML = state.open==='zu' && !OPEN?.pitch ? '' : Object.entries(STOFFS).map(([k,[n,c]])=>`<button data-stoff="${k}" class="${state.stoff===k?'on':''}"><span class="sw" style="background:${k==='farbig'?'linear-gradient(135deg,#2c5a86 50%,#4d7a45 50%)':'#'+c.toString(16).padStart(6,'0')};width:12px;height:12px;display:inline-block;border-radius:3px;margin-right:6px;vertical-align:-1px"></span>${n}</button>`).join('');
+  renderKlang();
+  $('frames').innerHTML = Object.entries(FRAMES).map(([k,f])=>`<button data-frame="${k}" class="${state.frame===k?'on':''}">${f.name}</button>`).join('');
+  $('meshes').innerHTML = Object.entries(MESH).map(([k,[n]])=>`<button data-mesh="${k}" class="${(state.mesh||'normal')===k?'on':''}">Netz ${n}</button>`).join('');
+  $('lmcols').innerHTML = Object.entries(LMCS).map(([k,n])=>`<button data-lmc="${k}" class="${state.lmc===k?'on':''}">${n}</button>`).join('');
+  $('styles').innerHTML = Object.entries(STYLES).map(([k,f])=>`<button data-style="${k}" class="${state.style===k?'on':''}">Karte ${f.name}</button>`).join('');
+  $('tags').innerHTML = LMSF().filter(l=>L[l.id]).map(l=>`<span class="tag ${sel===l.id?'on':''}" data-t="${l.id}">${l.name}</span>`).join('')
+    + (state.spk?'<span class="tag" data-t="spk">Lautsprecher 98 × 98 mm</span>':'');
+}
+function save(){ try{ localStorage.setItem('cityframe-hh2', JSON.stringify(state)); }catch(e){} }
+
+/* ---------- Karte bauen ---------- */
+function buildMap(m){
+  if (mapGroup){ world.remove(mapGroup); mapGroup.traverse(o=>o.geometry?.dispose()); }
+  for (const id of Object.keys(objs)){ world.remove(objs[id]); delete objs[id]; }
+  for (const k of Object.keys(lmHidden)) delete lmHidden[k];
+  mapGroup = new THREE.Group(); world.add(mapGroup);
+  const water=[], park=[], road=[], bld=[], bad=[], lmb={};
+  for (const p of m.water) capTris(water, p, 0.04);
+  for (const p of m.parks) capTris(park, p, 0.02);
+  for (const r of m.roads){ const w=Math.max(r.w*m.mm_per_m, 0.35); for (const l of r.l) ribbon(road, l, w, r.k==='rail'?0.07:0.06); }
+  for (const b of m.buildings) if (b.lm){ const t = (lmb[b.lm] ||= []); wallTris(t, b.r, 0, b.h); capTris(t, b.r, b.h); }
+  for (const r of m.removed||[]){ wallTris(bad, r, 0, 0.6); capTris(bad, r, 0.6); }
+  const add=(pos,mt,sh=true)=>{ const o=new THREE.Mesh(geo(pos),mt); o.receiveShadow=true; o.castShadow=sh; mapGroup.add(o); return o; };
+  const base = new THREE.Mesh(new THREE.BoxGeometry(PLATE, RELIEF, PLATE), mats.plate); base.position.y=-RELIEF/2; base.receiveShadow=true; mapGroup.add(base);
+  const U = mapGroup.userData;
+  U.base = base; U.boxGeo = base.geometry;
+  U.water = add(water, mats.water, false); U.park = add(park, mats.park, false); U.parkGeo = U.park.geometry; add(road, mats.road, false);
+  U.bad = add(bad, mats.bad, false);
+  const fab = new THREE.Mesh(new THREE.PlaneGeometry(PLATE-0.4, PLATE-0.4), mats.fab);
+  fab.rotation.x=-Math.PI/2; fab.position.y=-RELIEF+0.3; fab.receiveShadow=true; fab.visible=false; mapGroup.add(fab); U.fab=fab;
+  // Bedruckter Stoff: unter dem Wasser blau, sonst grün (Grünflächen, Rasen) – nur durch die Öffnungen sichtbar
+  const fw=[]; for (const p of m.water) capTris(fw, p, 0); U.fabW=new THREE.Mesh(geo(fw), mats.fabW); U.fabW.position.y=-RELIEF+0.33; U.fabW.receiveShadow=true; U.fabW.visible=false; mapGroup.add(U.fabW);
+  rebuildBld(new Set());
+  for (const [k,v] of Object.entries(lmb)) lmHidden[k]=add(v, mats.bld);
+}
+async function load(file){
+  if (cache[file]) return cache[file];
+  const res=await fetch(file); const total=+res.headers.get('content-length')||0; const rd=res.body.getReader(); const parts=[]; let got=0;
+  for(;;){ const {done,value}=await rd.read(); if(done) break; parts.push(value); got+=value.length; const el=$('load'); if(el) el.textContent=`Lade Karte … ${total?Math.round(got/total*100)+' %':Math.round(got/1024)+' KB'}`; }
+  const buf=new Uint8Array(got); let o=0; for(const p of parts){ buf.set(p,o); o+=p.length; }
+  return cache[file]=JSON.parse(new TextDecoder().decode(buf));
+}
+// Farben und Klangfläche gelten je Motiv (Hafen, Volkspark, St. Pauli): jeder Rahmen behält seine eigene Einstellung
+const LOOK0 = {frame:'schwarz', style:'papier', lmc:'bunt', stoff:'farbig', open:'zu', halt:'gitter'};
+const lookOf = () => Object.fromEntries(Object.keys(LOOK0).map(k=>[k, state[k]]));
+async function setFormat(fmt){
+  const og=FORMATS[state.fmt]?.grp, ng=FORMATS[fmt].grp;
+  state.looks = state.looks || {};
+  if (og) state.looks[og] = lookOf();
+  if (og!==ng) Object.assign(state, LOOK0, state.looks[ng]||{});
+  state.fmt=fmt; sel=null; lastOf[ng]=fmt;
+  MAP = await load(FORMATS[fmt].file);
+  buildMap(MAP);
+  if (!state.lm[fmt]){ const L={}; for (const l of LMS) if (DEF[fmt][l.id]?.[1]) L[l.id]=defaultLm(l.id); state.lm[fmt]=L; }
+  // Wahrzeichen stehen immer an ihrem festen Platz (alte, verschobene Stände werden korrigiert)
+  const L=state.lm[fmt];
+  for (const id of Object.keys(L)){ if (!DEF[fmt][id] || (!MAP.inside[id] && !DEF[fmt][id][2])) { delete L[id]; continue; } const d=defaultLm(id); L[id]={...d, s:L[id].s}; }
+  apply();
+}
+
+/* ---------- Kamera ---------- */
+const VIEWS = { top:[0,470,0.01], tilt:[-30,330,360], low:[-200,110,280] };
+let oc;
+function view(v){ camera.position.set(...VIEWS[v]); oc.target.set(0,0,0); oc.update(); }
+
+/* ---------- Ziehen ---------- */
+const ray = new THREE.Raycaster(), ptr = new THREE.Vector2(), ground = new THREE.Plane(new THREE.Vector3(0,1,0), -GROUND);
+let drag=null;
+function setPtr(e){ const r=canvas.getBoundingClientRect(); ptr.set((e.clientX-r.left)/r.width*2-1, -(e.clientY-r.top)/r.height*2+1); ray.setFromCamera(ptr,camera); }
+canvas.addEventListener('pointerdown', e=>{
+  if (!MAP) return;
+  setPtr(e);
+  const hits = ray.intersectObjects(Object.values(objs).filter(o=>o.visible), true);
+  if (hits.length){
+    sel=hits[0].object.userData.id; apply();   // Wahrzeichen stehen fest am echten Ort: nur auswählen
+  }
+});
+canvas.addEventListener('pointermove', e=>{
+  if (!drag) return; setPtr(e); const hit=new THREE.Vector3(); if(!ray.ray.intersectPlane(ground,hit)) return;
+  const s=LMSTATE()[drag.id], lim=PLATE/2-4; s.x=Math.max(-lim,Math.min(lim,+(hit.x+drag.dx).toFixed(1))); s.y=Math.max(-lim,Math.min(lim,+(-hit.z+drag.dy).toFixed(1))); apply();
+});
+const end=()=>{ if(drag){ drag=null; oc.enabled=true; } };
+canvas.addEventListener('pointerup', end); canvas.addEventListener('pointercancel', end);
+oc = new OrbitControls(camera, canvas);
+oc.enableDamping=true; oc.maxPolarAngle=Math.PI*0.47; oc.minDistance=40; oc.maxDistance=900;
+
+/* ---------- UI-Ereignisse ---------- */
+document.addEventListener('click', e=>{
+  const t=e.target.closest('button,[data-id]'); if(!t||!MAP) return;
+  const L=LMSTATE();
+  if (t.dataset.add){ const id=t.dataset.add; if(L[id]){ delete L[id]; if(sel===id) sel=null; } else { L[id]=defaultLm(id); sel=id; sound.one(id); } apply(); return; }
+  if (t.dataset.id){ const id=t.dataset.id; if(!L[id]) L[id]=defaultLm(id); sel=id; apply(); return; }
+  if (t.dataset.grp && t.dataset.grp!==FORMATS[state.fmt].grp){ const g=t.dataset.grp; setFormat(lastOf[g] || Object.keys(FORMATS).find(k=>FORMATS[k].grp===g && (g!=='volkspark'||k==='vp4000'))); }
+  if (t.dataset.fmt && t.dataset.fmt!==state.fmt) setFormat(t.dataset.fmt);
+  if (t.dataset.frame){ state.frame=t.dataset.frame; apply(); }
+  if (t.dataset.style){ state.style=t.dataset.style; apply(); }
+  if (t.dataset.open){ state.open=t.dataset.open; if(t.dataset.open==='gruen' && state.stoff==='blau') state.stoff='gruen'; if(t.dataset.open==='wasser' && state.stoff==='gruen') state.stoff='blau'; apply(); }
+  if (t.dataset.lmc){ state.lmc=t.dataset.lmc; apply(); }
+  if (t.dataset.mesh){ state.mesh=t.dataset.mesh; apply(); }
+  if (t.dataset.halt){ state.halt=t.dataset.halt; apply(); }
+  if (t.dataset.stoff){ state.stoff=t.dataset.stoff; apply(); }
+  if (t.dataset.v) view(t.dataset.v);
+});
+document.addEventListener('keydown', e=>{ if((e.key==='Enter'||e.key===' ') && e.target.matches('.lm')){ e.preventDefault(); e.target.click(); } });
+for (const k of ['p','w','h']) $('g'+k).addEventListener('input', e=>{ state.grid={...(state.grid||GRID0), [k]:+e.target.value}; apply(); });
+$('rot').addEventListener('input', e=>{ LMSTATE()[sel].rot=+e.target.value; apply(); });
+$('scl').addEventListener('input', e=>{ LMSTATE()[sel].s=+e.target.value; apply(); });
+$('home').addEventListener('click', ()=>{ LMSTATE()[sel]=defaultLm(sel); apply(); });
+$('rem').addEventListener('click', ()=>{ delete LMSTATE()[sel]; sel=null; apply(); });
+$('play1').addEventListener('click', ()=> sel && sound.one(sel));
+$('chk').addEventListener('click', ()=>{ state.check=!state.check; apply(); });
+// Zurücksetzen: Wahrzeichen (Auswahl, Position, Drehung, Größe), Rahmen, Karte und Ansicht auf Anfang.
+// Daneben 8 Sekunden lang ein eigener Knopf „Rückgängig“.
+let undo=null, undoTimer;
+$('reset').addEventListener('click', async ()=>{
+  if (!MAP) return;
+  clearTimeout(undoTimer); drag=null; oc.enabled=true;
+  undo = JSON.stringify(state);
+  // Alle Wahrzeichen wieder auf die Karte, an ihren vorgesehenen Platz, in Originalgröße und -drehung.
+  Object.assign(state, {frame:'schwarz', style:'papier', check:false, spk:false, open:'zu', halt:'gitter', stoff:'farbig', lmc:'bunt', lm:{detail:null, alle:null, uebersicht:null}});
+  await setFormat(state.fmt); view('tilt');
+  $('undo').hidden=false;
+  undoTimer=setTimeout(()=>{ undo=null; $('undo').hidden=true; }, 8000);
+});
+$('undo').addEventListener('click', async ()=>{
+  if (!undo) return; clearTimeout(undoTimer);
+  Object.assign(state, JSON.parse(undo)); undo=null; $('undo').hidden=true;
+  await setFormat(state.fmt);
+});
+$('spk').addEventListener('click', ()=>{ state.spk=!state.spk; apply(); });
+$('copy').addEventListener('click', async ()=>{
+  const cfg={format:FORMATS[state.fmt].name, massstab:'1:'+MAP.scale, mitte_lat_lon:MAP.center, bildflaeche_mm:PLATE, ueberhoehung:MAP.exag,
+    rahmen:FRAMES[state.frame].name, karte:STYLES[state.style].name,
+    wahrzeichen:Object.entries(LMSTATE()).map(([id,s])=>({id, name:byId[id].name, x_mm:s.x, y_mm:s.y, drehung_grad:s.rot, skalierung:s.s, am_echten_ort:!!MAP.inside[id]}))};
+  const txt=JSON.stringify(cfg,null,2); const o=$('out'); o.hidden=false; o.value=txt;
+  try{ await navigator.clipboard.writeText(txt); $('copy').textContent='Kopiert'; }catch(err){ o.select(); $('copy').textContent='Text markiert – bitte kopieren'; }
+  setTimeout(()=>$('copy').textContent='Konfiguration kopieren', 2500);
+});
+
+/* ---------- STL-Export: Relief + Wahrzeichen als ein geschlossener Körper ---------- */
+/* ---------- Gebäude unter Wahrzeichen räumen ---------- */
+let CLEARED = new Set();
+function bboxOf(b){ if(!b._bb){ const r=b.r[0]; let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9; for(let i=0;i<r.length;i+=2){ x0=Math.min(x0,r[i]); x1=Math.max(x1,r[i]); y0=Math.min(y0,r[i+1]); y1=Math.max(y1,r[i+1]); } b._bb=[x0,y0,x1,y1]; } return b._bb; }
+// Grundriss des Wahrzeichens ohne Drehung, in Kartenkoordinaten relativ zu seinem Mittelpunkt: [x0,x1,y0,y1]
+function lmBox(id){
+  const g=objs[id]; if (g.userData.lbox) return g.userData.lbox;
+  const p=g.position.clone(), r=g.rotation.y; g.position.set(0,0,0); g.rotation.y=0; g.updateMatrixWorld(true);
+  const b=new THREE.Box3().setFromObject(g); g.position.copy(p); g.rotation.y=r; g.updateMatrixWorld(true);
+  return g.userData.lbox=[b.min.x, b.max.x, -b.max.z, -b.min.z];
+}
+function lmFeet(){
+  const L=LMSTATE(), F=[];
+  for (const id of Object.keys(L)){ const g=objs[id]; if(!g||!g.visible) continue;
+    const [x0,x1,y0,y1]=lmBox(id), s=L[id], a=s.rot*Math.PI/180;
+    F.push({id, s, c:Math.cos(a), n:Math.sin(a), x0, x1, y0, y1, R:Math.hypot(Math.max(-x0,x1),Math.max(-y0,y1))}); }
+  return F;
+}
+function rebuildBld(cl){
+  const U=mapGroup.userData, key=[...cl].join(',');
+  if (U.bldMesh && U.bldKey===key) return;
+  const t=[]; MAP.buildings.forEach((b,i)=>{ if(b.lm||cl.has(i)) return; wallTris(t,b.r,0,b.h); capTris(t,b.r,b.h); });
+  if (U.bldMesh){ mapGroup.remove(U.bldMesh); U.bldMesh.geometry.dispose(); }
+  const o=new THREE.Mesh(geo(t), mats.bld); o.castShadow=o.receiveShadow=true; mapGroup.add(o); U.bldMesh=o; U.bldKey=key;
+}
+// Alle OSM-Häuser, die unter einem Wahrzeichen liegen, werden ausgeblendet (Vorschau und STL).
+function updateCleared(){
+  const F=lmFeet().filter(f=>f.id!=='dom'), cl=new Set(), m=0.3;   // DOM räumt selbst frei (Buden nur auf freien Flächen)
+  MAP.buildings.forEach((b,i)=>{ if(b.lm) return; const q=bboxOf(b);
+    for (const f of F){
+      if (q[2]<f.s.x-f.R||q[0]>f.s.x+f.R||q[3]<f.s.y-f.R||q[1]>f.s.y+f.R) continue;
+      let hit = f.s.x>q[0]&&f.s.x<q[2]&&f.s.y>q[1]&&f.s.y<q[3];
+      const r=b.r[0], n=r.length;
+      for (let k=0; !hit && k<n; k+=2){
+        for (const t of [0,0.5]){ // Ecken und Kantenmitten
+          const x=r[k]+(r[(k+2)%n]-r[k])*t, y=r[k+1]+(r[(k+3)%n]-r[k+1])*t, dx=x-f.s.x, dy=y-f.s.y;
+          const lx=dx*f.c+dy*f.n, ly=-dx*f.n+dy*f.c;
+          if (lx>f.x0+m && lx<f.x1-m && ly>f.y0+m && ly<f.y1-m){ hit=true; break; } } }
+      if (hit){ cl.add(i); break; } } });
+  CLEARED=cl; rebuildBld(cl);
+}
+
+/* ---------- Klangfläche: offene Bereiche ---------- */
+let OPEN=null, openJob=0;
+const MAPCACHE = new WeakMap();   // je Karte: Vereinigungen von Wasser, Grün, Gebäuden
+function scheduleOpen(){ clearTimeout(scheduleOpen.t); scheduleOpen.t=setTimeout(()=>computeOpen().then(()=>renderUI()), drag?500:20); }
+function csRings(CrossSection, list){ return new CrossSection(list.flatMap(rings=>rings.map(r=>{ const a=[]; for(let i=0;i<r.length;i+=2) a.push([r[i],r[i+1]]); return a; })), 'EvenOdd'); }
+function mapUnions(M){
+  let c=MAPCACHE.get(MAP); if (c) return c;
+  const {CrossSection}=M, cs=rings=>csRings(CrossSection,[rings]);
+  const inner = CrossSection.square([PLATE-2*RIM, PLATE-2*RIM], true);
+  const bld = MAP.buildings.length ? CrossSection.union(MAP.buildings.map(b=>cs(b.r))).offset(0.4,'Miter') : emptyCS(CrossSection);
+  const un = list => list.length ? CrossSection.union(list.map(cs)).intersect(inner).subtract(bld) : emptyCS(CrossSection);
+  const spk = new CrossSection([[[SPK[0],SPK[2]],[SPK[1],SPK[2]],[SPK[1],SPK[3]],[SPK[0],SPK[3]]]]);
+  const W=un(MAP.water), P=un(MAP.parks), A=(SPK[1]-SPK[0])*(SPK[3]-SPK[2]);
+  // Straßen und Bahn als Streifen: wo sie über offene Flächen laufen, bleiben sie als Brücken-Stege stehen
+  const Q=[];
+  for (const r of MAP.roads){ const w=Math.max(r.w*MAP.mm_per_m, BRIDGE)/2;
+    for (const l of r.l){
+      for (let i=0;i+3<l.length;i+=2){ const ax=l[i],ay=l[i+1],bx=l[i+2],by=l[i+3],L=Math.hypot(bx-ax,by-ay); if(L<1e-6) continue;
+        const nx=-(by-ay)/L*w, ny=(bx-ax)/L*w; Q.push([[ax+nx,ay+ny],[ax-nx,ay-ny],[bx-nx,by-ny],[bx+nx,by+ny]]); }
+      for (let i=0;i<l.length;i+=2) Q.push([[l[i]-w,l[i+1]-w],[l[i]+w,l[i+1]-w],[l[i]+w,l[i+1]+w],[l[i]-w,l[i+1]+w]]); } }
+  const roads = Q.length ? new CrossSection(Q,'Positive') : emptyCS(CrossSection);
+  c = {inner, bld, W, P, spk, roads, spkW: W.intersect(spk).area()/A, spkP: P.intersect(spk).area()/A, totW: W.area(), totP: P.area()};
+  MAPCACHE.set(MAP, c); return c;
+}
+const emptyCS = CS => CS.square([1,1]).subtract(CS.square([1,1]));   // leere Fläche (manifold mag keine leere Liste)
+// Spielfelder der Stadionmodelle (105 × 68 m) als Fläche, genau unter dem Modell.
+// Sie sind immer offen: dahinter sitzt der Lautsprecher, wie bei der HSV-Fanbox.
+const STADIA = ['volkspark','millerntor'];
+function pitchCS(CrossSection){
+  const L=LMSTATE(), list=STADIA.filter(id=>L[id] && DEF[state.fmt][id]).map(id=>{
+    const s=L[id], f=MAP.mm_per_m*s.s, a=52.5*f, b=34*f;
+    return new CrossSection([[[-a,-b],[a,-b],[a,b],[-a,b]]]).rotate(s.rot).translate([s.x,s.y]); });
+  return list.length ? CrossSection.union(list) : emptyCS(CrossSection);
+}
+function mfToGeo(man){
+  const mesh=man.getMesh(), v=mesh.vertProperties, t=mesh.triVerts, np=mesh.numProp, pos=new Float32Array(t.length*3);
+  for (let i=0;i<t.length;i++){ const j=t[i]*np; pos[i*3]=v[j]; pos[i*3+1]=v[j+2]-RELIEF; pos[i*3+2]=-v[j+1]; }
+  return geo(pos);
+}
+async function computeOpen(force=false){
+  const job=++openJob, mapNow=MAP;
+  const M=await manifold(); if (!force && (job!==openJob || mapNow!==MAP)) return OPEN;
+  const {Manifold, CrossSection}=M, C=mapUnions(M), op=state.open, U=mapGroup.userData;
+  const feet=lmFeet();
+  const key=[state.fmt, op, state.halt, JSON.stringify(GR()), feet.map(f=>[f.id,f.s.x,f.s.y,f.s.rot,f.s.s].join(':')).join(';')].join('|');
+  if (OPEN && OPEN.key===key && OPEN.map===MAP) return OPEN;
+  if (OPEN?.base) try{ OPEN.base.delete(); }catch(e){}
+  const pitch = pitchCS(CrossSection).intersect(C.inner);
+  OPEN = {key, map:MAP, C, waterOpen: op==='wasser'||op==='beides', parkOpen: op==='gruen'||op==='beides',
+    pitch: pitch.area()>0, spkR: pitch.intersect(C.spk).area()/((SPK[1]-SPK[0])*(SPK[3]-SPK[2]))};
+  parkOverPitch(M, pitch);
+  if (op==='zu' && !OPEN.pitch){ if (U.base.geometry!==U.boxGeo){ U.base.geometry.dispose(); U.base.geometry=U.boxGeo; U.base.position.y=-RELIEF/2; } U.fab.visible=false; fabVis(); return OPEN; }
+  let holes = OPEN.waterOpen && OPEN.parkOpen ? C.W.add(C.P) : OPEN.waterOpen ? C.W : OPEN.parkOpen ? C.P : emptyCS(CrossSection);
+  // Wahrzeichen und Häuser brauchen festen Boden
+  let solid = C.bld;
+  for (const f of feet) solid = solid.add(new CrossSection([[[f.x0,f.y0],[f.x1,f.y0],[f.x1,f.y1],[f.x0,f.y1]]]).offset(1,'Miter').rotate(f.s.rot).translate([f.s.x,f.s.y]));
+  // Stege < 0,8 mm schließen, danach Schlitze < 0,8 mm weglassen (Öffnen wächst nie zurück an die Häuser)
+  holes = holes.subtract(solid).offset(MINW/2,'Round').offset(-MINW/2,'Round').subtract(solid.add(C.roads))
+    .offset(-MINW/2,'Round').offset(MINW/2,'Round');
+  holes = holes.add(pitch);   // Spielfeld liegt im Stadion-Innenraum, dort ist kein Wahrzeichen-Boden nötig
+  holes = holes.offset(0.02,'Miter').simplify(0.02).intersect(C.inner);
+  let base = Manifold.cube([PLATE,PLATE,RELIEF]).translate([-PLATE/2,-PLATE/2,0]).subtract(holes.extrude(RELIEF+2).translate([0,0,-1]));
+  if (state.halt==='gitter'){
+    const {p:GRID_P, w:GRID_W, h:GRID_H}=GR(), R=[], n=Math.ceil(PLATE/GRID_P);
+    for (let i=-n;i<=n;i++){ const a=i*GRID_P-GRID_W/2, b=a+GRID_W, h=PLATE/2;
+      R.push([[a,-h],[b,-h],[b,h],[a,h]], [[-h,a],[h,a],[h,b],[-h,b]]); }
+    const grid = new CrossSection(R,'Positive').intersect(holes.offset(0.2,'Miter'));
+    base = base.add(grid.extrude(GRID_H));
+  }
+  const A=(SPK[1]-SPK[0])*(SPK[3]-SPK[2]);
+  OPEN.holes=holes; OPEN.base=base;
+  OPEN.spkOpen = holes.intersect(C.spk).area()/A * (state.halt==='gitter' ? gridOpen() : 1);
+  OPEN.pieces = state.halt==='frei' ? base.decompose().length : 1;
+  if (job===openJob && mapNow===MAP){
+    const old=U.base.geometry; U.base.geometry=mfToGeo(base); U.base.position.y=0; if(old!==U.boxGeo) old.dispose();
+    U.fab.visible=true; fabVis();
+  }
+  return OPEN;
+}
+// Grünflächen der Karte liegen als Farbe auf dem Sockel: über dem offenen Spielfeld ausschneiden, sonst decken sie das Loch ab
+function parkOverPitch(Mf, pitch){
+  const U=mapGroup.userData, C=OPEN.C;
+  if (U.park.geometry!==U.parkGeo){ U.park.geometry.dispose(); U.park.geometry=U.parkGeo; }
+  if (!OPEN.pitch || !MAP.parks.length) return;
+  C.Praw ||= Mf.CrossSection.union(MAP.parks.map(r=>csRings(Mf.CrossSection,[r])));
+  const cut=C.Praw.subtract(pitch.offset(0.05,'Miter'));
+  const m=cut.extrude(0.01).getMesh(), v=m.vertProperties, t=m.triVerts, np=m.numProp, pos=[];
+  for (let i=0;i<t.length;i+=3){ if ([0,1,2].some(k=>v[t[i+k]*np+2]<0.005)) continue;
+    for (let k=0;k<3;k++){ const j=t[i+k]*np; pos.push(v[j], 0.02, -v[j+1]); } }
+  U.park.geometry=geo(pos);
+}
+function fabVis(){ const U=mapGroup?.userData; if (U?.fabW) U.fabW.visible = !!U.fab.visible && state.stoff==='farbig'; }
+const pc = v => Math.round(v*100).toLocaleString('de-DE')+' %';
+function gridOpen(){ const {p,w}=GR(); return ((p-w)/p)**2; }
+function renderKlang(){
+  const el=$('klang'); if(!el) return;
+  const C = OPEN && OPEN.map===MAP ? OPEN.C : null;
+  if (!C){ el.innerHTML='<dt>Lautsprecher</dt><dd>wird berechnet …</dd>'; return; }
+  const opts=[['Wasser',C.spkW],['Grün',C.spkP]];
+  const best = opts.reduce((a,b)=>b[1]>a[1]?b:a)[0];
+  const rows=[['Über dem Lautsprecher', opts.map(([n,v])=>`${n} ${pc(v)}`).join(', ')+` – mehr Klang mit „${best} offen“`]];
+  if (OPEN.pitch) rows.push(['Spielfeld', `immer offen, zählt als Rasen – Muster und Stoff wie die Grünflächen (${pc(OPEN.spkR)} der Lautsprecherfläche)`]);
+  if ((state.open!=='zu' || OPEN.pitch) && OPEN.holes){
+    rows.push(['Offen über Lautsprecher', pc(OPEN.spkOpen)+(state.halt==='gitter'?' (Gitter abgezogen)':'')]);
+    rows.push(['Druckteile', OPEN.pieces===1 ? `1 – Gitter ${nf(GR().h)} mm hält alles zusammen` : `${OPEN.pieces.toLocaleString('de-DE')} – auf den Stoff kleben`]);
+    rows.push(['Rand', `${RIM} mm umlaufend geschlossen, Brücken als Stege (mind. ${nf(BRIDGE)} mm)`]);
+  }
+  el.innerHTML = rows.map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('');
+}
+
+const WATER = 0.6;   // Wasser-Vertiefung im 1,6-mm-Sockel
+let MF = null;
+async function manifold(){
+  if (!MF){ const mod = await import('./lib/manifold.js'); MF = await mod.default(); MF.setup(); }
+  return MF;
+}
+function stlBinary(mesh){
+  const n = mesh.triVerts.length/3, np = mesh.numProp, v = mesh.vertProperties, t = mesh.triVerts;
+  const buf = new ArrayBuffer(84 + n*50), dv = new DataView(buf);
+  const head = 'City Frame Hamburg - Fantastic Frame'; for (let i=0;i<head.length;i++) dv.setUint8(i, head.charCodeAt(i));
+  dv.setUint32(80, n, true);
+  for (let f=0, o=84; f<n; f++, o+=50){
+    const P=[0,1,2].map(k=>{ const i=t[f*3+k]*np; return [v[i],v[i+1],v[i+2]]; });
+    const ux=P[1][0]-P[0][0], uy=P[1][1]-P[0][1], uz=P[1][2]-P[0][2], wx=P[2][0]-P[0][0], wy=P[2][1]-P[0][1], wz=P[2][2]-P[0][2];
+    let nx=uy*wz-uz*wy, ny=uz*wx-ux*wz, nz=ux*wy-uy*wx; const L=Math.hypot(nx,ny,nz)||1;
+    [nx/L,ny/L,nz/L, ...P.flat()].forEach((x,k)=>dv.setFloat32(o+k*4, x, true));
+  }
+  return buf;
+}
+// Three-Netz (Szene, Y oben) → Manifold (STL: Z oben, Unterseite Sockel = 0)
+function meshToManifold(o, k=0){
+  const {Mesh, Manifold} = MF;
+  let g = o.geometry.clone(); g.applyMatrix4(o.matrixWorld);
+  for (const k of Object.keys(g.attributes)) if (k!=='position') g.deleteAttribute(k);
+  g = mergeVertices(g, 1e-4);
+  const p = g.attributes.position.array, vp = new Float32Array(p.length);
+  for (let i=0;i<p.length;i+=3){ vp[i]=p[i]; vp[i+1]=-p[i+2]; vp[i+2]=p[i+1]-CARRIER; }
+  const idx = g.index ? Uint32Array.from(g.index.array) : Uint32Array.from({length:p.length/3},(_, i)=>i);
+  const mesh = new Mesh({numProp:3, vertProperties:vp, triVerts:idx}); mesh.merge();
+  try { const m = new Manifold(mesh); if (m.status()==='NoError' && !m.isEmpty()){
+      // minimal vergrößern (um die eigene Mitte) und 0,05 mm in den Sockel senken: Bauteile überlappen statt sich nur zu berühren
+      const b=m.boundingBox(), c=[0,1,2].map(i=>(b.min[i]+b.max[i])/2), f=1+0.002*(1+k%3);
+      return m.translate([-c[0],-c[1],-c[2]]).scale([f,f,f]).translate([c[0],c[1],c[2]-0.05]); } console.warn('STL status', m.status()); } catch(e){ console.warn('STL err', e.message); }
+  return null;
+}
+/* ---------- Überhänge: druckt jede Schicht auf der vorigen? ---------- */
+// Wahrzeichen werden wie im Export vereinigt und in 0,2-mm-Schichten geschnitten. Was in einer Schicht weiter als
+// 45° (eine Schichthöhe) über die Schicht darunter hinausragt, hängt in der Luft. Streifen unter 0,2 mm Breite
+// (bis etwa 60° oder Kanten bis 0,4 mm Tiefe) gelten noch als druckbar.
+const OVH = {layer:0.2, tol:0.1, minA:0.02};
+let OVHR=null, ovhJob=0;
+function scheduleOvh(){ clearTimeout(scheduleOvh.t); if (!state.check) return; scheduleOvh.t=setTimeout(()=>checkOverhangs().catch(e=>{ console.error('Überhang-Prüfung', e); if (OVHR){ OVHR.busy=false; OVHR.err=String(e?.message||e); } }).then(()=>renderUI()), drag?800:60); }
+async function checkOverhangs(){
+  const Mf=await manifold(), {Manifold}=Mf, L=LMSTATE(), U=mapGroup.userData;
+  const ids=Object.keys(L).filter(id=>objs[id]?.visible);
+  const key=[state.fmt, Q, ids.map(id=>[id,L[id].x,L[id].y,L[id].rot,L[id].s].join(':')).join(';')].join('|');
+  if (OVHR?.key===key && OVHR.map===MAP) return OVHR;   // fertig oder läuft schon
+  const job=++ovhJob, R={key, map:MAP, busy:true, list:[]}; OVHR=R;
+  world.updateMatrixWorld(true);
+  const pos=[], h=OVH.layer, wait=()=>new Promise(r=>setTimeout(r,0)); let tY=performance.now();
+  for (const id of ids){
+    const parts=[]; let k=0;
+    objs[id].traverse(o=>{ if(!o.isMesh || (!o.userData.exportOnly && o.userData.noExport)) return; const m=meshToManifold(o,k++); if(m) parts.push(m); });
+    if (!parts.length) continue;
+    const solid=Manifold.union(parts); parts.forEach(q=>{ try{q.delete();}catch(e){} });
+    const bb=solid.boundingBox(); let area=0, z0=null, n=0, prev=solid.slice(bb.min[2]+h/2);
+    for (let z=bb.min[2]+1.5*h; z<bb.max[2]; z+=h){
+      const cur=solid.slice(z);
+      if (z-h <= RELIEF+0.1){ prev.delete(); prev=cur; continue; }   // liegt auf dem Sockel auf
+      const un=cur.subtract(prev.offset(h,'Miter')).offset(-OVH.tol,'Round').offset(OVH.tol,'Round');
+      const a=un.area();
+      if (a>OVH.minA){ area+=a; n++; if (z0===null) z0=z;
+        const m=un.extrude(0.01).getMesh(), v=m.vertProperties, t=m.triVerts, np=m.numProp;
+        for (let i=0;i<t.length;i+=3){ if ([0,1,2].some(q=>v[t[i+q]*np+2]<0.005)) continue;
+          for (let q=0;q<3;q++){ const j=t[i+q]*np; pos.push(v[j], z-h/2-RELIEF, -v[j+1]); } } }
+      un.delete(); prev.delete(); prev=cur;
+      if (performance.now()-tY>120){ await wait(); tY=performance.now(); }   // Seite bleibt bedienbar
+      if (job!==ovhJob){ prev.delete(); solid.delete(); return R; }
+    }
+    prev.delete(); solid.delete();
+    R.list.push({id, area, z0, n});
+  }
+  if (U.ovh){ world.remove(U.ovh); U.ovh.geometry.dispose(); }
+  U.ovh=new THREE.Mesh(geo(pos), new THREE.MeshBasicMaterial({color:0xe8452c, side:THREE.DoubleSide, depthTest:false, transparent:true, opacity:0.85})); U.ovh.renderOrder=2; U.ovh.visible=state.check; world.add(U.ovh);
+  R.busy=false;
+  return R;
+}
+async function exportSTL(){
+  const msg=$('stlmsg'), btn=$('stl');
+  btn.disabled=true; msg.textContent='Lade Geometrie-Werkzeug …';
+  try{
+    const {Manifold, CrossSection} = await manifold();
+    const L=LMSTATE(), wait=()=>new Promise(r=>setTimeout(r,0));
+    msg.textContent=`Rechne ${MAP.buildings.length.toLocaleString('de-DE')} Gebäude …`; await wait();
+    const cs = rings => new CrossSection(rings.map(r=>{ const a=[]; for(let i=0;i<r.length;i+=2) a.push([r[i],r[i+1]]); return a; }), 'EvenOdd');
+    const O = await computeOpen(true);
+    let base = O && O.base ? O.base : Manifold.cube([PLATE,PLATE,RELIEF]).translate([-PLATE/2,-PLATE/2,0]);
+    if (MAP.water.length && !(O && O.waterOpen)){
+      base = base.subtract(CrossSection.union(MAP.water.map(cs)).offset(0.03,'Miter').extrude(WATER+0.5).translate([0,0,RELIEF-WATER]));
+    }
+    const parts=[base];
+    // Gebäude reichen bis zum Wassergrund (Pontons) und sind minimal unterschiedlich aufgedickt,
+    // damit sich keine zwei Flächen exakt berühren – so bleibt der Körper sauber geschlossen.
+    MAP.buildings.forEach((b,i)=>{ if ((b.lm && L[b.lm]) || CLEARED.has(i)) return;
+      parts.push(cs(b.r).offset(0.05+(i%7)*0.004,'Miter').extrude(b.h+WATER+0.01+(i%5)*0.003).translate([0,0,RELIEF-WATER-0.01-(i%3)*0.003])); });
+    let skipped=0, lmCount=0;
+    world.updateMatrixWorld(true);
+    for (const id of Object.keys(L)){
+      const g=objs[id]; if(!g||!g.visible) continue; lmCount++;
+      let k=0; g.traverse(o=>{ if(!o.isMesh || (!o.userData.exportOnly && o.userData.noExport)) return; const m=meshToManifold(o, k++); if(m) parts.push(m); else { skipped++; console.warn('STL: nicht geschlossen', id, o.geometry.type, o.material.color.getHexString()); } });
+    }
+    msg.textContent='Vereinige alles zu einem Körper …'; await wait();
+    let solid = Manifold.union(parts);
+    solid = solid.intersect(Manifold.cube([PLATE,PLATE,400]).translate([-PLATE/2,-PLATE/2,0]));
+    const mesh = solid.getMesh(), buf = stlBinary(mesh), tri = mesh.triVerts.length/3, bb = solid.boundingBox();
+    const name = `cityframe-hamburg-${state.fmt}-1-${MAP.scale}.stl`;
+    let info = `${nf(bb.max[0]-bb.min[0])} × ${nf(bb.max[1]-bb.min[1])} × ${nf(bb.max[2])} mm, ${tri.toLocaleString('de-DE')} Dreiecke, ${lmCount} Wahrzeichen`+(skipped?`, ${skipped} Zierteile ausgelassen`:'');
+    const pieces = (state.open!=='zu' || O?.pitch) && state.halt==='frei' ? solid.decompose().length : 1;
+    solid.delete(); parts.forEach(p=>{ if(p!==(O&&O.base)) try{p.delete();}catch(e){} });
+    if (pieces>1) info += `, ${pieces} Einzelteile`;
+    if (window.claude?.use){
+      const dl = await window.claude.use('downloads');
+      if (!dl){ msg.textContent='Download ist in dieser Ansicht nicht verfügbar. Öffne das Artifact in claude.ai im Browser.'; return; }
+      try{ await dl.save({filename:name, data:buf}); msg.textContent='Gespeichert: '+name+' – '+info; }
+      catch(e){ msg.textContent = e?.code==='declined' ? 'Download abgebrochen.' : 'Download nicht möglich ('+(e?.code||e)+').'; }
+    } else {
+      const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([buf],{type:'model/stl'})); a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+      msg.textContent='Gespeichert: '+name+' – '+info;
+    }
+  }catch(e){ msg.textContent='Export fehlgeschlagen: '+(e?.message||e); }
+  finally{ btn.disabled=false; }
+}
+$('stl').addEventListener('click', exportSTL);
+
+// Szene als GLB für Blender: Rahmen, Relief, Wahrzeichen, Stoff – Materialnamen zeigen, was was ist (cityframe_…)
+// Minimales ZIP (eine Datei, ohne Kompression)
+const CRC_T=(()=>{ const t=new Uint32Array(256); for(let n=0;n<256;n++){ let c=n; for(let k=0;k<8;k++) c=c&1?0xEDB88320^(c>>>1):c>>>1; t[n]=c>>>0; } return t; })();
+function zipStore(fname, data){
+  let crc=0xFFFFFFFF; for (let i=0;i<data.length;i++) crc=CRC_T[(crc^data[i])&255]^(crc>>>8); crc=(crc^0xFFFFFFFF)>>>0;
+  const nm=new TextEncoder().encode(fname), n=data.length;
+  const lh=new DataView(new ArrayBuffer(30)), ch=new DataView(new ArrayBuffer(46)), eo=new DataView(new ArrayBuffer(22));
+  [[0,0x04034b50,4],[4,20,2],[6,0,2],[8,0,2],[10,0,2],[12,0x21,2],[14,crc,4],[18,n,4],[22,n,4],[26,nm.length,2],[28,0,2]].forEach(([o,v,l])=>l===4?lh.setUint32(o,v,true):lh.setUint16(o,v,true));
+  [[0,0x02014b50,4],[4,20,2],[6,20,2],[8,0,2],[10,0,2],[12,0,2],[14,0x21,2],[16,crc,4],[20,n,4],[24,n,4],[28,nm.length,2],[30,0,2],[32,0,2],[34,0,2],[36,0,2],[38,0,4],[42,0,4]].forEach(([o,v,l])=>l===4?ch.setUint32(o,v,true):ch.setUint16(o,v,true));
+  const cdOff=30+nm.length+n;
+  [[0,0x06054b50,4],[4,0,2],[6,0,2],[8,1,2],[10,1,2],[12,46+nm.length,4],[16,cdOff,4],[20,0,2]].forEach(([o,v,l])=>l===4?eo.setUint32(o,v,true):eo.setUint16(o,v,true));
+  return new Blob([lh.buffer, nm, data, ch.buffer, nm, eo.buffer], {type:'application/zip'});
+}
+// Szene als GLB: Rahmen, Relief, Wahrzeichen, Stoff und die aktuelle Kamera (mit Blickziel und Seitenverhältnis)
+async function makeGLB(){
+  for (const [k,m] of Object.entries(mats)) m.name='cityframe_'+k;
+  for (const [k,m] of Object.entries(M)) m.name='cityframe_lm_'+k;
+  frameMat.name='cityframe_rahmen'; backMat.name='cityframe_rueckwand';
+  const U=mapGroup.userData, hidden=[ring, spk, U.bad, U.ovh].filter(o=>o?.visible); hidden.forEach(o=>o.visible=false);
+  const cam=camera.clone(); cam.name='Konfigurator-Kamera'; camera.updateMatrixWorld(true);
+  cam.position.setFromMatrixPosition(camera.matrixWorld); cam.quaternion.setFromRotationMatrix(camera.matrixWorld);
+  cam.near=1; cam.far=4000; cam.userData={cityframe_ziel:oc.target.toArray(), cityframe_aspekt:camera.aspect};
+  try{ return await new GLTFExporter().parseAsync([world, ...scene.children.filter(o=>o.isMesh), cam], {binary:true, onlyVisible:true}); }
+  finally{ hidden.forEach(o=>o.visible=true); }
+}
+// Direkt an das Blender-Add-on (tools/render_blender.py) auf diesem Rechner schicken
+async function sendBlender(){
+  const msg=$('stlmsg'), btn=$('blender'); btn.disabled=true; msg.textContent='Erzeuge 3D-Szene …';
+  try{
+    const buf=await makeGLB(), name=`cityframe-${state.fmt}-${state.lmc}`;
+    msg.textContent='Sende an Blender …';
+    const r=await fetch(`http://127.0.0.1:47800/szene?name=${encodeURIComponent(name)}`, {method:'POST', headers:{'Content-Type':'model/gltf-binary'}, body:buf});
+    if (!r.ok) throw new Error((await r.json().catch(()=>({}))).fehler || r.status);
+    msg.textContent='In Blender angekommen: '+name+' – Ansicht, Licht und Materialien stehen, Rendern mit F12 oder „Jetzt rendern“.';
+  }catch(e){ console.error('Blender:', e?.message||e);
+    msg.textContent='Blender nicht erreichbar. Add-on „City Frame“ in Blender einschalten und in der Seitenleiste „Empfang starten“. '
+      +'Klappt es hier im Browser trotzdem nicht (z. B. in claude.ai oder Safari), nimm „3D-Szene für Blender“ und öffne die Datei in Blender.';
+  }finally{ btn.disabled=false; }
+}
+$('blender').addEventListener('click', sendBlender);
+async function exportGLB(){
+  const msg=$('stlmsg'), btn=$('glb'); btn.disabled=true; msg.textContent='Erzeuge 3D-Szene …';
+  try{
+    const buf = await makeGLB();
+    const name=`cityframe-hamburg-${state.fmt}-${state.lmc}.glb`;
+    const info=`Maße in mm, Y nach oben · Farben ${state.lmc==='weiss'?'wie gedruckt (weiß)':'bunt'} · Rahmen ${FRAMES[state.frame].name}`;
+    if (window.claude?.use){
+      const dl = await window.claude.use('downloads');
+      if (!dl){ msg.textContent='Download ist in dieser Ansicht nicht verfügbar. Öffne das Artifact in claude.ai im Browser.'; return; }
+      // claude.ai lässt .glb nicht als Download zu, .zip schon: GLB unkomprimiert in ein ZIP packen
+      const zname=name.replace(/\.glb$/,'.zip');
+      try{ await dl.save({filename:zname, data:zipStore(name, new Uint8Array(buf))}); msg.textContent='Gespeichert: '+zname+' (entpacken ergibt '+name+') – '+info; }
+      catch(e){ msg.textContent = e?.code==='declined' ? 'Download abgebrochen.' : 'Download nicht möglich ('+(e?.code||e)+').'; }
+    } else {
+      const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([buf],{type:'model/gltf-binary'})); a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+      msg.textContent='Gespeichert: '+name+' – '+info;
+    }
+  }catch(e){ msg.textContent='Export fehlgeschlagen: '+(e?.message||e); }
+  finally{ btn.disabled=false; }
+}
+$('glb').addEventListener('click', exportGLB);
+
+/* ---------- City Sound (Web Audio, synthetisch) ---------- */
+const sound = (()=>{
+  let ctx, out, noise, timer, on=false;
+  function init(){ if(ctx) return; ctx=new (window.AudioContext||window.webkitAudioContext)(); out=ctx.createDynamicsCompressor(); const g=ctx.createGain(); g.gain.value=0.8; out.connect(g).connect(ctx.destination);
+    noise=ctx.createBuffer(1, ctx.sampleRate*3, ctx.sampleRate); const d=noise.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1; }
+  const env=(g,t,a,peak,rel)=>{ g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(peak,t+a); g.gain.exponentialRampToValueAtTime(0.0001,t+a+rel); };
+  function noiseSrc(t,dur,type,f,q,peak,a=0.5){ const s=ctx.createBufferSource(); s.buffer=noise; s.loop=true; const fl=ctx.createBiquadFilter(); fl.type=type; fl.frequency.value=f; fl.Q.value=q; const g=ctx.createGain(); env(g,t,a,peak,dur); s.connect(fl).connect(g).connect(out); s.start(t); s.stop(t+a+dur+0.1); return fl; }
+  function osc(t,type,f,dur,peak,a=0.02,dest=out){ const o=ctx.createOscillator(); o.type=type; o.frequency.value=f; const g=ctx.createGain(); env(g,t,a,peak,dur); o.connect(g).connect(dest); o.start(t); o.stop(t+a+dur+0.1); return o; }
+  const S = {
+    waves(t){ for(let i=0;i<3;i++) noiseSrc(t+i*1.6,2.2,'lowpass',380,0.7,0.22,1.2); },
+    gull(t){ for(let i=0;i<3;i++){ const o=osc(t+i*0.28,'triangle',1900,0.22,0.05,0.02); o.frequency.setValueAtTime(2300,t+i*0.28); o.frequency.exponentialRampToValueAtTime(1250,t+i*0.28+0.22); } },
+    horn(t){ const lp=ctx.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=520; lp.connect(out); for(const f of [73.4,110,146.8]) osc(t,'sawtooth',f,3.2,0.12,0.25,lp); },
+    michel(t){ [392,330,262,330].forEach((f,i)=>{ for(const [r,a] of [[0.5,.25],[1,.35],[1.19,.18],[1.5,.12],[2,.1],[2.74,.06],[3.0,.05]]) osc(t+i*0.9,'sine',f*r,3.6,a*0.35,0.005); }); },
+    elphi(t){ const lp=ctx.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=1400; lp.connect(out); [130.8,164.8,196,246.9,293.7].forEach((f,i)=>{ for(const dt of [-3,3]){ const o=osc(t+i*0.15,'sawtooth',f,4.2,0.035,1.4,lp); o.detune.value=dt; } }); },
+    millerntor(t){ const f=noiseSrc(t,3.8,'bandpass',900,0.6,0.5,1.2); f.frequency.linearRampToValueAtTime(1300,t+3);
+      [0,0.45,0.9,1.6,2.05,2.5].forEach(d=>noiseSrc(t+0.4+d,0.08,'bandpass',1800,1.2,0.6,0.01));
+      [0,0.45,0.9,1.35].forEach((d,i)=>osc(t+0.5+d*1.1,'sawtooth',[220,247,262,220][i],0.45,0.05,0.06)); },
+    volkspark(t){ const f=noiseSrc(t,4.2,'bandpass',750,0.5,0.55,0.8); f.frequency.linearRampToValueAtTime(1150,t+2.5);
+      // „H-S-V“-Rufe mit Klatschen, dazu das Stadionhorn
+      [0,0.5,1.0, 2.0,2.5,3.0].forEach((d,i)=>{ noiseSrc(t+0.6+d,0.1,'bandpass',1700,1.1,0.55,0.01); osc(t+0.6+d,'sawtooth',[196,196,262][i%3],0.32,0.045,0.04); });
+      const lp=ctx.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=600; lp.connect(out); for(const fq of [98,147]) osc(t+3.6,'sawtooth',fq,1.4,0.08,0.1,lp); },
+    crowd(t){ noiseSrc(t,4.5,'bandpass',600,0.4,0.16,1.5); },
+    // Jahrmarktsorgel im Walzertakt, darüber eine Glocke
+    dom(t){ const mel=[523,659,784,659,698,880,784,659,587,523], bass=[131,196,196,175,262,262];
+      mel.forEach((f,i)=>{ osc(t+i*0.3,'square',f,0.26,0.035,0.01); osc(t+i*0.3,'triangle',f*2,0.2,0.02,0.01); });
+      bass.forEach((f,i)=>osc(t+i*0.45,'triangle',f,0.3,0.07,0.01)); osc(t+3.2,'sine',1568,1.2,0.05,0.005); },
+    // Kiez: Bass aus dem Club im Sockel der Tanzenden Türme
+    tanzend(t){ for(let i=0;i<8;i++){ const o=osc(t+i*0.48,'sine',110,0.22,0.3,0.005); o.frequency.exponentialRampToValueAtTime(45,t+i*0.48+0.2); noiseSrc(t+i*0.48+0.24,0.04,'highpass',7000,0.7,0.08,0.005); } },
+    tower(t){ const f=noiseSrc(t,4,'bandpass',500,4,0.35,1.5); f.frequency.linearRampToValueAtTime(1100,t+2); f.frequency.linearRampToValueAtTime(420,t+4.5); osc(t+1,'square',880,0.08,0.03,0.005); osc(t+1.2,'square',880,0.08,0.03,0.005); },
+  };
+  function one(id){ try{ init(); ctx.resume(); S[id](ctx.currentTime+0.05); }catch(e){} }
+  function loop(){ const t=ctx.currentTime+0.05;
+    if (FORMATS[state.fmt].grp==='volkspark'){ S.crowd(t); if (Object.keys(LMSTATE()).length) S.volkspark(t+0.5+Math.random()); return; }
+    if (FORMATS[state.fmt].grp==='stpauli'){ S.crowd(t); const ids=Object.keys(LMSTATE()||{}); if (Math.random()<0.15) S.horn(t+1); else if (ids.length) S[ids[Math.floor(Math.random()*ids.length)]](t+0.6+Math.random()); return; }
+    S.waves(t); if(Math.random()<0.7) S.gull(t+0.5+Math.random()*3);
+    const ids=Object.keys(LMSTATE()||{}); if (Math.random()<0.25) S.horn(t+1); else if (ids.length) S[ids[Math.floor(Math.random()*ids.length)]](t+1+Math.random()); }
+  function toggle(){ try{ init(); ctx.resume(); }catch(e){ return false; } on=!on; if(on){ loop(); timer=setInterval(loop,5000); } else clearInterval(timer); return on; }
+  return {one, toggle};
+})();
+$('snd').addEventListener('click', ()=>{ const on=sound.toggle(); $('snd').classList.toggle('playing',on); $('sndt').textContent=on?'Stadtklang stoppen':'Stadtklang abspielen'; });
+
+/* ---------- Render-Schleife ---------- */
+function resize(){ const w=stage.clientWidth, h=stage.clientHeight; renderer.setSize(w,h,false); camera.aspect=w/h; camera.updateProjectionMatrix(); }
+const ro=new ResizeObserver(resize); ro.observe(stage);
+const tmp=new THREE.Vector3(), bb=new THREE.Box3();
+function frameLoop(){
+  oc.update(); renderer.render(scene,camera);
+  const L=MAP?LMSTATE():{};
+  for (const el of $('tags').children){
+    if (el.dataset.t==='spk') tmp.set(0, GROUND+0.3, 39); else { const g=objs[el.dataset.t], s=L[el.dataset.t]; if(!g||!s) continue; bb.setFromObject(g); tmp.set(s.x, bb.max.y, -s.y); }
+    tmp.project(camera); el.style.left=((tmp.x+1)/2*stage.clientWidth)+'px'; el.style.top=((1-tmp.y)/2*stage.clientHeight)+'px';
+  }
+  requestAnimationFrame(frameLoop);
+}
+
+/* ---------- Start ---------- */
+function start(saved){
+  if (saved && saved.lm && 'detail' in saved.lm){
+    Object.assign(state, saved);
+    // Einmalig: der alte Standardstoff Blau wird zum bedruckten Stoff (Wasser blau, Grün grün)
+    if (!saved.stoffV){ state.stoffV=1; if (state.stoff==='blau') state.stoff='farbig'; for (const l of Object.values(state.looks||{})) if (l.stoff==='blau') l.stoff='farbig'; }
+    // „Rasen offen“ gibt es nicht mehr als Option: das Spielfeld ist immer offen
+    if (state.open==='rasen') state.open='zu'; for (const l of Object.values(state.looks||{})) if (l.open==='rasen') l.open='zu';
+    if(!OPENS[state.open]) state.open='zu'; if(!HALTS[state.halt]) state.halt='gitter'; if(!STOFFS[state.stoff]) state.stoff='blau'; if(!LMCS[state.lmc]) state.lmc='bunt';
+    if(!FRAMES[state.frame]) state.frame='schwarz'; if(!STYLES[state.style]) state.style='papier'; if(!FORMATS[state.fmt]) state.fmt='detail';
+  }
+  camera.position.set(...VIEWS.tilt);
+  resize(); frameLoop();
+  loadFrame();
+  setFormat(state.fmt).then(()=>{ $('load')?.remove(); view('tilt'); })
+    .catch(err=>{ $('load').textContent='Karte konnte nicht geladen werden: '+err.message; });
+}
+window.claude?.hot?.snapshot(()=>({fmt:state.fmt, frame:state.frame, style:state.style, check:state.check, spk:state.spk, open:state.open, halt:state.halt, stoff:state.stoff, lmc:state.lmc, mesh:state.mesh, grid:state.grid, lm:state.lm, looks:state.looks, stoffV:1}));
+let stored=null; try{ stored=JSON.parse(localStorage.getItem('cityframe-hh2')); }catch(e){}
+window.claude?.hot?.ready ? window.claude.hot.ready(d=>start(d&&d.lm?d:stored)) : start(window.claude?.hot?.data?.lm ? window.claude.hot.data : stored);
+}
+</script>
+</body>
+</html>
