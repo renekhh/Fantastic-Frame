@@ -1,5 +1,6 @@
 // Karte im Comic-Stil aus Vektorkacheln (OpenMapTiles-Schema) auf ein Canvas zeichnen.
 {
+const ORT=window.FFV_KARTE||'karte/';                 // Ordner der mitgelieferten Kacheln
 const PLATE=226.4, Z=14, NT=2**Z;                    // Bildfläche in mm wie beim City Frame
 const F={ink:'#1c2024',meer:'#0f7d8b',tief:'#0c6d7c',flach:'#24a0a6',flach2:'#38bdbb',sand:'#f9d48a',park:'#69a834',block:['#c9b49f','#bda792','#d3c0ab'],pink:'#f57f95',strasse:'#fbe2be',creme:'#fdeacb',sonne:'#fb8590',sonne2:'#fdaa9f'};
 const tx=lo=>(lo+180)/360*NT, ty=la=>(1-Math.asinh(Math.tan(la*Math.PI/180))/Math.PI)/2*NT;
@@ -25,10 +26,10 @@ function kachel(b,X,Y){ const out={};
 
 // ---------- Kacheln holen: erst die mitgelieferten, sonst live von OpenFreeMap ----------
 let paket=null, vorlage=null; const cache=new Map();
-const index=()=>paket||=fetch('karte/index.json').then(r=>r.ok?r.json():Promise.reject()).catch(()=>({tiles:[],strassen:[]}));
+const index=()=>paket||=fetch(ORT+'index.json').then(r=>r.ok?r.json():Promise.reject()).catch(()=>({tiles:[],strassen:[]}));
 async function holeKachel(x,y){ const k=x+'_'+y; if(cache.has(k)) return cache.get(k);
   const p=(async()=>{ const idx=await index(); let b;
-    if(idx.tiles.includes(k)){ const s=atob((await (await fetch(`karte/14_${k}.json`)).json()).d); b=new Uint8Array(s.length); for(let i=0;i<s.length;i++) b[i]=s.charCodeAt(i); }
+    if(idx.tiles.includes(k)){ const s=atob((await (await fetch(`${ORT}14_${k}.json`)).json()).d); b=new Uint8Array(s.length); for(let i=0;i<s.length;i++) b[i]=s.charCodeAt(i); }
     else { vorlage||=fetch('https://tiles.openfreemap.org/planet').then(r=>r.json()).then(j=>j.tiles[0]); vorlage.catch(()=>vorlage=null);
       const r=await fetch((await vorlage).replace('{z}',Z).replace('{x}',x).replace('{y}',y)); if(r.status===404||r.status===204) return {}; if(!r.ok) throw Error('Karte '+r.status); b=new Uint8Array(await r.arrayBuffer()); }
     return kachel(b,x,y); })();
@@ -78,8 +79,8 @@ function ecke(c,mm,S,motiv,len,km){
   for(let i=0;i<20;i++) c.drawImage(f,Math.cos(i*Math.PI/10)*.75*mm,Math.sin(i*Math.PI/10)*.75*mm); c.drawImage(e,0,0);
   const x1=R-10, x0=x1-len, y=-R+7; c.fillStyle=F.creme;
   const bal=(a,b,w,h)=>c.fillRect(X(a),Y(b+h),w*mm,h*mm); bal(x0,y,len,.8); [x0,(x0+x1)/2-.4,x1-.8].forEach(v=>bal(v,y,.8,2.8));
-  c.font=`600 ${4.3*mm}px Montserrat,sans-serif`; c.textAlign='center'; const de=v=>String(v).replace('.',','); [['0',x0+.4],[de(km/2),(x0+x1)/2],[de(km)+' km',x1-1.4]].forEach(([t,v])=>c.fillText(t,X(v),Y(y+4.3)));
-  const nx=R-14; c.font=`800 ${4.4*mm}px Montserrat,sans-serif`; c.fillText('N',X(nx),Y(-R+24.4)); c.beginPath(); vorn(c,[[nx,-R+23.6],[nx+2.9,-R+17],[nx,-R+18.6],[nx-2.9,-R+17]],([a,b])=>[X(a),Y(b)]); c.fill(); c.textAlign='left'; }
+  c.font=`600 ${4.3*mm}px "Inter Tight",sans-serif`; c.textAlign='center'; const de=v=>String(v).replace('.',','); [['0',x0+.4],[de(km/2),(x0+x1)/2],[de(km)+' km',x1-1.4]].forEach(([t,v])=>c.fillText(t,X(v),Y(y+4.3)));
+  const nx=R-14; c.font=`800 ${4.4*mm}px "Inter Tight",sans-serif`; c.fillText('N',X(nx),Y(-R+24.4)); c.beginPath(); vorn(c,[[nx,-R+23.6],[nx+2.9,-R+17],[nx,-R+18.6],[nx-2.9,-R+17]],([a,b])=>[X(a),Y(b)]); c.fill(); c.textAlign='left'; }
 
 
 function schiff(c,mm,x,y,w,gross){ c.save(); c.translate(x,y); c.rotate(w); c.scale(mm*gross,mm*gross);
@@ -94,7 +95,7 @@ async function grund(S,o){   // o: lat, lon, meter, strasse
   const mm=S/PLATE, k=PLATE/o.meter;
   const mt=mPerTile(o.lat), T=mt*k*mm, X0=tx(o.lon), Y0=ty(o.lat), h=o.meter/2/mt;
   const xy=[]; for(let x=Math.floor(X0-h);x<=X0+h;x++) for(let y=Math.floor(Y0-h);y<=Y0+h;y++) xy.push([x,y]);
-  const [K]=await Promise.all([Promise.all(xy.map(q=>holeKachel(...q))),document.fonts.load('40px "Squada One"','abc'),document.fonts.load('600 20px Montserrat','N0')]);
+  const [K]=await Promise.all([Promise.all(xy.map(q=>holeKachel(...q))),document.fonts.load('40px "Squada One"','abc'),document.fonts.load('600 20px "Inter Tight"','N0')]);
   const pr=([x,y])=>[S/2+(x-X0)*T,S/2+(y-Y0)*T], alle=n=>K.flatMap(t=>t[n]||[]);
   const pfad=(c,g,zu)=>{ for(const l of g){ l.forEach((q,i)=>{ const [a,b]=pr(q); i?c.lineTo(a,b):c.moveTo(a,b); }); if(zu) c.closePath(); } };
   const fuell=(c,fs,farbe,w)=>{ c.fillStyle=c.strokeStyle=farbe; c.lineWidth=w||.12*mm; c.lineJoin='miter'; c.miterLimit=3; for(const f of fs){ c.beginPath(); pfad(c,f.g,1); c.fill(); c.stroke(); } };
