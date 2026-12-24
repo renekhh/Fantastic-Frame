@@ -187,6 +187,11 @@ nav button.on{color:var(--acc)}
   </div>
   <div class="card">
     <h2>System</h2>
+    <p class="hint" id="swTxt" style="margin-top:0">Software: –</p>
+    <div class="row" style="margin-bottom:10px">
+      <button id="updBtn" onclick="sysUpdate()">⟳ Update holen</button>
+      <button id="rstBtn" onclick="sysRestart()">↻ Neu starten</button>
+    </div>
     <button class="warn" id="offBtn" onclick="shutdown()">⏻ Herunterfahren</button>
     <p class="hint">Danach ca. 10 Sekunden warten, dann darf der Stecker gezogen werden.</p>
   </div>
@@ -433,6 +438,7 @@ function loadEvents(){
 
 // --- status
 function fillStatus(s){
+  if(s.software&&$('swTxt'))$('swTxt').textContent='Software: '+(s.software.stand?s.software.stand+' vom '+s.software.datum:'unbekannt');
   st=s;
   $('title').textContent=s.geraet+(s.simulation?' (Simulation)':'');
   $('rec').classList.toggle('on',s.aufnahme);
@@ -458,6 +464,26 @@ function arm(){post(st.scharf?'/api/disarm':'/api/arm').then(()=>get('/api/statu
 function testPush(){toast('Sende …');post('/api/notify/test').then(r=>toast(r.ok?'Gesendet – schau aufs iPhone':'Fehler: '+r.info))}
 // tap twice (no browser dialog: those are blocked in some app views)
 let offArmed=null;
+// --- update / restart (same as "pi update" / "pi neustart", without ssh)
+function waitBack(msg){
+  toast(msg);const t0=Date.now();
+  const poll=()=>fetch('/api/status',{cache:'no-store'}).then(r=>{if(r.ok&&Date.now()-t0>4000)location.reload();else setTimeout(poll,1500)})
+    .catch(()=>setTimeout(poll,1500));
+  setTimeout(poll,3000);
+}
+function sysUpdate(){
+  const b=$('updBtn');b.disabled=true;b.textContent='⟳ Hole Update …';
+  post('/api/update').then(r=>{
+    if(r.fehler){toast(r.fehler);return}
+    if(r.sim){toast(r.info);return}
+    if(!r.neu){toast('Schon auf dem neuesten Stand ('+r.nachher+')');return}
+    waitBack('Update '+r.vorher+' → '+r.nachher+' geladen – Fanbox startet neu …');
+  }).catch(e=>toast('Update ging nicht: '+e.message)).finally(()=>{b.disabled=false;b.textContent='⟳ Update holen'});
+}
+function sysRestart(){
+  post('/api/restart').then(r=>{if(r.fehler)toast(r.fehler);else if(r.sim)toast(r.info);else waitBack('Fanbox startet neu …')})
+    .catch(e=>toast('Neustart ging nicht: '+e.message));
+}
 function shutdown(){
   const b=$('offBtn');
   if(!offArmed){b.textContent='Wirklich? Nochmal tippen';offArmed=setTimeout(()=>{offArmed=null;b.textContent='⏻ Herunterfahren'},4000);return}

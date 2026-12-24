@@ -50,6 +50,31 @@ class SimRadarConfig:
         return {"reichweite_m": self.v["reichweite_m"], "nachlauf_s": self.v["nachlauf_s"]}
 
 VERSION = "0.1.0"
+REPO = Path(__file__).resolve().parents[2]
+
+
+def git(*args, timeout=20):
+    r = subprocess.run(["git", "-C", str(REPO), *args], capture_output=True, text=True, timeout=timeout)
+    return r.returncode, (r.stdout + r.stderr).strip()
+
+
+def git_version():
+    code, out = git("log", "-1", "--format=%h|%cd", "--date=format:%d.%m.%Y %H:%M")
+    if code != 0 or "|" not in out:
+        return {"stand": None, "datum": None}
+    h, d = out.split("|", 1)
+    return {"stand": h, "datum": d}
+
+
+def self_update():
+    """git pull (like 'pi update'). Returns (ok, info dict)."""
+    before = git_version()["stand"]
+    code, out = git("pull", "--ff-only", timeout=120)
+    if code != 0:
+        return False, {"fehler": "Update fehlgeschlagen: " + out[-300:]}
+    after = git_version()["stand"]
+    changes = git("log", "--format=%s", f"{before}..{after}")[1].splitlines() if before != after else []
+    return True, {"vorher": before, "nachher": after, "neu": before != after, "aenderungen": changes[:20]}
 
 
 class Fanbox:
@@ -82,6 +107,7 @@ class Fanbox:
         self.radar = Radar(cfg["radar"]["gpio_out"], self.on_motion, sim=sim)
         self.radar_cfg = SimRadarConfig() if sim else RadarConfig(cfg["radar"].get("uart", "/dev/serial0"))
         self.started = time.time()
+        self.software = git_version()
         self.last_motion_photo = 0.0
         self.listeners = []                 # live update queues (Server-Sent Events)
         self.lock = threading.Lock()
@@ -164,6 +190,16 @@ class Fanbox:
             threading.Thread(target=self._motion_clip, daemon=True).start()
         else:
             threading.Thread(target=self._motion_photo, daemon=True).start()
+
+    def restart_later(self, delay=1.5):
+        """End the program; systemd (Restart=always) starts it again within ~3 s."""
+        def go():
+            print("Neustart ueber die Web-App")
+            try:
+                self.stop()
+            finally:
+                os._exit(0)
+        threading.Timer(delay, go).start()
 
     def _push(self, jpg, text):
         n = self.cfg["ntfy"]
@@ -278,6 +314,7 @@ class Fanbox:
             pass
         return {
             "geraet": self.cfg["geraetename"], "version": VERSION, "simulation": self.sim,
+            "software": self.software,
             "scharf": self.state.data["scharf"],
             "video": self.video_on(), "video_laeuft": self.clip_active, "vorlauf_aktiv": self.warm,
             "aufnahme": self.cam.running, "zuschauer": self.cam.users,
@@ -615,6 +652,24 @@ def make_handler(box):
                 if changed:
                     C.atomic_write_json(box.cfg["_pfad"], {k: v for k, v in box.cfg.items() if not k.startswith("_")})
                 return self._send(200, changed)
+            if path in ("/api/update", "/api/restart"):
+                if box.sim:
+                    return self._send(200, {"ok": True, "sim": True, "neu": False, "info": "Simulation - nichts geändert"})
+                if not os.environ.get("INVOCATION_ID"):
+                    return self._send(500, {"fehler": "Neustart geht nur, wenn die Fanbox als Dienst läuft "
+                                            "(software/fanbox/install.sh)"})
+                info = {"neu": True}
+                if path == "/api/update":
+                    try:
+                        ok, info = self_update()
+                    except Exception as e:  # noqa: BLE001
+                        ok, info = False, {"fehler": f"Update fehlgeschlagen: {e}"}
+                    if not ok:
+                        return self._send(502, info)
+                    print("Update ueber die Web-App:", info)
+                if info["neu"]:
+                    box.restart_later()
+                return self._send(200, {"ok": True, **info})
             if path == "/api/shutdown":
                 if b.get("bestaetigt") is not True:
                     return self._send(400, {"fehler": "Bitte bestaetigen"})

@@ -351,3 +351,30 @@ def test_live_single_pictures_for_iphone(server):
     assert box.cam.running and box.led.recording == 1               # indicator on while watching
     time.sleep(1.6)
     assert not box.cam.running and box.led.recording == 0           # off again after the idle time
+
+
+def test_update_and_restart_do_nothing_in_simulation(server):
+    box, base = server
+    assert post(base + "/api/update")["sim"] is True       # never pulls in simulation/tests
+    assert post(base + "/api/restart")["sim"] is True
+    sw = get(base + "/api/status")["software"]
+    assert sw["stand"] and sw["datum"]
+
+
+def test_self_update_reports_no_change_on_up_to_date_repo(tmp_path, monkeypatch):
+    import subprocess
+    up, clone = tmp_path / "up", tmp_path / "clone"
+    subprocess.run(["git", "init", "-q", "-b", "main", str(up)], check=True)
+    for k, v in (("user.email", "t@t"), ("user.name", "t")):
+        subprocess.run(["git", "-C", str(up), "config", k, v], check=True)
+    (up / "a").write_text("1")
+    subprocess.run(["git", "-C", str(up), "add", "a"], check=True)
+    subprocess.run(["git", "-C", str(up), "commit", "-qm", "eins"], check=True)
+    subprocess.run(["git", "clone", "-q", str(up), str(clone)], check=True)
+    monkeypatch.setattr(A, "REPO", clone)
+    ok, info = A.self_update()
+    assert ok and info["neu"] is False
+    (up / "a").write_text("2")
+    subprocess.run(["git", "-C", str(up), "commit", "-qam", "zwei"], check=True)
+    ok, info = A.self_update()
+    assert ok and info["neu"] is True and info["aenderungen"] == ["zwei"]
