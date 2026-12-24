@@ -17,7 +17,7 @@ const PACKS={
  natur:{name:'Morgen im Park',text:'Vögel und Wind',bau(c,z){ const s=rauschen(c); s.connect(filter(c,huelle(c,z,[[1,.07],[4,.13],[7,.06],[9,0]]),'bandpass',600,.5)); s.start(); [[.4,2900,5],[1.9,3700,8],[3.3,2500,4],[4.4,3100,6],[5.9,3900,9],[7.3,2700,5]].forEach(([t,f,n],k)=>{ for(let i=0;i<n;i++) ton(c,z,f*(1+(i%3)*.09),t+i*(k%2?.085:.15),k%2?.07:.13,.09,'sine',.012,f*(k%2?1.35:.8)); }); }},
  retro:{name:'80er',text:'Synthesizer, retro',bau(c,z){ const s=60/104/2, A=[[57,60,64,69],[53,57,60,65],[48,55,60,64],[55,59,62,67]], hz=m=>440*2**((m-69)/12), l=filter(c,z,'lowpass',2100); A.forEach((a,i)=>{ const t=i*4*s; for(let k=0;k<4;k++){ ton(c,l,hz(a[0]-12),t+k*s,s*.9,.2,'sawtooth'); ton(c,l,hz(a[[0,2,3,1][k]]+12),t+k*s,s*1.6,.12,'square'); } a.forEach(m=>ton(c,filter(c,z,'lowpass',900),hz(m),t,4*s*1.1,.06,'sawtooth',.12)); [0,2].forEach(k=>ton(c,z,150,t+k*s,.22,.55,'sine',.003,42)); }); }}
 };
-const VORSCHLAG={fabrik:'hafen',hafen:'hafen',kirche:'glocken',skyline:'bahn',leuchtturm:'kueste',berge:'natur'};
+const VORSCHLAG={fabrik:'hafen',hafen:'hafen',kirche:'glocken',skyline:'bahn',leuchtturm:'kueste',berge:'natur',strand:'kueste',kuppeln:'natur',pagode:'natur',tempel:'natur',bruecke:'hafen',windmuehle:'natur'};
 let ctx=null, quelle=null, audio=null, url='', melde=()=>{}; const fertig={};
 async function rendere(k){ if(fertig[k]) return fertig[k]; const c=new OfflineAudioContext(1,44100*sek,44100), g=c.createGain(); PACKS[k].bau(c,g); g.connect(c.destination); const b=await c.startRendering(), d=b.getChannelData(0); let m=.001; for(const v of d) m=Math.max(m,Math.abs(v)); for(let i=0;i<d.length;i++) d[i]*=.75/m*Math.min(1,(d.length-i)/8000); return fertig[k]=b; }
 let lauf=0;

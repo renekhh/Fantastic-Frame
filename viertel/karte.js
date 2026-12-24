@@ -2,7 +2,10 @@
 {
 const ORT=window.FFV_KARTE||'karte/';                 // Ordner der mitgelieferten Kacheln
 const PLATE=226.4, Z=14, NT=2**Z;                    // Bildfläche in mm wie beim City Frame
-const F={ink:'#1c2024',meer:'#0f7d8b',tief:'#0c6d7c',flach:'#24a0a6',flach2:'#38bdbb',sand:'#f9d48a',park:'#69a834',block:['#c9b49f','#bda792','#d3c0ab'],pink:'#f57f95',strasse:'#fbe2be',creme:'#fdeacb',sonne:'#fb8590',sonne2:'#fdaa9f'};
+// Farbwelten; 'neon' sind die Bambu-Filamente der Miami-Karte
+const PALETTEN={klassik:{ink:'#1c2024',land:'#2a2e31',gleis:'#8f8577',meer:'#0f7d8b',tief:'#0c6d7c',flach:'#24a0a6',flach2:'#38bdbb',sand:'#f9d48a',park:'#69a834',block:['#c9b49f','#bda792','#d3c0ab'],pink:'#f57f95',strasse:'#fbe2be',creme:'#fdeacb',sonne:'#fb8590',sonne2:'#fdaa9f'},
+ neon:{ink:'#482960',land:'#52336b',gleis:'#9b9ea0',meer:'#00b1b7',tief:'#00a7ae',flach:'#2cbfc5',flach2:'#a3d8e1',sand:'#e8dbb7',park:'#3f8e43',block:['#9b9ea0','#93969a','#a5a8aa'],pink:'#f5547c',strasse:'#ffffff',creme:'#ffffff',sonne:'#f99963',sonne2:'#f99963',himmel:['#5e43b7','#f5547c']}};
+let F=PALETTEN.klassik; const palette=o=>{ F=PALETTEN[o.palette]||PALETTEN.klassik; };
 const tx=lo=>(lo+180)/360*NT, ty=la=>(1-Math.asinh(Math.tan(la*Math.PI/180))/Math.PI)/2*NT;
 const mPerTile=la=>40075016.7*Math.cos(la*Math.PI/180)/NT;
 
@@ -45,7 +48,7 @@ function abstand(m,n){      // euklidischer Abstand zum nächsten Pixel mit m=0 
     k=0; for(let q=0;q<n;q++){ while(z[k+1]<q) k++; d[q]=(q-v[k])**2+f[v[k]]; } for(let q=0;q<n;q++) g[o+q*s]=d[q]; };
   for(let x=0;x<n;x++) eins(x,n); for(let y=0;y<n;y++) eins(y*n,1);
   for(let i=0;i<n*n;i++) g[i]=Math.sqrt(g[i]); return g; }
-const norm=s=>s.toLowerCase().replace(/ß/g,'ss').replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/str(asse|\.)?(?=\s|$)/g,'str').replace(/[^a-z0-9]+/g,'');
+const norm=s=>s.toLowerCase().replace(/ß/g,'ss').replace(/ı/g,'i').replace(/ł/g,'l').replace(/đ/g,'d').replace(/ø/g,'oe').replace(/æ/g,'ae').replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/str(asse|\.)?(?=\s|$)/g,'str').replace(/[^\p{L}\p{N}]+/gu,'');
 const BR={motorway:1.6,trunk:1.6,primary:1.6,secondary:1.4,tertiary:1.2,minor:.92,busway:.9}, RANG=['minor','busway','tertiary','secondary','primary','trunk','motorway'];
 const vorn=(p,pts,o)=>pts.forEach((q,i)=>i?p.lineTo(...o(q)):p.moveTo(...o(q)));
 
@@ -63,7 +66,8 @@ function emblem(c,mm,S,z1,z2,motiv){
   const y1=cy-(a&&b?10.5:17)+(a?15.5-a.cap:0), y2=y1-1.2-(b?b.cap:0)-1.1;
   c.save(); c.fillStyle=F.ink; c.beginPath(); c.arc(X(cx),Y(cy),31.2*mm,0,7); c.fill();
   c.beginPath(); c.arc(X(cx),Y(cy),30*mm,0,7); c.clip(); c.fillStyle=F.sonne; c.fillRect(X(cx-31),Y(cy+31),62*mm,62*mm);
-  c.fillStyle=F.sonne2; [[17,-3,14],[21,4,20],[13.2,8,27],[9,-22,-6],[5.2,-28,-12],[2,18,29],[24,-14,-4]].forEach(([y,p,q])=>{ c.beginPath(); vorn(c,[[p,y],[p+(q-p)*.3,y+.8],[q,y+.4],[q-3,y-.6],[p+4,y-.7]],([u,v])=>[X(cx+u),Y(cy+v)]); c.fill(); });
+  if(F.himmel) [[14,40],[5,14]].forEach(([u,o],i)=>{ c.fillStyle=F.himmel[i]; c.fillRect(X(cx-31),Y(cy+o),62*mm,(o-u)*mm); });
+  else { c.fillStyle=F.sonne2; [[17,-3,14],[21,4,20],[13.2,8,27],[9,-22,-6],[5.2,-28,-12],[2,18,29],[24,-14,-4]].forEach(([y,p,q])=>{ c.beginPath(); vorn(c,[[p,y],[p+(q-p)*.3,y+.8],[q,y+.4],[q-3,y-.6],[p+4,y-.7]],([u,v])=>[X(cx+u),Y(cy+v)]); c.fill(); }); }
   const basis=y1+(a?a.cap:0)-1; MOTIVE[motiv].z(stift(c,X(cx),Y(basis),.92*mm,F.ink,F.sonne2)); c.fillStyle=F.ink; c.fillRect(X(cx-31),Y(basis+.3),62*mm,60*mm); c.restore();
   const setz=(l,x,y,rand)=>{ if(!l) return; c.save(); c.translate(X(x),Y(y)); c.scale(l.f,1); c.font=`${l.px}px "Squada One"`; c.lineJoin='miter'; c.miterLimit=2.2;
     if(rand){ c.strokeStyle=c.fillStyle=F.ink; c.lineWidth=3.5*mm; c.strokeText(l.t,0,0); } else { c.fillStyle=c.strokeStyle=F.creme; c.lineWidth=.35*mm; c.strokeText(l.t,0,0); c.fillText(l.t,0,0); } c.restore(); };
@@ -90,7 +94,12 @@ function schiff(c,mm,x,y,w,gross){ c.save(); c.translate(x,y); c.rotate(w); c.sc
   [0,1,2,3].forEach(i=>[-1.9,.15].forEach((v,j)=>po([[-6+i*3.1,v],[-3.3+i*3.1,v],[-3.3+i*3.1,v+1.75],[-6+i*3.1,v+1.75]],[F.pink,F.meer,F.ink,F.park][(i+j*3)%4]))); po([[-10,-1.8],[-7,-1.8],[-7,1.8],[-10,1.8]],'#fff'); po([[-9,-1],[-8.2,-1],[-8.2,1],[-9,1]],F.ink); c.restore(); }
 
 // ---------- Karte zeichnen ----------
-function auflegen(c,malen,tiefe,mm){ const S=c.canvas.width,e=canvas(S); malen(e.getContext('2d')); c.save(); c.shadowColor='rgba(8,14,18,.55)'; c.shadowOffsetX=tiefe*.7*mm; c.shadowOffsetY=tiefe*mm; c.shadowBlur=tiefe*.8*mm; c.drawImage(e,0,0); c.restore(); }
+// Relief für die 3D-Ansicht: ist H gesetzt, fallen gemalte Schatten weg und jede Ebene schreibt ihre Höhe (mm, höchstens 9) als Grauwert
+let H=null;
+function hoch(e,h){ const S=e.width, q=canvas(S), g=q.getContext('2d'), v=Math.round(h/9*255); g.drawImage(e,0,0); g.globalCompositeOperation='source-in'; g.fillStyle=`rgb(${v},${v},${v})`; g.fillRect(0,0,S,S); H.drawImage(q,0,0); }
+function auflegen(c,malen,tiefe,mm,h,oben){ const S=c.canvas.width,e=canvas(S); malen(e.getContext('2d'));
+  if(H){ c.drawImage(e,0,0); let q=e; if(oben){ q=canvas(S); oben(q.getContext('2d')); } return hoch(q,h); }
+  c.save(); c.shadowColor='rgba(8,14,18,.55)'; c.shadowOffsetX=tiefe*.7*mm; c.shadowOffsetY=tiefe*mm; c.shadowBlur=tiefe*.8*mm; c.drawImage(e,0,0); c.restore(); }
 async function grund(S,o){   // o: lat, lon, meter, strasse
   const mm=S/PLATE, k=PLATE/o.meter;
   const mt=mPerTile(o.lat), T=mt*k*mm, X0=tx(o.lon), Y0=ty(o.lat), h=o.meter/2/mt;
@@ -99,8 +108,9 @@ async function grund(S,o){   // o: lat, lon, meter, strasse
   const pr=([x,y])=>[S/2+(x-X0)*T,S/2+(y-Y0)*T], alle=n=>K.flatMap(t=>t[n]||[]);
   const pfad=(c,g,zu)=>{ for(const l of g){ l.forEach((q,i)=>{ const [a,b]=pr(q); i?c.lineTo(a,b):c.moveTo(a,b); }); if(zu) c.closePath(); } };
   const fuell=(c,fs,farbe,w)=>{ c.fillStyle=c.strokeStyle=farbe; c.lineWidth=w||.12*mm; c.lineJoin='miter'; c.miterLimit=3; for(const f of fs){ c.beginPath(); pfad(c,f.g,1); c.fill(); c.stroke(); } };
-  const c=canvas(S).getContext('2d');
-  const ebene=(malen,tiefe)=>auflegen(c,malen,tiefe,mm);
+  palette(o); const c=canvas(S).getContext('2d');   // ab hier ohne await, die Farbwelt gilt also bis zum Ende
+  const ebene=(malen,tiefe,h,oben)=>auflegen(c,malen,tiefe,mm,h,oben);
+  const relief=o.relief?canvas(S):null; H=relief&&relief.getContext('2d'); if(H){ H.fillStyle='#000'; H.fillRect(0,0,S,S); }
   // Wasser mit Wellenbändern entlang des Ufers
   const n=720, wc=canvas(n).getContext('2d',{willReadFrequently:true}); wc.scale(n/S,n/S); wc.fillStyle='#000'; wc.fillRect(0,0,S,S);
   const wasser=alle('water').filter(f=>f.p.brunnel!=='tunnel'); fuell(wc,wasser,'#fff'); const bild=wc.getImageData(0,0,n,n), m=new Uint8Array(n*n); let nass=0; for(let i=0;i<n*n;i++) nass+=m[i]=bild.data[i*4]>127?1:0;
@@ -111,17 +121,18 @@ async function grund(S,o){   // o: lat, lon, meter, strasse
   c.fillStyle=F.ink; c.fillRect(0,0,S,S);
   const land=canvas(S), lc=land.getContext('2d'); lc.fillStyle=F.ink; lc.fillRect(0,0,S,S);
   const lcov=alle('landcover'), lu=alle('landuse');
-  fuell(lc,lu.filter(f=>['residential','commercial','retail','industrial','school','hospital','university','college','railway','garages','quarry','military'].includes(f.p.class)),'#2a2e31');
+  fuell(lc,lu.filter(f=>['residential','commercial','retail','industrial','school','hospital','university','college','railway','garages','quarry','military'].includes(f.p.class)),F.land);
   fuell(lc,[...lcov.filter(f=>['grass','wood','farmland','wetland'].includes(f.p.class)),...lu.filter(f=>['cemetery','pitch','stadium','track'].includes(f.p.class))],F.park);
   fuell(lc,lcov.filter(f=>f.p.class==='sand'),F.sand);
   // Wasser aus dem Land ausschneiden; das Land wirft seinen Schatten aufs Wasser
   c.imageSmoothingEnabled=true; c.drawImage(see,0,0,S,S);
   lc.globalCompositeOperation='destination-out'; fuell(lc,wasser,'#000'); 
-  c.save(); c.shadowColor='rgba(6,20,26,.6)'; c.shadowOffsetX=.5*mm; c.shadowOffsetY=.8*mm; c.shadowBlur=.6*mm; c.drawImage(land,0,0); c.restore();
+  if(H){ c.drawImage(land,0,0); hoch(land,1.6); }
+  else { c.save(); c.shadowColor='rgba(6,20,26,.6)'; c.shadowOffsetX=.5*mm; c.shadowOffsetY=.8*mm; c.shadowBlur=.6*mm; c.drawImage(land,0,0); c.restore(); }
   const wege=alle('transportation').filter(f=>f.t===2&&f.p.brunnel!=='tunnel');
   // Bahn: helle Schwellenlinie auf dunklem Bett
   const bahn=wege.filter(f=>f.p.class==='rail'&&!f.p.service);
-  ebene(e=>{ e.lineCap='butt'; for(const [w,f,d] of [[2.1,F.ink],[.42,'#8f8577',[1.5,.8]]]){ e.lineWidth=w*mm; e.strokeStyle=f; e.setLineDash((d||[]).map(v=>v*mm)); e.beginPath(); bahn.forEach(q=>pfad(e,q.g)); e.stroke(); } },.25);
+  ebene(e=>{ e.lineCap='butt'; for(const [w,f,d] of [[2.1,F.ink],[.42,F.gleis,[1.5,.8]]]){ e.lineWidth=w*mm; e.strokeStyle=f; e.setLineDash((d||[]).map(v=>v*mm)); e.beginPath(); bahn.forEach(q=>pfad(e,q.g)); e.stroke(); } },.25,2);
   // Häuser: zu Blöcken verschmolzen; an der eigenen Straße pink
   const eigen=[]; if(o.strasse){ const s=norm(o.strasse); for(const f of alle('transportation_name')) if(f.t===2&&norm(f.p.name||'')===s) f.g.forEach(l=>{ for(let i=1;i<l.length;i++) eigen.push([l[i-1],l[i]]); }); }
   const nah=q=>{ let b=1e9; for(const [u,v] of eigen){ const dx=v[0]-u[0],dy=v[1]-u[1],t=Math.max(0,Math.min(1,((q[0]-u[0])*dx+(q[1]-u[1])*dy)/(dx*dx+dy*dy||1))); b=Math.min(b,Math.hypot(q[0]-u[0]-t*dx,q[1]-u[1]-t*dy)); } return b*mt; };
@@ -132,21 +143,24 @@ async function grund(S,o){   // o: lat, lon, meter, strasse
       let i=Math.floor(Math.abs(Math.sin(Math.round(x*9000)*1.7+Math.round(y*9000)*2.9))*2.999);
       if(eigen.length&&nah([x,y])<42&&Math.min(...r.map(nah))<17) i=3; topf[i].push(cur); } else cur.g.push(r); } }
   const luecke=Math.min(.62,4.4*k)*mm;
-  ebene(e=>{ fuell(e,topf.flat(),F.ink,luecke+1.1*mm); topf.forEach((t,i)=>fuell(e,t,i===3?F.pink:F.block[i],luecke)); },.45);
+  const dach=e=>topf.forEach((t,i)=>fuell(e,t,i===3?F.pink:F.block[i],luecke));
+  ebene(e=>{ fuell(e,topf.flat(),F.ink,luecke+1.1*mm); dach(e); },.45,3.1,dach);
   // Straßen mit dunkler Kante
   const fak=Math.max(.8,Math.min(1.25,2600/o.meter)), str=wege.filter(f=>BR[f.p.class]||(f.p.class==='path'&&f.p.subclass==='pedestrian')||(f.p.class==='pier'));
   const breite=f=>(BR[f.p.class]||.85)*(f.p.ramp?.7:1)*fak; str.sort((a,b)=>RANG.indexOf(a.p.class)-RANG.indexOf(b.p.class));
-  ebene(e=>{ e.lineJoin='round'; for(const [z,f] of [[.85,F.ink],[0,F.strasse]]){ e.strokeStyle=f; e.lineCap=z?'butt':'round'; for(const q of str){ e.lineWidth=(breite(q)+z)*mm; e.beginPath(); pfad(e,q.g); e.stroke(); } } },.4);
+  const zug=arten=>e=>{ e.lineJoin='round'; for(const [z,f] of arten){ e.strokeStyle=f; e.lineCap=z?'butt':'round'; for(const q of str){ e.lineWidth=(breite(q)+z)*mm; e.beginPath(); pfad(e,q.g); e.stroke(); } } };
+  ebene(zug([[.85,F.ink],[0,F.strasse]]),.4,3.8,zug([[0,F.strasse]]));
   // Schiff an die breiteste freie Wasserstelle
   if(nass>n*n*.012){ let best=0,bi=0; for(let y=20;y<n-20;y++) for(let x=20;x<n-20;x++){ const a=x*je,b=y*je; if(a<16||b<16||a>PLATE-16||b>PLATE-16||(a<104&&b<92)||(a>PLATE-100&&b>PLATE-68)) continue; const v=Math.min(D[y*n+x]*je,x*je,y*je,(n-x)*je,(n-y)*je); if(v>best){best=v;bi=y*n+x;} }
     if(best>5.2){ const x=bi%n,y=Math.floor(bi/n); let wi=0,wl=0; for(let w=0;w<24;w++){ const a=w*Math.PI/24; let l=0; for(const s of[1,-1]) for(let r=0;r<n/3;r++){ const u=Math.round(x+Math.cos(a)*r*s),v=Math.round(y+Math.sin(a)*r*s); if(!m[v*n+u]) break; l++; } if(l>wl){wl=l;wi=a;} }
-      schiff(c,mm,x*S/n,y*S/n,wi>Math.PI/2?wi+Math.PI:wi,Math.min(1.15,best/4.6)); } }
-  return {bild:c.canvas,strasse:eigen.length>0,haeuser:topf.flat().length,wasser:nass/n/n}; }
+      const boot=e=>schiff(e,mm,x*S/n,y*S/n,wi>Math.PI/2?wi+Math.PI:wi,Math.min(1.15,best/4.6)); H?auflegen(c,boot,0,mm,2.2):boot(c); } }
+  H=null;
+  return {bild:c.canvas,hoehe:relief,strasse:eigen.length>0,haeuser:topf.flat().length,wasser:nass/n/n}; }
 
-function beschriften(ziel,g,o){   // o: meter, z1, z2, motiv, haus
-  const S=ziel.width, mm=S/PLATE, c=ziel.getContext('2d'); c.drawImage(g.bild,0,0);
-  if(o.haus){ const p=[[-3.4,.4],[0,3.8],[3.4,.4],[2.3,.4],[2.3,-2.8],[-2.3,-2.8],[-2.3,.4]], q=([a,b])=>[S/2+a*mm,S/2-b*mm]; auflegen(c,e=>{ e.lineJoin='miter'; e.beginPath(); vorn(e,p,q); e.closePath(); e.lineWidth=2.4*mm; e.strokeStyle=F.ink; e.stroke(); e.fillStyle='#fff'; e.fill(); e.fillStyle=F.ink; e.fillRect(S/2-.7*mm,S/2+.4*mm,1.4*mm,2.4*mm); },.4,mm); }
-  if(o.z1||o.z2) auflegen(c,e=>emblem(e,mm,S,o.z1,o.z2,o.motiv),.8,mm);
-  auflegen(c,e=>ecke(e,mm,S,o.motiv,500*PLATE/o.meter,.5),.6,mm); }
+function beschriften(ziel,g,o,hoehe){   // o: meter, z1, z2, motiv, haus
+  palette(o); const S=ziel.width, mm=S/PLATE, c=ziel.getContext('2d'); c.drawImage(g.bild,0,0); H=hoehe?hoehe.getContext('2d'):null; if(H) H.drawImage(g.hoehe,0,0);
+  if(o.haus){ const p=[[-3.4,.4],[0,3.8],[3.4,.4],[2.3,.4],[2.3,-2.8],[-2.3,-2.8],[-2.3,.4]], q=([a,b])=>[S/2+a*mm,S/2-b*mm]; auflegen(c,e=>{ e.lineJoin='miter'; e.beginPath(); vorn(e,p,q); e.closePath(); e.lineWidth=2.4*mm; e.strokeStyle=F.ink; e.stroke(); e.fillStyle='#fff'; e.fill(); e.fillStyle=F.ink; e.fillRect(S/2-.7*mm,S/2+.4*mm,1.4*mm,2.4*mm); },.4,mm,6.4); }
+  if(o.z1||o.z2) auflegen(c,e=>emblem(e,mm,S,o.z1,o.z2,o.motiv),.8,mm,6.4);
+  auflegen(c,e=>ecke(e,mm,S,o.motiv,500*PLATE/o.meter,.5),.6,mm,5); H=null; }
 window.Karte={grund,beschriften,index,norm};
 }
