@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8">
 <title>Dein Viertel im Rahmen</title>
-<meta name="claude:search" content="Produktvorschau für eine personalisierte Stadtkarte im Bilderrahmen. Man gibt Straße und Ort ein, die Seite zeichnet daraus eine echte Karte im bunten Retro-Comic-Stil mit Schriftzug, Wahrzeichen und Rahmenfarbe. Schwarze Shopseite, großer Rahmen links, Einstellungen rechts. Auch: City Map Poster Konfigurator, Kartenposter, Stadtplan personalisiert.">
+<meta name="claude:search" content="Produktvorschau für eine personalisierte Stadtkarte im Bilderrahmen. Man gibt erst die Stadt, dann die Straße ein, die Seite zeichnet daraus eine echte Karte im bunten Retro-Comic-Stil mit Schriftzug, Wahrzeichen, Rahmenfarbe und wählbarem oder eigenem Sound. Schwarze Shopseite, großer Rahmen links, Einstellungen rechts. Auch: City Map Poster Konfigurator, Kartenposter, Stadtplan personalisiert.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <link rel="stylesheet" href="viertel.css">
@@ -14,13 +14,19 @@
 <header class="demo"><div class="leiste">Demo: Es wird noch nichts bestellt</div><div class="in"><a href="https://www.fantasticframes.com"><img src="logo.png" alt="Fantastic Frames"></a><a href="https://www.fantasticframes.com">Zum Shop</a></div></header>
 <!-- Baustein Anfang: dieser Teil kommt später als Abschnitt ins Shopify-Theme -->
 <div class="ffv"><div class="w haupt">
- <section class="kopf"><p class="ober">Echte Karte. Deine Straße.</p><h1>Dein Viertel im Rahmen</h1><p class="mut">Adresse eingeben, fertig: Wir zeichnen die echte Karte rund um deine Straße.</p>
-  <form id="ffv-suche" autocomplete="off"><label for="ffv-adresse">Straße und Ort</label><div class="zeile"><input type="text" id="ffv-adresse" role="combobox" aria-expanded="false" aria-controls="ffv-liste" aria-autocomplete="list" placeholder="z. B. Bahrenfelder Straße, Hamburg"><button class="tuerkis" id="ffv-los">Zeigen</button></div><div id="ffv-liste" role="listbox" aria-label="Vorschläge" hidden></div></form><p id="ffv-info" role="status"></p></section>
+ <section class="kopf"><p class="ober">Echte Karte. Deine Straße. Dein Sound.</p><h1>Dein Viertel im Rahmen</h1><p class="mut">Stadt und Straße eingeben, fertig: Wir zeichnen die echte Karte rund um deine Straße. Der Lautsprecher spielt dazu deinen Sound.</p>
+  <form id="ffv-suche" autocomplete="off"><div class="feld"><label for="ffv-stadt">Stadt oder Ort</label><input type="text" id="ffv-stadt" role="combobox" aria-expanded="false" aria-controls="ffv-stadtliste" aria-autocomplete="list" placeholder="z. B. Hamburg"><div class="liste" id="ffv-stadtliste" role="listbox" aria-label="Städte" hidden></div></div>
+   <div class="feld"><label for="ffv-adresse">Straße und Hausnummer</label><div class="zeile"><input type="text" id="ffv-adresse" role="combobox" aria-expanded="false" aria-controls="ffv-liste" aria-autocomplete="list" placeholder="z. B. Bahrenfelder Straße"><button class="tuerkis" id="ffv-los">Zeigen</button></div><div class="liste" id="ffv-liste" role="listbox" aria-label="Straßen" hidden></div></div></form><p id="ffv-info" role="status"></p></section>
  <section class="bild" aria-label="Vorschau"><div class="wand"><div class="rahmen" id="ffv-rahmen"><canvas id="ffv-karte" width="1400" height="1400" role="img" aria-label="Karte im Rahmen"></canvas><div class="laedt" id="ffv-laedt">Karte wird gezeichnet …</div></div>
-  <div class="unter"><span>Vorschau, Farben im Druck können abweichen</span><span>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap-Mitwirkende</a>, <a href="https://openfreemap.org">OpenFreeMap</a></span></div></div></section>
+  <button type="button" class="hoeren" id="ffv-hoeren" aria-label="Sound anhören"><i aria-hidden="true"></i><span id="ffv-hoertext">Sound anhören</span></button>
+  <div class="unter"><span>Vorschau, Farben im Druck können abweichen</span><span>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap-Mitwirkende</a>, <a href="https://openfreemap.org">OpenFreeMap</a>, <a href="https://www.geonames.org">GeoNames</a>, <a href="https://www.openplzapi.org">OpenPLZ</a></span></div></div></section>
  <section class="regler">
-  <div class="zwei"><div><label for="ffv-z1">Stadtteil</label><input type="text" id="ffv-z1" maxlength="24"></div><div><label for="ffv-z2">Stadt</label><input type="text" id="ffv-z2" maxlength="24"></div></div>
+  <div class="zwei"><div><label for="ffv-z1">Schriftzug oben</label><input type="text" id="ffv-z1" maxlength="24"></div><div><label for="ffv-z2">Schriftzug unten</label><input type="text" id="ffv-z2" maxlength="24"></div></div>
   <div><h3 id="ffv-mt">Motiv</h3><div class="motive" id="ffv-motive" role="group" aria-labelledby="ffv-mt"></div></div>
+  <div><h3 id="ffv-st">Sound</h3><div class="sounds" id="ffv-sounds" role="group" aria-labelledby="ffv-st"></div>
+   <label class="ablage" id="ffv-ablage" for="ffv-datei"><input type="file" id="ffv-datei" accept="audio/*,.mp3,.m4a,.wav,.ogg"><b>Eigenen Sound hochladen</b><small>MP3, M4A oder WAV, bis 30 MB. Nur Aufnahmen, die du verwenden darfst.</small></label>
+   <div class="eigen" id="ffv-eigen" hidden><button type="button" id="ffv-eigenplay" data-s="eigen"><i aria-hidden="true"></i><span><span id="ffv-eigenname"></span><small id="ffv-eigendauer"></small></span></button><button type="button" id="ffv-eigenweg">Entfernen</button></div>
+   <p class="mut klein" id="ffv-klanginfo" role="status"></p></div>
   <div><h3 id="ffv-rt">Rahmen</h3><div class="farben" id="ffv-farben" role="group" aria-labelledby="ffv-rt"></div></div>
   <label class="check" for="ffv-haus"><input type="checkbox" id="ffv-haus" checked>Adresse mit kleinem Haus markieren</label>
   <div class="kauf"><dl id="ffv-fazit"></dl><button class="tuerkis" id="ffv-bestellen">Diesen Rahmen bestellen</button><p class="mut klein">Prototyp: Es wird noch nichts bestellt, der Preis steht noch nicht fest.</p></div>
@@ -28,5 +34,5 @@
 <dialog id="ffv-dlg" aria-labelledby="ffv-dt"><h2 id="ffv-dt">So käme die Bestellung an</h2><p class="mut">Hier würde der Warenkorb folgen. Zum Testen kannst du die Angaben kopieren.</p><textarea id="ffv-text" readonly aria-label="Bestellangaben"></textarea><div class="farben"><button id="ffv-kopie">Kopieren</button><button class="weiss" id="ffv-zu">Schließen</button></div></dialog></div>
 <!-- Baustein Ende -->
 <footer class="demo fuss"><div class="in"><span>© Fantastic Frames</span><a href="https://www.fantasticframes.com">www.fantasticframes.com</a></div></footer>
-<script src="motive.js"></script><script src="karte.js"></script><script src="viertel.js"></script>
+<script src="motive.js"></script><script src="karte.js"></script><script src="sound.js"></script><script src="viertel.js"></script>
 </body></html>

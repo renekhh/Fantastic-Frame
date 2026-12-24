@@ -5,9 +5,10 @@ const BSP=[{adresse:'Bahrenfelder Straße, Hamburg-Ottensen',strasse:'Bahrenfeld
  {adresse:'Clemens-Schultz-Straße, Hamburg-St. Pauli',strasse:'Clemens-Schultz-Straße',lat:53.5525,lon:9.9640,z1:'st. pauli',z2:'hamburg',motiv:'hafen',f:'schwarz'},
  {adresse:'Am Sandtorkai, Hamburg-HafenCity',strasse:'Am Sandtorkai',lat:53.5437,lon:9.9925,z1:'hafencity',z2:'hamburg',motiv:'hafen',f:'eiche'},
  {adresse:'Eppendorfer Landstraße, Hamburg-Eppendorf',strasse:'Eppendorfer Landstraße',lat:53.5915,lon:9.9857,z1:'eppendorf',z2:'hamburg',motiv:'kirche',f:'weiss'}];
-let st={...BSP[0],haus:true}, basis=null, key='', lauf=0, treffer=[], wahl=-1;
+const HH=['Hamburg','DE','Hamburg',53.5507,9.993];
+let st={...BSP[0],haus:true,ort:HH,sound:'hafen',selbst:false}, basis=null, key='', lauf=0;
 const info=(t,f)=>{ $('info').textContent=t||''; $('info').className=f?'f':''; };
-const klein=s=>(s||'').toLocaleLowerCase('de');
+const klein=s=>(s||'').replace(/\s*\(.*\)/,'').toLocaleLowerCase('de');
 
 // ---------- Zeichnen ----------
 async function zeige(){ const n=++lauf, k=[st.lat,st.lon,st.strasse].join();
@@ -16,50 +17,109 @@ async function zeige(){ const n=++lauf, k=[st.lat,st.lon,st.strasse].join();
     catch(e){ if(n!==lauf) return; basis=null; key=''; $('laedt').textContent='Die Karte für diese Adresse ist gerade nicht erreichbar.'; info('Kartendaten konnten nicht geladen werden. Bitte später noch einmal versuchen.',1); return; } }
   if(basis){ Karte.beschriften($('karte'),basis,{...st,meter:METER}); $('laedt').hidden=true; } }
 function regler(felder=true){
-  if(felder){ $('adresse').value=st.adresse; $('z1').value=st.z1; $('z2').value=st.z2; $('haus').checked=st.haus; }
+  if(felder){ $('stadt').value=st.ort[0]; $('adresse').value=st.feld??st.strasse; $('z1').value=st.z1; $('z2').value=st.z2; $('haus').checked=st.haus; }
   $('rahmen').dataset.f=st.f; $('karte').setAttribute('aria-label',`Karte rund um ${st.adresse} mit dem Schriftzug ${st.z1} ${st.z2}`);
   document.querySelectorAll('.ffv [data-m],.ffv button[data-f]').forEach(b=>{ const an=b.dataset.m?b.dataset.m===st.motiv:b.dataset.f===st.f; b.classList.toggle('an',an); b.setAttribute('aria-pressed',an); });
-  $('fazit').replaceChildren(...[['Adresse',st.adresse],['Schriftzug',[st.z1,st.z2].filter(Boolean).join(' / ')||'ohne'],['Motiv',MOTIVE[st.motiv].name],['Rahmen',FARBE[st.f][0]]].flatMap(([a,b])=>{ const t=document.createElement('dt'),d=document.createElement('dd'); t.textContent=a; d.textContent=b; return [t,d]; })); }
-const setze=(o,f)=>{ Object.assign(st,o); regler(f); return zeige(); };
+  $('fazit').replaceChildren(...[['Adresse',st.adresse],['Schriftzug',[st.z1,st.z2].filter(Boolean).join(' / ')||'ohne'],['Motiv',MOTIVE[st.motiv].name],['Sound',soundName()],['Rahmen',FARBE[st.f][0]]].flatMap(([a,b])=>{ const t=document.createElement('dt'),d=document.createElement('dd'); t.textContent=a; d.textContent=b; return [t,d]; })); }
+const soundName=()=>st.sound==='eigen'?`Eigener Sound (${st.datei})`:Sound.PACKS[st.sound].name;
+// solange niemand selbst einen Sound gewählt hat, passt er sich dem Motiv an
+const setze=(o,f)=>{ if(o.motiv&&!st.selbst&&o.motiv!==st.motiv){ Sound.stopp(); o={...o,sound:Sound.VORSCHLAG[o.motiv]}; } Object.assign(st,o); klangZeigen(); regler(f); return zeige(); };
 
 // ---------- Adresse finden ----------
 const KUESTE=/kiel|lübeck|rostock|bremerhaven|cuxhaven|sylt|westerland|norderney|usedom|warnemünde|flensburg|büsum|husum|wilhelmshaven|stralsund|travemünde|sankt peter/i;
-function motivFuer(z1,z2,lat){ const s=z1+' '+z2; if(/ottensen/i.test(s)) return 'fabrik'; if(KUESTE.test(s)) return 'leuchtturm'; if(/hamburg|bremen|duisburg|rotterdam|antwerpen/i.test(s)) return 'hafen';
+function motivFuer(z1,z2,lat){ const s=z1+' '+(z2||''); if(/ottensen/i.test(s)) return 'fabrik'; if(KUESTE.test(s)) return 'leuchtturm'; if(/hamburg|bremen|duisburg|rotterdam|antwerpen/i.test(s)) return 'hafen';
   if(/berlin|frankfurt|düsseldorf|stuttgart|new york|london/i.test(s)) return 'skyline'; if(/essen|dortmund|bochum|gelsenkirchen|leipzig|chemnitz|wuppertal/i.test(s)) return 'fabrik'; if(lat>45.5&&lat<47.95) return 'berge'; return 'kirche'; }
-const eintrag=([n,o,lon,lat])=>({titel:n,neben:o+', Hamburg',adresse:`${n}, Hamburg-${o}`,strasse:n,lat,lon,z1:klein(o),z2:'hamburg'});
-async function lokal(q,max=7){ const {strassen}=await Karte.index(); const w=q.replace(/\d+\s*[a-z]?\b/gi,' ').replace(/\b(hamburg|deutschland)\b/gi,' ').split(/[,\s]+/).map(Karte.norm).filter(Boolean); if(!w.length) return [];
-  const g=w.join(''); return strassen.map(s=>{ const a=Karte.norm(s[0]),b=a+Karte.norm(s[1]); return w.every(x=>b.includes(x))?[a===g||b===g?0:a.startsWith(w[0])?1:2,s]:null; }).filter(Boolean).sort((x,y)=>x[0]-y[0]||x[1][0].localeCompare(y[1][0],'de')).slice(0,max)
-   .map(([r,s])=>({...eintrag(s),gut:r<2})); }
-// Tippfehler: ähnlichste Straßennamen, höchstens zwei Abweichungen (bei kurzen Namen eine)
+const grob=s=>Karte.norm(s||''), LAND={DE:'Deutschland',AT:'Österreich',CH:'Schweiz'};
+const hole=async(u,ms=8000)=>{ const c=new AbortController(), t=setTimeout(()=>c.abort(),ms); try{ const r=await fetch(u,{signal:c.signal}); if(!r.ok) throw Error(r.status); return await r.json(); } finally{ clearTimeout(t); } };
+
+// Vorschlagsliste unter einem Feld: Pfeiltasten, Enter, Escape, Antippen
+function vorschlaege(feld,kasten,suche,nimm){ let l=[], w=-1, n=0, uhr;
+  const zu=()=>{ n++; clearTimeout(uhr); zeig([]); };
+  const zeig=x=>{ l=x; w=-1; kasten.replaceChildren(...l.map((e,i)=>{ const b=document.createElement('button'),s=document.createElement('small'); b.type='button'; b.id=kasten.id+i; b.tabIndex=-1; b.setAttribute('role','option'); b.append(e.titel); s.textContent=e.neben; b.append(s); b.onclick=()=>{ zu(); nimm(e); }; return b; }));
+    kasten.hidden=!l.length; feld.setAttribute('aria-expanded',!!l.length); feld.removeAttribute('aria-activedescendant'); };
+  const los=async()=>{ const m=++n, x=await suche(feld.value.trim()).catch(()=>[]); if(m===n&&document.activeElement===feld) zeig(x); };
+  feld.addEventListener('input',()=>{ info(''); n++; clearTimeout(uhr); uhr=setTimeout(los,feld===$('stadt')?40:220); });
+  feld.addEventListener('focus',()=>feld.select());
+  feld.addEventListener('blur',()=>setTimeout(()=>{ if(!kasten.contains(document.activeElement)) zu(); },150));
+  kasten.addEventListener('pointerdown',e=>e.preventDefault());
+  feld.addEventListener('keydown',e=>{ if(e.key==='Escape') return zu(); if(e.key==='Enter'&&w>=0){ e.preventDefault(); const x=l[w]; zu(); return nimm(x); }
+    if(!l.length||!/^Arrow(Up|Down)$/.test(e.key)) return; e.preventDefault(); w=(w+(e.key==='ArrowDown'?1:w<0?0:-1)+l.length)%l.length;
+    [...kasten.children].forEach((b,i)=>{ b.classList.toggle('an',i===w); b.setAttribute('aria-selected',i===w); if(i===w) b.scrollIntoView({block:'nearest'}); }); feld.setAttribute('aria-activedescendant',kasten.id+w); });
+  return {zu,zeig}; }
+
+// ---------- Schritt 1: Stadt, aus der mitgelieferten Liste (nach Größe sortiert) ----------
+const stamm=n=>grob(n.split(/ (?=am |an |im |in |bei |ob |\()/)[0]), flach=n=>grob(n.normalize('NFD').replace(/[\u0300-\u036f]/g,'')), ortKey=o=>[grob(o[0]),flach(o[0]),stamm(o[0]),o];
+let orte=null; const alleOrte=()=>orte||=fetch('orte.json').then(r=>r.json()).then(l=>l.map(ortKey)).catch(()=>{ orte=null; return [ortKey(HH)]; });
+async function stadtSuche(q,max=7){ const g=grob(q); if(!g) return []; const l=await alleOrte(), a=[], b=[];
+  // genau dieser Ort zuerst, dann Namensanfänge, beides nach Einwohnerzahl
+  for(const [k,f,t,o] of l){ if(k===g||t===g) a.push(o); else if(k.startsWith(g)||f.startsWith(g)) b.push(o); }
+  const x=[...a,...b]; if(x.length<3&&g.length>3) for(const [k,,,o] of l) if(k.includes(g)&&!x.includes(o)&&x.length<max) x.push(o);
+  return x.slice(0,max).map(o=>({titel:o[0],neben:[o[2]!==o[0]&&o[2],LAND[o[1]]].filter(Boolean).join(', '),ort:o})); }
+function nimmStadt(e){ const o=e.ort; $('stadt').value=o[0]; info(''); setze({ort:o,feld:'',adresse:o[0],strasse:'',lat:o[3],lon:o[4],genau:false,z1:klein(o[0]).slice(0,24),z2:'',motiv:motivFuer(o[0],'',o[3])}); $('adresse').focus(); }
+async function stadtFest(){ const q=$('stadt').value.trim(); if(!q) return null; if(st.ort&&grob(q)===grob(st.ort[0])) return st.ort; const [e]=await stadtSuche(q,1); if(e&&(grob(e.titel)===grob(q)||stamm(e.titel)===grob(q))) return e.ort;
+  try{ const [x]=await online(q); if(x) return [grob(x.titel).includes(grob(q))?q[0].toUpperCase()+q.slice(1):x.titel,x.land,'',x.lat,x.lon]; }catch{} return e?e.ort:undefined; }
+
+// ---------- Schritt 2: Straße, Vorschläge von OpenPLZ (DE, AT, CH), sonst aus den Hamburger Kartendaten ----------
+const zerlege=q=>{ const m=q.match(/^(.*?\D)\s+(\d+\s*[a-z]?(?:\s*[-\/]\s*\d+\s*[a-z]?)?)$/i); return m&&!/\b(des|am|der)$/i.test(m[1])?[m[1].trim(),m[2].replace(/\s+/g,'')]:[q.trim(),'']; };
+const voll=n=>n.replace(/Str\.(?=\s|$)/g,'Straße').replace(/str\.(?=\s|$)/g,'straße');
+const muster=t=>t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/stra(?:ß|ss?)?e?$|str\\\.$/i,'str').replace(/stra(?:ß|ss)e(?=[\s-])|str\\\.(?=[\s-])/gi,'str[^ -]*').replace(/ss/gi,'(ss|ß)').replace(/oe/gi,'(oe|ö)').replace(/ae/gi,'(ae|ä)').replace(/ue/gi,'(ue|ü)');
+async function plz(o,name,groesse=30){ const frag=async ortsname=>{ const l=await hole(`https://openplzapi.org/${o[1].toLowerCase()}/Streets?`+new URLSearchParams({name,locality:'^'+ortsname.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),page:1,pageSize:groesse}));
+    const land=l.filter(s=>o[1]!=='DE'||!o[2]||s.federalState?.name===o[2]), g=grob(ortsname), genau=land.filter(s=>grob(s.locality.split(',')[0])===g); return genau.length?genau:land; };
+  let l=await frag(o[0]); const kurz=o[0].split(/ (?=am |an |im |in |bei |ob |\()/)[0]; if(!l.length&&kurz!==o[0]) l=await frag(kurz);
+  const da=new Set(); return l.map(s=>({name:voll(s.name),teil:/\p{L}{2}/u.test(s.suburb||'')?s.suburb:s.locality.split(', ')[1]||'',plz:s.postalCode})).filter(s=>{ const k=s.name+'|'+(s.teil||s.plz); return da.has(k)?0:da.add(k); }); }
 function abweichung(a,b,max){ if(Math.abs(a.length-b.length)>max) return 9; let v=[...Array(b.length+1).keys()]; for(let i=1;i<=a.length;i++){ const w=[i]; for(let j=1;j<=b.length;j++) w[j]=Math.min(v[j]+1,w[j-1]+1,v[j-1]+(a[i-1]===b[j-1]?0:1)); if(Math.min(...w)>max) return 9; v=w; } return v[b.length]; }
-async function aehnlich(q){ const {strassen}=await Karte.index(); const a=Karte.norm(q.split(',')[0].replace(/\d+\s*[a-z]?\b.*$/i,' ').replace(/\bhamburg\b/gi,' ')), max=a.length>7?2:1; if(a.length<4) return [];
-  return strassen.map(s=>[abweichung(a,Karte.norm(s[0]),max),s]).filter(x=>x[0]<=max).sort((x,y)=>x[0]-y[0]).slice(0,5).map(([,s])=>eintrag(s)); }
-async function online(q){ const c=new AbortController(), t=setTimeout(()=>c.abort(),8000);
-  try{ const r=await fetch('https://nominatim.openstreetmap.org/search?'+new URLSearchParams({q,format:'jsonv2',addressdetails:1,limit:5,'accept-language':'de'}),{signal:c.signal}); if(!r.ok) throw Error(r.status);
-    const ge=new Set(); return (await r.json()).map(e=>{ const a=e.address||{}, stadt=a.city||a.town||a.village||a.municipality||a.county||'', t0=a.suburb||a.quarter||a.city_district||a.village||a.town||stadt, teil=stadt.includes(t0)?stadt:t0, s=a.road||a.pedestrian||'';
-      const nr=a.house_number?' '+a.house_number:'', ort=teil&&teil!==stadt?`${stadt}-${teil}`:stadt; return {genau:!!nr,titel:s?s+nr:(e.name||teil),neben:[ort,a.state,a.country].filter((v,i,l)=>v&&l.indexOf(v)===i).join(', '),adresse:[s+nr,ort].filter(Boolean).join(', '),strasse:s,lat:+e.lat,lon:+e.lon,z1:klein(teil||e.name),z2:teil===stadt?'':klein(stadt)}; })
-      .filter(e=>{ const k=e.adresse; return ge.has(k)?0:ge.add(k); }); }
-  finally{ clearTimeout(t); } }
-function liste(l){ treffer=l; wahl=-1; $('liste').replaceChildren(...l.map((e,i)=>{ const b=document.createElement('button'),s=document.createElement('small'); b.type='button'; b.id='ffv-v'+i; b.tabIndex=-1; b.setAttribute('role','option'); b.append(e.titel); s.textContent=e.neben; b.append(s); b.onclick=()=>waehle(e); return b; })); $('liste').hidden=!l.length; $('adresse').setAttribute('aria-expanded',!!l.length); $('adresse').removeAttribute('aria-activedescendant'); }
-function nimm(e,text){ liste([]); info(text||''); setze({adresse:e.adresse,strasse:e.strasse,lat:e.lat,lon:e.lon,z1:e.z1.slice(0,24),z2:e.z2.slice(0,24),motiv:motivFuer(e.z1,e.z2,e.lat)}); }
-async function waehle(e){ const nr=($('adresse').value.split(',')[0].match(/\s(\d+\s*[a-z]?)\b/i)||[])[1]; const n=++such; liste([]); $('adresse').value=e.adresse;
-  if(nr){ info('Hausnummer wird gesucht …'); let l=[]; try{ l=(await online(`${e.strasse} ${nr}, ${e.z1}, Hamburg`)).filter(x=>x.genau&&Karte.norm(x.strasse)===Karte.norm(e.strasse)); }catch{} if(n!==such) return; if(l.length) return nimm(l[0]); return nimm(e,'Die Hausnummer wurde nicht gefunden, die Karte zeigt die Mitte der Straße.'); }
-  nimm(e); }
+const nahe=(t,l)=>{ const a=grob(t), max=a.length>7?2:1; return a.length<4?[]:l.map(s=>{ const k=grob(s.name); return [Math.min(abweichung(a,k,max),abweichung(a,k.slice(0,a.length),max)),s]; }).filter(x=>x[0]<=max).sort((x,y)=>x[0]-y[0]).map(x=>x[1]); };
+async function strassen(o,t,max=7){ if(t.length<2||!LAND[o[1]]) return []; let l;
+  try{ const extra=t.length>4&&plz(o,'^'+muster(t.slice(0,3)),50).catch(()=>[]); l=await plz(o,'^'+muster(t)); if(!l.length&&t.length>3){ const [mitte,anfang]=await Promise.all([plz(o,muster(t)),extra||[]]); l=mitte.length?mitte:nahe(t,anfang); } }
+  catch(e){ if(o[0]!=='Hamburg') throw e; const a=(await Karte.index()).strassen.map(([name,teil,lon,lat])=>({name,teil,lat,lon})), g=grob(t); l=a.filter(s=>grob(s.name).startsWith(g)); if(!l.length) l=a.filter(s=>grob(s.name).includes(g)); if(!l.length) l=nahe(t,a); }
+  return l.sort((a,b)=>(grob(b.name)===grob(t))-(grob(a.name)===grob(t))).slice(0,max); }
+const alsVorschlag=nr=>s=>({titel:s.name+(nr?' '+nr:''),neben:[s.plz,s.teil&&grob(s.teil)!==grob(st.ort[0])?s.teil:st.ort[0]].filter(Boolean).join(' '),s,nr});
+
+// ---------- Adresse genau verorten: eine Anfrage je Auswahl, nie beim Tippen ----------
+async function online(q){ const da=new Set(); return (await hole('https://nominatim.openstreetmap.org/search?'+new URLSearchParams({q,format:'jsonv2',addressdetails:1,limit:5,'accept-language':'de'}))).map(e=>{ const a=e.address||{}, stadt=a.city||a.town||a.village||a.municipality||a.county||'', t0=[a.suburb,a.quarter,a.city_district,a.village,a.town,stadt].find(x=>x&&!/^(katastralgemeinde|kreis )/i.test(x))||'', teil=stadt.includes(t0)?stadt:t0, s=a.road||a.pedestrian||'';
+    return {genau:!!a.house_number,nr:a.house_number||'',titel:e.name||stadt||teil,strasse:s,stadt,teil,land:(a.country_code||'').toUpperCase(),lat:+e.lat,lon:+e.lon}; }).filter(e=>{ const k=[e.strasse,e.nr,e.teil].join(); return da.has(k)?0:da.add(k); }); }
+const km=(a,b)=>Math.hypot((a.lat-b[3])*111,(a.lon-b[4])*111*Math.cos(b[3]*Math.PI/180));
 let such=0;
-$('adresse').oninput=async()=>{ const n=++such, q=$('adresse').value.trim(); info(''); let l=q.length<3?[]:await lokal(q); if(!l.length&&q.length>4) l=await aehnlich(q); if(n===such) liste(l); };
-$('adresse').onfocus=e=>e.target.select();
-$('adresse').onkeydown=e=>{ if(e.key==='Escape') return liste([]); if(!treffer.length||!/^Arrow(Up|Down)$/.test(e.key)) return; e.preventDefault(); wahl=(wahl+(e.key==='ArrowDown'?1:-1)+treffer.length)%treffer.length;
-  [...$('liste').children].forEach((b,i)=>{ b.classList.toggle('an',i===wahl); b.setAttribute('aria-selected',i===wahl); if(i===wahl) b.scrollIntoView({block:'nearest'}); }); e.target.setAttribute('aria-activedescendant','ffv-v'+wahl); };
-document.addEventListener('pointerdown',e=>{ if(!$('suche').contains(e.target)) liste([]); });
-$('suche').onsubmit=async e=>{ e.preventDefault(); const q=$('adresse').value.trim(); if(wahl>=0) return waehle(treffer[wahl]); if(!q) return info('Bitte eine Straße und einen Ort eingeben.',1); if(q===st.adresse) return liste([]);
-  const n=++such; liste([]); info('Suche läuft …'); $('los').disabled=true; let netz=true, l=[];
-  try{ l=await online(q); }catch{ netz=false; } if(!l.length){ const a=await lokal(q); l=netz?a:a.filter(v=>v.gut); } $('los').disabled=false; if(n!==such) return;
-  if(l.length){ nimm(l[0],/\d/.test(q)&&!l[0].genau?'Die Hausnummer wurde nicht gefunden, die Karte zeigt die Mitte der Straße.':''); if(l.length>1){ treffer=[]; info(($('info').textContent+' Nicht richtig? Tippe weiter und wähle aus der Liste oder ergänze den Ort.').trim()); } }
-  else if((l=await aehnlich(q)).length){ $('adresse').focus(); liste(l); info('Diese Schreibweise kennen wir nicht. Meintest du eine dieser Straßen?'); }
-  else info(netz?'Diese Adresse haben wir nicht gefunden. Prüfe die Schreibweise und ergänze den Ort.':'Diese Straße haben wir nicht gefunden. In dieser Testversion geht nur das innere Hamburg, bitte prüfe auch die Schreibweise.',1); };
+async function zeigeStrasse(s,nr){ const n=++such, o=st.ort; info('Adresse wird gesucht …'); $('los').disabled=true; let l=[], netz=true;
+  const passt=x=>x.filter(e=>e.strasse&&km(e,o)<45&&(!s.name||nahe(s.name,[{name:e.strasse}]).length));
+  try{ l=passt(await online([`${s.name} ${nr}`.trim(),[s.plz,o[0]].filter(Boolean).join(' '),LAND[o[1]]].filter(Boolean).join(', '))); if(!l.length&&(nr||s.plz)) l=passt(await online(`${s.name}, ${o[0]}`)); }catch{ netz=false; }
+  $('los').disabled=false; if(n!==such) return true; if(s.teil) l.sort((a,b)=>(grob(b.teil)===grob(s.teil))-(grob(a.teil)===grob(s.teil)));
+  let e=l.find(x=>x.genau)||l[0]; if(!e&&s.lat) e={...s,strasse:s.name,teil:s.teil,stadt:o[0],nr:'',genau:false};
+  if(!e) return netz?false:null;
+  const teil=e.teil&&grob(e.teil)!==grob(o[0])&&grob(e.teil)!==grob(e.stadt)?e.teil:s.teil&&grob(s.teil)!==grob(o[0])?s.teil:'', str=e.strasse+(e.genau?' '+e.nr:'');
+  info(nr&&!e.genau?`Hausnummer ${nr} konnten wir nicht finden, das Haus steht deshalb in der Mitte der Straße.`:'');
+  setze({feld:e.strasse+(nr?' '+nr:''),adresse:`${e.strasse}${nr?' '+nr:''}, ${o[0]}${teil?'-'+teil:''}`,strasse:e.strasse,lat:e.lat,lon:e.lon,z1:klein(teil||o[0]).slice(0,24),z2:teil?klein(o[0]).slice(0,24):'',motiv:motivFuer(teil||o[0],teil?o[0]:'',e.lat)}); return true; }
+
+const stadtL=vorschlaege($('stadt'),$('stadtliste'),stadtSuche,nimmStadt);
+const strL=vorschlaege($('adresse'),$('liste'),async q=>{ const [t,nr]=zerlege(q), o=await stadtFest(); if(!o) return []; st.ort=o; return (await strassen(o,t)).map(alsVorschlag(nr)); },e=>{ $('adresse').value=e.titel; $('adresse').blur(); zeigeStrasse(e.s,e.nr); });
+$('stadt').addEventListener('focus',alleOrte,{once:true});
+$('suche').onsubmit=async ev=>{ ev.preventDefault(); stadtL.zu(); strL.zu(); const q=$('adresse').value.trim(), alt=st.ort; $('los').disabled=true; info('Suche läuft …'); const o=await stadtFest(); $('los').disabled=false;
+  if(o===null){ $('stadt').focus(); return info('Bitte zuerst eine Stadt eingeben.',1); } if(!o){ $('stadt').focus(); return info('Diese Stadt haben wir nicht gefunden. Bitte prüfe die Schreibweise.',1); }
+  if(!q||o!==alt&&document.activeElement===$('stadt')){ return nimmStadt({ort:o}); } st.ort=o;
+  const [t,nr]=zerlege(q); let l=[]; try{ l=await strassen(o,t); }catch{} const g=l.find(s=>grob(s.name)===grob(t)), ok=await zeigeStrasse(g||{name:t},nr); if(ok) return;
+  if(l.length){ $('adresse').focus(); strL.zeig(l.map(alsVorschlag(nr))); return info('Diese Schreibweise kennen wir nicht. Meintest du eine dieser Straßen?'); }
+  info(ok===null&&o[0]!=='Hamburg'?'Der Adressdienst ist gerade nicht erreichbar. Bitte versuche es später noch einmal.':`„${t}“ haben wir in ${o[0]} nicht gefunden. Bitte prüfe die Schreibweise.`,1); };
+
+// ---------- Sound ----------
+let spielt=false;
+function klangZeigen(){ document.querySelectorAll('.ffv [data-s]').forEach(b=>{ const an=b.dataset.s===st.sound; b.classList.toggle('an',an); b.classList.toggle('spielt',an&&spielt); b.setAttribute('aria-pressed',an); });
+  $('hoeren').classList.toggle('spielt',spielt); $('hoeren').setAttribute('aria-label',spielt?'Sound stoppen':'Sound anhören'); $('hoertext').textContent=spielt?'Läuft: '+soundName():'Sound anhören'; }
+Sound.melder(v=>{ spielt=v; klangZeigen(); });
+const spiele=()=>Sound.spiele(st.sound).catch(()=>klang('Der Sound lässt sich hier nicht abspielen.',1));
+const klang=(t,f)=>{ $('klanginfo').textContent=t; $('klanginfo').className='mut klein'+(f?' f':''); };
+$('sounds').replaceChildren(...Object.entries(Sound.PACKS).map(([k,p])=>{ const b=document.createElement('button'),i=document.createElement('i'),t=document.createElement('span'),s=document.createElement('small'); b.type='button'; b.dataset.s=k; i.setAttribute('aria-hidden','true'); t.append(p.name); s.textContent=p.text; t.append(s); b.append(i,t);
+  b.onclick=()=>{ if(spielt&&st.sound===k) return Sound.stopp(); st.sound=k; st.selbst=true; regler(false); spiele(); }; return b; }));
+$('hoeren').onclick=()=>spielt?Sound.stopp():spiele();
+async function nimmDatei(f){ if(!f) return; if(!/^(audio|video)\//.test(f.type)&&!/\.(mp3|m4a|wav|ogg|aac|flac|opus)$/i.test(f.name)) return klang('Das ist keine Audiodatei. Geeignet sind zum Beispiel MP3, M4A oder WAV.',1); if(f.size>30e6) return klang('Die Datei ist größer als 30 MB. Bitte nimm eine kürzere Aufnahme.',1);
+  klang('Datei wird gelesen …'); try{ const d=await Sound.lade(f); st.datei=f.name; st.sound='eigen'; st.selbst=true; $('eigenname').textContent=f.name; $('eigendauer').textContent=d?`${Math.floor(d/60)}:${String(Math.round(d%60)).padStart(2,'0')} min`:''; $('eigen').hidden=false; $('ablage').hidden=true; klang('Die Datei bleibt in dieser Demo auf deinem Gerät.'); regler(false); klangZeigen(); }
+  catch{ klang('Diese Datei lässt sich nicht abspielen. Versuche es mit MP3, M4A oder WAV.',1); } }
+$('datei').onchange=e=>{ nimmDatei(e.target.files[0]); e.target.value=''; };
+for(const t of['dragenter','dragover','dragleave','drop']) $('ablage').addEventListener(t,e=>{ e.preventDefault(); $('ablage').classList.toggle('an',t==='dragenter'||t==='dragover'); if(t==='drop') nimmDatei(e.dataTransfer.files[0]); });
+$('eigenplay').onclick=()=>{ if(spielt&&st.sound==='eigen') return Sound.stopp(); st.sound='eigen'; regler(false); spiele(); };
+$('eigenweg').onclick=()=>{ Sound.entferne(); $('eigen').hidden=true; $('ablage').hidden=false; st.datei=''; st.selbst=false; st.sound=Sound.VORSCHLAG[st.motiv]; klang(''); regler(false); klangZeigen(); };
 
 // ---------- Einstellungen ----------
-let warte; for(const z of['z1','z2']) $(z).oninput=e=>{ st[z]=klein(e.target.value.trim()); regler(false); clearTimeout(warte); warte=setTimeout(zeige,120); };
+let warte; for(const z of['z1','z2']) $(z).oninput=e=>{ st[z]=e.target.value.trim().toLocaleLowerCase('de'); regler(false); clearTimeout(warte); warte=setTimeout(zeige,120); };
 $('haus').onchange=e=>setze({haus:e.target.checked},false);
 $('motive').replaceChildren(...Object.entries(MOTIVE).map(([k,m])=>{ const b=document.createElement('button'),c=document.createElement('canvas'); b.type='button'; b.dataset.m=k; c.width=240; c.height=160; const g=c.getContext('2d'),o=([x,y])=>[120+x*3.7,146-y*3.7];
   const p=(q,f)=>{ g.fillStyle=f; g.beginPath(); q.forEach((a,i)=>g[i?'lineTo':'moveTo'](...o(a))); g.closePath(); g.fill(); }; m.z({fl:q=>p(q,'#1c2024'),hell:q=>p(q,'#fdaa9f'),hellk(x,y,r){ g.fillStyle='#fdaa9f'; g.beginPath(); g.arc(...o([x,y]),r*3.7,0,7); g.fill(); },li(q,w){ g.strokeStyle='#1c2024'; g.lineWidth=w*3.7; g.beginPath(); q.forEach((a,i)=>g[i?'lineTo':'moveTo'](...o(a))); g.stroke(); }}); g.fillStyle='#1c2024'; g.fillRect(0,145,240,15);
@@ -67,7 +127,7 @@ $('motive').replaceChildren(...Object.entries(MOTIVE).map(([k,m])=>{ const b=doc
 $('farben').replaceChildren(...Object.entries(FARBE).map(([k,[n,c]])=>{ const b=document.createElement('button'),i=document.createElement('i'); b.type='button'; b.dataset.f=k; i.style.background=c; b.append(i,n); b.onclick=()=>setze({f:k},false); return b; }));
 $('bestellen').onclick=()=>{ 
   // Für den Shop: ein Theme-Skript kann hier übernehmen (preventDefault) und die Angaben als Artikel-Eigenschaften in den Warenkorb legen
-  const angaben={Adresse:st.adresse,Kartenmitte:st.lat.toFixed(5)+', '+st.lon.toFixed(5),Ausschnitt:`${METER/1000} × ${METER/1000} km`,Schriftzug:[st.z1,st.z2].filter(Boolean).join(' / ')||'ohne',Motiv:MOTIVE[st.motiv].name,Rahmen:FARBE[st.f][0],'Haus markiert':st.haus?'ja':'nein'};
+  const angaben={Adresse:st.adresse,Kartenmitte:st.lat.toFixed(5)+', '+st.lon.toFixed(5),Ausschnitt:`${METER/1000} × ${METER/1000} km`,Schriftzug:[st.z1,st.z2].filter(Boolean).join(' / ')||'ohne',Motiv:MOTIVE[st.motiv].name,Sound:soundName(),Rahmen:FARBE[st.f][0],'Haus markiert':st.haus?'ja':'nein'};
   if(!document.querySelector('.ffv').dispatchEvent(new CustomEvent('ffv:bestellen',{bubbles:true,cancelable:true,detail:angaben}))) return;
   $('text').value=['Rahmen mit Stadtkarte','',...Object.entries(angaben).map(([k,v])=>k+': '+v)].join('\n'); $('kopie').textContent='Kopieren'; $('dlg').showModal(); };
 $('kopie').onclick=async()=>{ try{ await navigator.clipboard.writeText($('text').value); $('kopie').textContent='Kopiert'; }catch{ $('text').select(); $('kopie').textContent='Markiert, bitte kopieren'; } };
@@ -75,9 +135,9 @@ $('zu').onclick=()=>$('dlg').close();
 
 // ---------- Beispiele ----------
 const gal=BSP.slice(1).map(b=>{ const t=document.createElement('button'),r=document.createElement('div'),c=document.createElement('canvas'),s=document.createElement('span'); t.type='button'; r.className='rahmen'; r.dataset.f=b.f; c.width=c.height=760; r.append(c); s.textContent=b.adresse; t.append(r,s);
-  t.onclick=()=>{ setze({...b,haus:st.haus}); info(''); document.querySelector('.ffv').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'}); }; return [t,c,b]; });
+  t.onclick=()=>{ setze({...b,haus:st.haus,ort:HH,feld:b.strasse}); info(''); document.querySelector('.ffv').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'}); }; return [t,c,b]; });
 $('gal').replaceChildren(...gal.map(g=>g[0]));
-async function start(d){ if(d&&d.adresse&&MOTIVE[d.motiv]&&FARBE[d.f]) st={...st,...d}; regler(); await zeige();
+async function start(d){ if(d&&d.adresse&&Array.isArray(d.ort)&&MOTIVE[d.motiv]&&FARBE[d.f]) st={...st,...d,...(d.sound==='eigen'||!Sound.PACKS[d.sound]?{sound:Sound.VORSCHLAG[d.motiv],selbst:false,datei:''}:{})}; regler(); klangZeigen(); await zeige();
   for(const [,c,b] of gal) try{ Karte.beschriften(c,await Karte.grund(760,{...b,meter:METER}),{...b,meter:METER,haus:true}); }catch{} }
 const hot=window.claude?.hot; hot?.snapshot?.(()=>st); hot?.ready?hot.ready(start):start(hot?.data);
 }
