@@ -61,12 +61,14 @@ color-scheme:dark;background:#000;color:#fff;overflow-x:clip;font:400 17px/1.5 "
 & .kauf{display:grid;gap:18px;padding:22px;border-radius:12px;border:1px solid #1d1d1d;background:var(--karte)}
 & dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 18px}& dt{color:var(--mut);margin:0}& dd{margin:0;font-weight:700;overflow-wrap:anywhere}
 & .bsp{padding-block:clamp(36px,5vw,72px)}
-& .gal{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(14px,2vw,24px);margin-top:26px}
-& .gal button{display:grid;align-content:start;padding:clamp(16px,2.4vw,30px);text-align:left;border:1px solid #1d1d1d;border-radius:12px;background:var(--karte)}
-& .gal button:hover{border-color:#555}& .gal .rahmen{margin-bottom:20px}& .gal .rahmen canvas{outline-width:2px}
+& .galkopf{display:flex;justify-content:space-between;align-items:flex-end;gap:20px}& .pfeile{display:flex;gap:10px;flex:none}& .pfeile button{width:52px;height:52px;padding:0;font-size:22px}& .pfeile button:disabled{opacity:.35;cursor:default}
+/* Band zum Durchswipen, beginnt auf der Höhe des Seiteninhalts und läuft bis an den Bildrand */
+& .gal{--rand:max(16px,4vw,calc((100% - 1240px)/2 + 4vw));display:flex;gap:clamp(12px,1.6vw,20px);margin-top:26px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:var(--rand);padding:4px var(--rand) 18px;scrollbar-width:thin;scrollbar-color:#3a3a3a transparent;overscroll-behavior-x:contain}
+& .gal button{flex:none;width:min(350px,78vw);scroll-snap-align:start;display:block;padding:clamp(16px,2vw,24px);text-align:left;border:1px solid #1d1d1d;border-radius:12px;background:var(--karte);font-size:19px}
+& .gal button:hover{border-color:#555}& .gal .rahmen{margin-bottom:18px}& .gal img{display:block;width:100%;height:auto;aspect-ratio:1;background:#1c2024;outline:2px solid var(--i)}& .gal small{display:block;font-weight:400;font-size:15px;color:var(--mut);margin-top:3px}
 & dialog{border:1px solid var(--line);border-radius:12px;padding:28px;max-width:min(540px,calc(100vw - 32px));color:#fff;background:#111;margin:auto}& dialog::backdrop{background:#000c}
 & textarea{width:100%;font:15px/1.5 "Inter Tight",Inter,sans-serif;min-height:225px;border:1px solid var(--line);border-radius:12px;padding:14px;margin:16px 0;color:#fff;background:#000;resize:vertical}& dialog .farben{justify-content:flex-end}
-@media(max-width:820px){& .haupt{grid-template-columns:minmax(0,1fr);grid-template-areas:"kopf" "bild" "regler";grid-template-rows:none}& .wand{position:relative}& .wand::before{inset:-36px -16px}& .bsp .gal{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:820px){& .haupt{grid-template-columns:minmax(0,1fr);grid-template-areas:"kopf" "bild" "regler";grid-template-rows:none}& .wand{position:relative}& .wand::before{inset:-36px -16px}& .pfeile{display:none}}
 @media(max-width:480px){& .farben button{padding-inline:14px}& .wand{padding-inline:6px}}
 @media(prefers-reduced-motion:reduce){& *{transition:none!important;animation:none!important}}
 }

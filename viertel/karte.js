@@ -134,7 +134,7 @@ async function grund(S,o){   // o: lat, lon, meter, strasse
   const bahn=wege.filter(f=>f.p.class==='rail'&&!f.p.service);
   ebene(e=>{ e.lineCap='butt'; for(const [w,f,d] of [[2.1,F.ink],[.42,F.gleis,[1.5,.8]]]){ e.lineWidth=w*mm; e.strokeStyle=f; e.setLineDash((d||[]).map(v=>v*mm)); e.beginPath(); bahn.forEach(q=>pfad(e,q.g)); e.stroke(); } },.25,2);
   // Häuser: zu Blöcken verschmolzen; an der eigenen Straße pink
-  const eigen=[]; if(o.strasse){ const s=norm(o.strasse); for(const f of alle('transportation_name')) if(f.t===2&&norm(f.p.name||'')===s) f.g.forEach(l=>{ for(let i=1;i<l.length;i++) eigen.push([l[i-1],l[i]]); }); }
+  const eigen=[]; if(o.strasse){ const s=norm(o.strasse); for(const f of alle('transportation_name')) if(f.t===2&&['name','name:latin','name_en','name_de'].some(k=>f.p[k]&&norm(f.p[k])===s)) f.g.forEach(l=>{ for(let i=1;i<l.length;i++) eigen.push([l[i-1],l[i]]); }); }
   const nah=q=>{ let b=1e9; for(const [u,v] of eigen){ const dx=v[0]-u[0],dy=v[1]-u[1],t=Math.max(0,Math.min(1,((q[0]-u[0])*dx+(q[1]-u[1])*dy)/(dx*dx+dy*dy||1))); b=Math.min(b,Math.hypot(q[0]-u[0]-t*dx,q[1]-u[1]-t*dy)); } return b*mt; };
   const flaeche=r=>{ let a=0; for(let i=0,j=r.length-1;i<r.length;j=i++) a+=(r[j][0]*r[i][1]-r[i][0]*r[j][1]); return a/2; };
   const topf=[[],[],[],[]];

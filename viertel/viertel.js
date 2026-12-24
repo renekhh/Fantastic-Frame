@@ -1,12 +1,9 @@
 // Bedienung: Adresssuche, Schriftzug, Motiv, Rahmen, Bestellknopf. Braucht motive.js und karte.js.
 {
 const $=i=>document.getElementById('ffv-'+i), METER=3000, FARBE={schwarz:['Schwarz','#1d1d1f'],rot:['Rot','#c4202b'],weiss:['Weiß','#f7f7f5'],wunsch:['Wunschfarbe','']}, WELT={klassik:['Klassik','#c9b49f','#24a0a6','#fb8590'],neon:['Neon','#5e43b7','#00b1b7','#f5547c']};
-const BSP=[{adresse:'Bahrenfelder Straße, Hamburg-Ottensen',strasse:'Bahrenfelder Straße',lat:53.5530,lon:9.9293,z1:'ottensen',z2:'hamburg',motiv:'fabrik',f:'schwarz'},
- {adresse:'Clemens-Schultz-Straße, Hamburg-St. Pauli',strasse:'Clemens-Schultz-Straße',lat:53.5525,lon:9.9640,z1:'st. pauli',z2:'hamburg',motiv:'hafen',f:'schwarz'},
- {adresse:'Am Sandtorkai, Hamburg-HafenCity',strasse:'Am Sandtorkai',lat:53.5437,lon:9.9925,z1:'hafencity',z2:'hamburg',motiv:'hafen',f:'rot',palette:'neon'},
- {adresse:'Eppendorfer Landstraße, Hamburg-Eppendorf',strasse:'Eppendorfer Landstraße',lat:53.5915,lon:9.9857,z1:'eppendorf',z2:'hamburg',motiv:'kirche',f:'weiss'}];
+const ANFANG={adresse:'Bahrenfelder Straße, Hamburg-Ottensen',strasse:'Bahrenfelder Straße',lat:53.5530,lon:9.9293,z1:'ottensen',z2:'hamburg',motiv:'fabrik',f:'schwarz'};
 const HH=['Hamburg','DE','Hamburg',53.5507,9.993];
-let st={...BSP[0],haus:true,ort:HH,sound:'hafen',selbst:false,palette:'klassik',ansicht:'vorn',ton:'#1f6f8b',tonname:''}, basis=null, key='', lauf=0;
+let st={...ANFANG,haus:true,ort:HH,sound:'hafen',selbst:false,palette:'klassik',ansicht:'vorn',ton:'#1f6f8b',tonname:''}, basis=null, key='', lauf=0;
 const info=(t,f)=>{ $('info').textContent=t||''; $('info').className=f?'f':''; };
 // die Schrift im Emblem kennt nur westeuropäische Zeichen, andere lateinische Buchstaben verlieren ihren Zusatz (ş → s)
 const ERSATZ={ı:'i',ł:'l',đ:'d',ħ:'h',ŧ:'t',ə:'e',ŋ:'n'}, retro=s=>[...s].map(c=>c.codePointAt(0)<256?c:ERSATZ[c]||c.normalize('NFD').replace(/[\u0300-\u036f]/g,'')).join('');
@@ -167,10 +164,11 @@ $('mailform').onsubmit=e=>{ e.preventDefault(); const detail={mail:$('mail').val
 for(const k of['mailzu','mailzu2']) $(k).onclick=()=>$('maildlg').close();
 
 // ---------- Beispiele ----------
-const gal=BSP.slice(1).map(b=>{ const t=document.createElement('button'),r=document.createElement('div'),c=document.createElement('canvas'),s=document.createElement('span'); t.type='button'; r.className='rahmen'; r.dataset.f=b.f; c.width=c.height=760; r.append(c); s.textContent=b.adresse; t.append(r,s);
-  t.onclick=()=>{ setze({palette:'klassik',...b,haus:st.haus,ort:HH,feld:b.strasse}); info(''); document.querySelector('.ffv').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'}); }; return [t,c,b]; });
-$('gal').replaceChildren(...gal.map(g=>g[0]));
-async function start(d){ if(d&&d.adresse&&Array.isArray(d.ort)&&MOTIVE[d.motiv]&&FARBE[d.f]) st={...st,...d,palette:WELT[d.palette]?d.palette:'klassik',...(d.sound==='eigen'||!Sound.PACKS[d.sound]?{sound:Sound.VORSCHLAG[d.motiv],selbst:false,datei:''}:{})}; if(st.ansicht!=='3d'||!Raum.geht()) st.ansicht='vorn'; regler(); klangZeigen(); ansicht(st.ansicht); await zeige();
-  for(const [,c,b] of gal) try{ Karte.beschriften(c,await Karte.grund(760,{...b,meter:METER}),{...b,meter:METER,haus:true}); }catch{} }
+$('gal').replaceChildren(...BEISPIELE.map(({id,teil,...b})=>{ const t=document.createElement('button'),r=document.createElement('div'),c=document.createElement('img'),s=document.createElement('span'),k=document.createElement('small'); t.type='button'; r.className='rahmen'; r.dataset.f=b.f; c.src=`bsp/${id}.webp`; c.alt=''; c.width=c.height=800; c.loading='lazy'; c.draggable=false; r.append(c); s.textContent=b.ort[0]; k.textContent=b.strasse; s.append(k); t.append(r,s);
+  t.onclick=()=>{ setze({...b,feld:b.strasse}); info(''); document.querySelector('.ffv').scrollIntoView({behavior:sanft()}); }; return t; }));
+const sanft=()=>matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth', band=$('gal');
+const blaettern=r=>band.scrollBy({left:r*Math.max(band.firstElementChild.offsetWidth,band.clientWidth*.8),behavior:sanft()}), enden=()=>{ $('zurueck').disabled=band.scrollLeft<8; $('weiter').disabled=band.scrollLeft>band.scrollWidth-band.clientWidth-8; };
+$('zurueck').onclick=()=>blaettern(-1); $('weiter').onclick=()=>blaettern(1); band.addEventListener('scroll',enden,{passive:true}); new ResizeObserver(enden).observe(band);
+async function start(d){ if(d&&d.adresse&&Array.isArray(d.ort)&&MOTIVE[d.motiv]&&FARBE[d.f]) st={...st,...d,palette:WELT[d.palette]?d.palette:'klassik',...(d.sound==='eigen'||!Sound.PACKS[d.sound]?{sound:Sound.VORSCHLAG[d.motiv],selbst:false,datei:''}:{})}; if(st.ansicht!=='3d'||!Raum.geht()) st.ansicht='vorn'; regler(); klangZeigen(); ansicht(st.ansicht); await zeige(); }
 const hot=window.claude?.hot; hot?.snapshot?.(()=>st); hot?.ready?hot.ready(start):start(hot?.data);
 }
