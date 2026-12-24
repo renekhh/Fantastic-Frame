@@ -3,8 +3,11 @@
 const ORT=window.FFV_KARTE||'karte/';                 // Ordner der mitgelieferten Kacheln
 const PLATE=226.4, Z=14, NT=2**Z;                    // Bildfläche in mm wie beim City Frame
 // Farbwelten; 'neon' sind die Bambu-Filamente der Miami-Karte
-const PALETTEN={klassik:{ink:'#1c2024',land:'#2a2e31',gleis:'#8f8577',meer:'#0f7d8b',tief:'#0c6d7c',flach:'#24a0a6',flach2:'#38bdbb',sand:'#f9d48a',park:'#69a834',block:['#c9b49f','#bda792','#d3c0ab'],pink:'#f57f95',strasse:'#fbe2be',creme:'#fdeacb',sonne:'#fb8590',sonne2:'#fdaa9f'},
- neon:{ink:'#482960',land:'#52336b',gleis:'#9b9ea0',meer:'#00b1b7',tief:'#00a7ae',flach:'#2cbfc5',flach2:'#a3d8e1',sand:'#e8dbb7',park:'#3f8e43',block:['#9b9ea0','#93969a','#a5a8aa'],pink:'#f5547c',strasse:'#ffffff',creme:'#ffffff',sonne:'#f99963',sonne2:'#f99963',himmel:['#5e43b7','#f5547c']}};
+const PALETTEN={sand:{ink:'#1c2024',land:'#2a2e31',gleis:'#8f8577',meer:'#0f7d8b',tief:'#0c6d7c',flach:'#24a0a6',flach2:'#38bdbb',sand:'#f9d48a',park:'#69a834',block:['#c9b49f','#bda792','#d3c0ab'],pink:'#f57f95',strasse:'#fbe2be',creme:'#fdeacb',sonne:'#fb8590',sonne2:'#fdaa9f'},
+ neon:{ink:'#482960',land:'#52336b',gleis:'#9b9ea0',meer:'#00b1b7',tief:'#00a7ae',flach:'#2cbfc5',flach2:'#a3d8e1',sand:'#e8dbb7',park:'#3f8e43',block:['#9b9ea0','#93969a','#a5a8aa'],pink:'#f5547c',strasse:'#ffffff',creme:'#ffffff',sonne:'#f99963',sonne2:'#f99963',himmel:['#5e43b7','#f5547c']},
+ // helle Karte: 'ink' ist hier der weiße Grund, Schrift und Straßen sind dunkel
+ klassik:{ink:'#f6f4ef',land:'#e4e0d8',gleis:'#a7a59f',meer:'#8fc3d9',tief:'#7db6cf',flach:'#a9d3e3',flach2:'#c5e3ec',sand:'#f0dfb6',park:'#b4d096',block:['#ffffff','#f7f5f1','#fbfaf7'],pink:'#f5708a',strasse:'#7f858c',creme:'#2b3036',sonne:'#f58f86',sonne2:'#f9b3a4',nadel:'#e8506e'},
+ nacht:{ink:'#0d1424',land:'#152036',gleis:'#5d6a86',meer:'#13497a',tief:'#0f3d69',flach:'#1b5c93',flach2:'#2a75ad',sand:'#8f7f5f',park:'#1f5a48',block:['#33435f','#3a4b6a','#2d3c57'],pink:'#ff7d5c',strasse:'#f6cb7c',creme:'#fff0cc',sonne:'#8d8fd8',sonne2:'#ffd27a',himmel:['#33479a','#6472c9']}};
 let F=PALETTEN.klassik; const palette=o=>{ F=PALETTEN[o.palette]||PALETTEN.neon; };
 const tx=lo=>(lo+180)/360*NT, ty=la=>(1-Math.asinh(Math.tan(la*Math.PI/180))/Math.PI)/2*NT;
 const mPerTile=la=>40075016.7*Math.cos(la*Math.PI/180)/NT;
@@ -166,7 +169,7 @@ async function grund(S,o){   // o: lat, lon, meter, strasse
 
 function beschriften(ziel,g,o,hoehe){   // o: meter, z1, z2, motiv, haus
   palette(o); const S=ziel.width, mm=S/PLATE, c=ziel.getContext('2d'); c.drawImage(g.bild,0,0); H=hoehe?hoehe.getContext('2d'):null; if(H) H.drawImage(g.hoehe,0,0);
-  if(o.haus){ const p=[[-3.4,.4],[0,3.8],[3.4,.4],[2.3,.4],[2.3,-2.8],[-2.3,-2.8],[-2.3,.4]], q=([a,b])=>[S/2+a*mm,S/2-b*mm]; auflegen(c,e=>{ e.lineJoin='miter'; e.beginPath(); vorn(e,p,q); e.closePath(); e.lineWidth=2.4*mm; e.strokeStyle=F.ink; e.stroke(); e.fillStyle='#fff'; e.fill(); e.fillStyle=F.ink; e.fillRect(S/2-.7*mm,S/2+.4*mm,1.4*mm,2.4*mm); },.4,mm,g.nadel||6); }
+  if(o.haus){ const p=[[-3.4,.4],[0,3.8],[3.4,.4],[2.3,.4],[2.3,-2.8],[-2.3,-2.8],[-2.3,.4]], q=([a,b])=>[S/2+a*mm,S/2-b*mm]; auflegen(c,e=>{ e.lineJoin='miter'; e.beginPath(); vorn(e,p,q); e.closePath(); e.lineWidth=2.4*mm; e.strokeStyle=F.ink; e.stroke(); e.fillStyle=F.nadel||'#fff'; e.fill(); e.fillStyle=F.ink; e.fillRect(S/2-.7*mm,S/2+.4*mm,1.4*mm,2.4*mm); },.4,mm,g.nadel||6); }
   if(o.z1||o.z2) { auflegen(c,e=>emblem(e,mm,S,o.z1,o.z2,o.motiv),0,mm,BUENDIG); if(H) auflegen(c,e=>emblem(e,mm,S,o.z1,o.z2,o.motiv,1),0,mm,2.8); }
   auflegen(c,e=>ecke(e,mm,S,o.motiv,500*PLATE/o.meter,.5),0,mm,BUENDIG); H=null; }
 window.Karte={grund,beschriften,index,norm};

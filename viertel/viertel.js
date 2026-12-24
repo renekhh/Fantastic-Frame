@@ -1,6 +1,6 @@
 // Bedienung: Adresssuche, Schriftzug, Motiv, Rahmen, Bestellknopf. Braucht motive.js und karte.js.
 {
-const $=i=>document.getElementById('ffv-'+i), METER=3000, FARBE={schwarz:['Schwarz','#1d1d1f'],weiss:['Weiß','#f7f7f5'],wunsch:['Wunschfarbe','']}, WELT={neon:['Neon','#5e43b7','#00b1b7','#f5547c'],klassik:['Klassik','#c9b49f','#24a0a6','#fb8590']};
+const $=i=>document.getElementById('ffv-'+i), METER=3000, FARBE={schwarz:['Schwarz','#1d1d1f'],weiss:['Weiß','#f7f7f5'],wunsch:['Wunschfarbe','']}, WELT={neon:['Neon','#5e43b7','#00b1b7','#f5547c'],klassik:['Klassik','#f6f4ef','#8fc3d9','#f58f86'],nacht:['Nacht','#152036','#13497a','#f6cb7c'],sand:['Sand','#c9b49f','#24a0a6','#fb8590']};
 const ANFANG={adresse:'Bahrenfelder Straße, Hamburg-Ottensen',strasse:'Bahrenfelder Straße',lat:53.5530,lon:9.9293,z1:'ottensen',z2:'hamburg',motiv:'fabrik',f:'schwarz'};
 const HH=['Hamburg','DE','Hamburg',53.5507,9.993];
 let st={...ANFANG,haus:true,ort:HH,sound:'hafen',selbst:false,palette:'neon',ansicht:'vorn',ton:'#1f6f8b',tonname:''}, basis=null, key='', lauf=0;
@@ -22,7 +22,7 @@ async function zeige(){ const n=++lauf, k=[st.lat,st.lon,st.strasse,st.palette].
 let relief=null, rkey=''; const RS=1600, rFarbe=document.createElement('canvas'), rHoehe=document.createElement('canvas'); rFarbe.width=rFarbe.height=rHoehe.width=rHoehe.height=RS;
 const rahmenTon=()=>st.f==='wunsch'?st.ton:FARBE[st.f][1];
 async function raum(n){ if(st.ansicht!=='3d') return; if(rkey!==key||!relief){ $('raumlaedt').hidden=false; await new Promise(r=>setTimeout(r,30)); try{ const g=await Karte.grund(RS,{...st,meter:METER,relief:true}); if(n!==lauf) return; relief=g; rkey=key; }catch{ if(n===lauf) ansicht('vorn'); return; } }
-  Karte.beschriften(rFarbe,relief,{...st,meter:METER},rHoehe); try{ if(!Raum.zeige($('raum'),{farbe:rFarbe,hoehe:rHoehe,hoechst:relief.hoechst,rahmen:rahmenTon()})) ansicht('vorn'); }catch(e){ console.warn(e); ansicht('vorn'); info('Die 3D-Ansicht wird auf diesem Gerät leider nicht unterstützt.',1); } $('raumlaedt').hidden=true; }
+  Karte.beschriften(rFarbe,relief,{...st,meter:METER},rHoehe); try{ if(!Raum.zeige($('raum'),{farbe:rFarbe,hoehe:rHoehe,hoechst:relief.hoechst,hell:st.palette==='klassik',rahmen:rahmenTon()})) ansicht('vorn'); }catch(e){ console.warn(e); ansicht('vorn'); info('Die 3D-Ansicht wird auf diesem Gerät leider nicht unterstützt.',1); } $('raumlaedt').hidden=true; }
 function ansicht(a){ st.ansicht=a; const d=a==='3d'; $('rahmen').hidden=d; $('raumbox').hidden=!d; document.querySelectorAll('.ffv [data-a]').forEach(b=>{ b.classList.toggle('an',b.dataset.a===a); b.setAttribute('aria-pressed',b.dataset.a===a); }); if(d) return zeige(); }
 function regler(felder=true){
   if(felder){ $('stadt').value=st.ort[0]; $('adresse').value=st.feld??st.strasse; $('z1').value=st.z1; $('z2').value=st.z2; $('haus').checked=st.haus; $('ton').value=st.ton; $('tonname').value=st.tonname; }
