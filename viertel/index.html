@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<title>Dein Viertel im Rahmen</title>
+<meta name="claude:search" content="Produktvorschau für eine personalisierte Stadtkarte im Bilderrahmen. Man gibt Straße und Ort ein, die Seite zeichnet daraus eine echte Karte im bunten Retro-Comic-Stil mit Schriftzug, Wahrzeichen und Rahmenfarbe. Weiße Seite, großer Rahmen links, Einstellungen rechts. Auch: City Map Poster Konfigurator, Kartenposter, Stadtplan personalisiert.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:"Squada One";src:url(fonts/squada-one-latin-400-normal.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Montserrat;src:url(fonts/montserrat-latin-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap}
+:root{color-scheme:light;--ink:#0b0b0d;--mut:#4e5663;--line:#d9dee6;--alt:#f2f3f5;--teal:#0f7d8b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:var(--ink);font:400 16px/1.55 Montserrat,Arial,sans-serif;overflow-x:clip}
+.w{max-width:1240px;margin:auto;padding-inline:max(16px,4vw)}
+header .w{display:flex;justify-content:space-between;gap:16px;align-items:center;min-height:64px;font-weight:800}
+header a{color:inherit;font-weight:600;text-decoration:none;padding:12px 0}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:900;letter-spacing:-.02em;margin:0 0 12px;text-wrap:balance}
+h2{font-size:clamp(26px,3.4vw,38px);line-height:1.1;font-weight:800;margin:0 0 8px}
+h3{font-size:16px;font-weight:700;margin:0 0 8px}
+p{margin:0;max-width:62ch}.mut{color:var(--mut)}
+main>.w{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);grid-template-areas:"bild kopf" "bild regler";grid-template-rows:auto 1fr;gap:28px clamp(24px,4vw,56px);padding-block:12px 64px}
+.kopf{grid-area:kopf}.regler{grid-area:regler;display:grid;gap:24px;align-content:start}
+.bild{grid-area:bild}.wand{position:sticky;top:16px;background:var(--alt);padding:clamp(14px,4vw,48px)}
+.rahmen{--r:#1d1d1f;--k:#38383b;--i:#0c0c0d;position:relative;background:var(--r);padding:4.4%;box-shadow:inset 0 0 0 1px var(--k),0 2px 3px #0003,0 18px 34px -10px #0006}
+.rahmen[data-f=weiss]{--r:#f7f7f5;--k:#fff;--i:#c9c9c5}.rahmen[data-f=eiche]{--r:#b88b5c;--k:#d2a878;--i:#7c5933}
+.rahmen canvas{display:block;width:100%;aspect-ratio:1;background:#1c2024;outline:3px solid var(--i)}
+.laedt{position:absolute;inset:4.4%;display:grid;place-items:center;background:#1c2024cc;color:#fdeacb;font-weight:700;padding:20px;text-align:center}
+.laedt[hidden]{display:none}
+.unter{display:flex;flex-wrap:wrap;gap:4px 16px;justify-content:space-between;font-size:13px;color:var(--mut);margin-top:18px}
+.unter a{color:inherit}
+form{position:relative;margin-top:22px}label{display:block;font-weight:700;margin-bottom:6px}
+.zeile{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+input[type=text]{width:100%;font:500 16px/1.2 Montserrat,Arial,sans-serif;color:inherit;background:#fff;border:2px solid var(--ink);border-radius:0;min-height:50px;padding:0 14px}
+button{font:700 16px/1.2 Montserrat,Arial,sans-serif;color:var(--ink);background:#fff;border:2px solid var(--line);border-radius:0;min-height:48px;padding:8px 16px;cursor:pointer}
+button:hover{border-color:var(--ink)}button.an{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+button.haupt{background:var(--ink);border-color:var(--ink);color:#fff}button.haupt:hover{background:#333}
+:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+#liste{position:absolute;z-index:5;left:0;right:0;top:100%;background:#fff;border:2px solid var(--ink);border-top:0;max-height:320px;overflow:auto}
+#liste[hidden]{display:none}#liste button{display:block;width:100%;text-align:left;border:0;border-top:1px solid var(--line);font-weight:600}
+#liste button small{font-weight:400;font-size:14px;color:var(--mut);display:block}#liste button.an,#liste button:hover{background:var(--alt);box-shadow:none}
+#info{min-height:1.5em;margin-top:8px;font-size:14px;color:var(--mut)}#info.f{color:#a3182b;font-weight:600}
+.zwei{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.motive{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.motive button{padding:0 0 8px;font-size:14px;background:#fff;overflow:hidden}
+.motive canvas{display:block;width:100%;aspect-ratio:3/2;background:#fb8590;margin-bottom:8px}
+.farben{display:flex;flex-wrap:wrap;gap:8px}.farben button{display:flex;align-items:center;gap:10px}.farben i{width:22px;height:22px;border:1px solid #0004}
+.check{display:flex;gap:12px;align-items:center;min-height:44px;font-weight:600;margin:0}.check input{width:22px;height:22px;accent-color:var(--ink);flex:none}
+.kauf{border-top:2px solid var(--ink);padding-top:20px;display:grid;gap:14px}.kauf dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 18px}.kauf dt{color:var(--mut)}.kauf dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.bsp{background:var(--alt);padding-block:clamp(36px,5vw,64px)}.gal{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(14px,2.4vw,32px);margin-top:24px;align-items:start}
+.gal button{align-self:start;border:0;background:none;padding:0;text-align:left}.gal .rahmen{margin-bottom:14px}.gal .rahmen canvas{outline-width:2px}.gal button:hover span{text-decoration:underline}
+footer{background:var(--ink);color:#fff;font-size:14px}footer .w{padding-block:28px;display:flex;flex-wrap:wrap;gap:8px 32px;justify-content:space-between}footer a{color:#fff}
+dialog{border:0;padding:28px;max-width:min(520px,calc(100vw - 32px));color:var(--ink);background:#fff}dialog::backdrop{background:#0009}
+dialog textarea{width:100%;font:14px/1.5 Montserrat,Arial,sans-serif;min-height:225px;border:1px solid var(--line);padding:12px;margin:14px 0;color:inherit;background:var(--alt);resize:vertical}dialog .farben{justify-content:flex-end}
+@media(max-width:820px){main>.w{grid-template-columns:minmax(0,1fr);grid-template-areas:"kopf" "bild" "regler";grid-template-rows:none}.wand{position:static;margin-inline:calc(-1*max(16px,4vw))}}
+@media(max-width:560px){.gal{grid-template-columns:minmax(0,1fr)}}
+</style></head><body>
+<header><div class="w"><span>Fantastic Frames</span><a href="#beispiele">Beispiele</a></div></header>
+<main><div class="w">
+ <section class="kopf"><h1>Dein Viertel im Rahmen</h1><p class="mut">Adresse eingeben, fertig: Wir zeichnen die echte Karte rund um deine Straße.</p>
+  <form id="suche" autocomplete="off"><label for="adresse">Straße und Ort</label><div class="zeile"><input type="text" id="adresse" role="combobox" aria-expanded="false" aria-controls="liste" aria-autocomplete="list" placeholder="z. B. Bahrenfelder Straße, Hamburg"><button class="haupt" id="los">Zeigen</button></div><div id="liste" role="listbox" aria-label="Vorschläge" hidden></div></form><p id="info" role="status"></p></section>
+ <section class="bild" aria-label="Vorschau"><div class="wand"><div class="rahmen" id="rahmen"><canvas id="karte" width="1400" height="1400" role="img" aria-label="Karte im Rahmen"></canvas><div class="laedt" id="laedt">Karte wird gezeichnet …</div></div>
+  <div class="unter"><span>Vorschau, Farben im Druck können abweichen</span><span>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap-Mitwirkende</a>, <a href="https://openfreemap.org">OpenFreeMap</a></span></div></div></section>
+ <section class="regler">
+  <div class="zwei"><div><label for="z1">Stadtteil</label><input type="text" id="z1" maxlength="24"></div><div><label for="z2">Stadt</label><input type="text" id="z2" maxlength="24"></div></div>
+  <div><h3 id="mt">Motiv</h3><div class="motive" id="motive" role="group" aria-labelledby="mt"></div></div>
+  <div><h3 id="rt">Rahmen</h3><div class="farben" id="farben" role="group" aria-labelledby="rt"></div></div>
+  <label class="check" for="haus"><input type="checkbox" id="haus" checked>Adresse mit kleinem Haus markieren</label>
+  <div class="kauf"><dl id="fazit"></dl><button class="haupt" id="bestellen">Diesen Rahmen bestellen</button><p class="mut" style="font-size:14px">Prototyp: Es wird noch nichts bestellt, der Preis steht noch nicht fest.</p></div>
+ </section></div></main>
+<section class="bsp" id="beispiele"><div class="w"><h2>Beispiele aus Hamburg</h2><p class="mut">Antippen und oben weiter anpassen.</p><div class="gal" id="gal"></div></div></section>
+<footer><div class="w"><span>Fantastic Frames, Hamburg</span><span><a href="https://www.fantasticframes.com">www.fantasticframes.com</a></span></div></footer>
+<dialog id="dlg" aria-labelledby="dt"><h2 id="dt">So käme die Bestellung an</h2><p class="mut">Hier würde der Warenkorb folgen. Zum Testen kannst du die Angaben kopieren.</p><textarea id="text" readonly aria-label="Bestellangaben"></textarea><div class="farben"><button id="kopie">Kopieren</button><button class="haupt" id="zu">Schließen</button></div></dialog>
+<script src="motive.js"></script><script src="karte.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i), METER=3000, FARBE={schwarz:['Schwarz','#1d1d1f'],weiss:['Weiß','#f7f7f5'],eiche:['Eiche','#b88b5c']};
+const BSP=[{adresse:'Bahrenfelder Straße, Hamburg-Ottensen',strasse:'Bahrenfelder Straße',lat:53.5530,lon:9.9293,z1:'ottensen',z2:'hamburg',motiv:'fabrik',f:'schwarz'},
+ {adresse:'Clemens-Schultz-Straße, Hamburg-St. Pauli',strasse:'Clemens-Schultz-Straße',lat:53.5525,lon:9.9640,z1:'st. pauli',z2:'hamburg',motiv:'hafen',f:'schwarz'},
+ {adresse:'Am Sandtorkai, Hamburg-HafenCity',strasse:'Am Sandtorkai',lat:53.5437,lon:9.9925,z1:'hafencity',z2:'hamburg',motiv:'hafen',f:'eiche'},
+ {adresse:'Eppendorfer Landstraße, Hamburg-Eppendorf',strasse:'Eppendorfer Landstraße',lat:53.5915,lon:9.9857,z1:'eppendorf',z2:'hamburg',motiv:'kirche',f:'weiss'}];
+let st={...BSP[0],haus:true}, basis=null, key='', lauf=0, treffer=[], wahl=-1;
+const info=(t,f)=>{ $('info').textContent=t||''; $('info').className=f?'f':''; };
+const klein=s=>(s||'').toLocaleLowerCase('de');
+
+// ---------- Zeichnen ----------
+async function zeige(){ const n=++lauf, k=[st.lat,st.lon,st.strasse].join();
+  if(k!==key||!basis){ $('laedt').textContent='Karte wird gezeichnet …'; $('laedt').hidden=false; await new Promise(r=>setTimeout(r,30));
+    try{ const b=await Karte.grund(1400,{...st,meter:METER}); if(n!==lauf) return; basis=b; key=k; }
+    catch(e){ if(n!==lauf) return; basis=null; key=''; $('laedt').textContent='Die Karte für diese Adresse ist gerade nicht erreichbar.'; info('Kartendaten konnten nicht geladen werden. Bitte später noch einmal versuchen.',1); return; } }
+  if(basis){ Karte.beschriften($('karte'),basis,{...st,meter:METER}); $('laedt').hidden=true; } }
+function regler(felder=true){
+  if(felder){ $('adresse').value=st.adresse; $('z1').value=st.z1; $('z2').value=st.z2; $('haus').checked=st.haus; }
+  $('rahmen').dataset.f=st.f; $('karte').setAttribute('aria-label',`Karte rund um ${st.adresse} mit dem Schriftzug ${st.z1} ${st.z2}`);
+  document.querySelectorAll('[data-m],[data-f]:not(.rahmen)').forEach(b=>{ const an=b.dataset.m?b.dataset.m===st.motiv:b.dataset.f===st.f; b.classList.toggle('an',an); b.setAttribute('aria-pressed',an); });
+  $('fazit').replaceChildren(...[['Adresse',st.adresse],['Schriftzug',[st.z1,st.z2].filter(Boolean).join(' / ')||'ohne'],['Motiv',MOTIVE[st.motiv].name],['Rahmen',FARBE[st.f][0]]].flatMap(([a,b])=>{ const t=document.createElement('dt'),d=document.createElement('dd'); t.textContent=a; d.textContent=b; return [t,d]; })); }
+const setze=(o,f)=>{ Object.assign(st,o); regler(f); return zeige(); };
+
+// ---------- Adresse finden ----------
+const KUESTE=/kiel|lübeck|rostock|bremerhaven|cuxhaven|sylt|westerland|norderney|usedom|warnemünde|flensburg|büsum|husum|wilhelmshaven|stralsund|travemünde|sankt peter/i;
+function motivFuer(z1,z2,lat){ const s=z1+' '+z2; if(/ottensen/i.test(s)) return 'fabrik'; if(KUESTE.test(s)) return 'leuchtturm'; if(/hamburg|bremen|duisburg|rotterdam|antwerpen/i.test(s)) return 'hafen';
+  if(/berlin|frankfurt|düsseldorf|stuttgart|new york|london/i.test(s)) return 'skyline'; if(/essen|dortmund|bochum|gelsenkirchen|leipzig|chemnitz|wuppertal/i.test(s)) return 'fabrik'; if(lat>45.5&&lat<47.95) return 'berge'; return 'kirche'; }
+async function lokal(q,max=7){ const {strassen}=await Karte.index(); const w=q.replace(/\d+\s*[a-z]?\b/gi,' ').replace(/\b(hamburg|deutschland)\b/gi,' ').split(/[,\s]+/).map(Karte.norm).filter(Boolean); if(!w.length) return [];
+  const g=w.join(''); return strassen.map(s=>{ const a=Karte.norm(s[0]),b=a+Karte.norm(s[1]); return w.every(x=>b.includes(x))?[a===g||b===g?0:a.startsWith(w[0])?1:2,s]:null; }).filter(Boolean).sort((x,y)=>x[0]-y[0]||x[1][0].localeCompare(y[1][0],'de')).slice(0,max)
+   .map(([r,[n,o,lon,lat]])=>({gut:r<2,titel:n,neben:o+', Hamburg',adresse:`${n}, Hamburg-${o}`,strasse:n,lat,lon,z1:klein(o),z2:'hamburg'})); }
+async function online(q){ const c=new AbortController(), t=setTimeout(()=>c.abort(),8000);
+  try{ const r=await fetch('https://nominatim.openstreetmap.org/search?'+new URLSearchParams({q,format:'jsonv2',addressdetails:1,limit:5,'accept-language':'de'}),{signal:c.signal}); if(!r.ok) throw Error(r.status);
+    const ge=new Set(); return (await r.json()).map(e=>{ const a=e.address||{}, stadt=a.city||a.town||a.village||a.municipality||a.county||'', t0=a.suburb||a.quarter||a.city_district||a.village||a.town||stadt, teil=stadt.includes(t0)?stadt:t0, s=a.road||a.pedestrian||'';
+      const nr=a.house_number?' '+a.house_number:'', ort=teil&&teil!==stadt?`${stadt}-${teil}`:stadt; return {genau:!!nr,titel:s?s+nr:(e.name||teil),neben:[ort,a.state,a.country].filter((v,i,l)=>v&&l.indexOf(v)===i).join(', '),adresse:[s+nr,ort].filter(Boolean).join(', '),strasse:s,lat:+e.lat,lon:+e.lon,z1:klein(teil||e.name),z2:teil===stadt?'':klein(stadt)}; })
+      .filter(e=>{ const k=e.adresse; return ge.has(k)?0:ge.add(k); }); }
+  finally{ clearTimeout(t); } }
+function liste(l){ treffer=l; wahl=-1; $('liste').replaceChildren(...l.map((e,i)=>{ const b=document.createElement('button'),s=document.createElement('small'); b.type='button'; b.id='v'+i; b.tabIndex=-1; b.setAttribute('role','option'); b.append(e.titel); s.textContent=e.neben; b.append(s); b.onclick=()=>nimm(e); return b; })); $('liste').hidden=!l.length; $('adresse').setAttribute('aria-expanded',!!l.length); $('adresse').removeAttribute('aria-activedescendant'); }
+function nimm(e,text){ liste([]); info(text||''); setze({adresse:e.adresse,strasse:e.strasse,lat:e.lat,lon:e.lon,z1:e.z1.slice(0,24),z2:e.z2.slice(0,24),motiv:motivFuer(e.z1,e.z2,e.lat)}); }
+let such=0;
+$('adresse').oninput=async()=>{ const n=++such, q=$('adresse').value.trim(); info(''); const l=q.length<3?[]:await lokal(q); if(n===such) liste(l); };
+$('adresse').onfocus=e=>e.target.select();
+$('adresse').onkeydown=e=>{ if(e.key==='Escape') return liste([]); if(!treffer.length||!/^Arrow(Up|Down)$/.test(e.key)) return; e.preventDefault(); wahl=(wahl+(e.key==='ArrowDown'?1:-1)+treffer.length)%treffer.length;
+  [...$('liste').children].forEach((b,i)=>{ b.classList.toggle('an',i===wahl); b.setAttribute('aria-selected',i===wahl); if(i===wahl) b.scrollIntoView({block:'nearest'}); }); e.target.setAttribute('aria-activedescendant','v'+wahl); };
+document.addEventListener('pointerdown',e=>{ if(!$('suche').contains(e.target)) liste([]); });
+$('suche').onsubmit=async e=>{ e.preventDefault(); const q=$('adresse').value.trim(); if(wahl>=0) return nimm(treffer[wahl]); if(!q) return info('Bitte eine Straße und einen Ort eingeben.',1); if(q===st.adresse) return liste([]);
+  const n=++such; liste([]); info('Suche läuft …'); $('los').disabled=true; let netz=true, l=[];
+  try{ l=await online(q); }catch{ netz=false; } if(!l.length){ const a=await lokal(q); l=netz?a:a.filter(v=>v.gut); } $('los').disabled=false; if(n!==such) return;
+  if(l.length){ nimm(l[0],/\d/.test(q)&&!l[0].genau?'Die Hausnummer wurde nicht gefunden, die Karte zeigt die Mitte der Straße.':''); if(l.length>1){ treffer=[]; info(($('info').textContent+' Nicht richtig? Tippe weiter und wähle aus der Liste oder ergänze den Ort.').trim()); } }
+  else info(netz?'Diese Adresse haben wir nicht gefunden. Prüfe die Schreibweise und ergänze den Ort.':'In dieser Vorschau sind nur Straßen im inneren Hamburg hinterlegt. Andere Orte brauchen die Internet-Version der Seite.',1); };
+
+// ---------- Einstellungen ----------
+let warte; for(const z of['z1','z2']) $(z).oninput=e=>{ st[z]=klein(e.target.value.trim()); regler(false); clearTimeout(warte); warte=setTimeout(zeige,120); };
+$('haus').onchange=e=>setze({haus:e.target.checked},false);
+$('motive').replaceChildren(...Object.entries(MOTIVE).map(([k,m])=>{ const b=document.createElement('button'),c=document.createElement('canvas'); b.type='button'; b.dataset.m=k; c.width=240; c.height=160; const g=c.getContext('2d'),o=([x,y])=>[120+x*3.7,146-y*3.7];
+  const p=(q,f)=>{ g.fillStyle=f; g.beginPath(); q.forEach((a,i)=>g[i?'lineTo':'moveTo'](...o(a))); g.closePath(); g.fill(); }; m.z({fl:q=>p(q,'#1c2024'),hell:q=>p(q,'#fdaa9f'),hellk(x,y,r){ g.fillStyle='#fdaa9f'; g.beginPath(); g.arc(...o([x,y]),r*3.7,0,7); g.fill(); },li(q,w){ g.strokeStyle='#1c2024'; g.lineWidth=w*3.7; g.beginPath(); q.forEach((a,i)=>g[i?'lineTo':'moveTo'](...o(a))); g.stroke(); }}); g.fillStyle='#1c2024'; g.fillRect(0,145,240,15);
+  b.append(c,m.name); b.onclick=()=>setze({motiv:k},false); return b; }));
+$('farben').replaceChildren(...Object.entries(FARBE).map(([k,[n,c]])=>{ const b=document.createElement('button'),i=document.createElement('i'); b.type='button'; b.dataset.f=k; i.style.background=c; b.append(i,n); b.onclick=()=>setze({f:k},false); return b; }));
+$('bestellen').onclick=()=>{ $('text').value=['Rahmen mit Stadtkarte','',`Adresse: ${st.adresse}`,`Kartenmitte: ${st.lat.toFixed(5)}, ${st.lon.toFixed(5)}`,`Ausschnitt: ${METER/1000} × ${METER/1000} km`,`Schriftzug: ${[st.z1,st.z2].filter(Boolean).join(' / ')||'ohne'}`,`Motiv: ${MOTIVE[st.motiv].name}`,`Rahmen: ${FARBE[st.f][0]}`,`Haus markiert: ${st.haus?'ja':'nein'}`].join('\n'); $('kopie').textContent='Kopieren'; $('dlg').showModal(); };
+$('kopie').onclick=async()=>{ try{ await navigator.clipboard.writeText($('text').value); $('kopie').textContent='Kopiert'; }catch{ $('text').select(); $('kopie').textContent='Markiert, bitte kopieren'; } };
+$('zu').onclick=()=>$('dlg').close();
+
+// ---------- Beispiele ----------
+const gal=BSP.slice(1).map(b=>{ const t=document.createElement('button'),r=document.createElement('div'),c=document.createElement('canvas'),s=document.createElement('span'); t.type='button'; r.className='rahmen'; r.dataset.f=b.f; c.width=c.height=760; r.append(c); s.textContent=b.adresse; t.append(r,s);
+  t.onclick=()=>{ setze({...b,haus:st.haus}); info(''); scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'}); }; return [t,c,b]; });
+$('gal').replaceChildren(...gal.map(g=>g[0]));
+async function start(d){ if(d&&d.adresse&&MOTIVE[d.motiv]&&FARBE[d.f]) st={...st,...d}; regler(); await zeige();
+  for(const [,c,b] of gal) try{ Karte.beschriften(c,await Karte.grund(760,{...b,meter:METER}),{...b,meter:METER,haus:true}); }catch{} }
+const hot=window.claude?.hot; hot?.snapshot?.(()=>st); hot?.ready?hot.ready(start):start(hot?.data);
+}
+</script></body></html>
