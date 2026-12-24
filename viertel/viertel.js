@@ -4,6 +4,9 @@ const $=i=>document.getElementById('ffv-'+i), METER=3000, FARBE={schwarz:['Schwa
 const ANFANG={adresse:'Bahrenfelder Straße, Hamburg-Ottensen',strasse:'Bahrenfelder Straße',lat:53.5530,lon:9.9293,z1:'ottensen',z2:'hamburg',motiv:'fabrik',f:'schwarz'};
 const HH=['Hamburg','DE','Hamburg',53.5507,9.993];
 let st={...ANFANG,haus:true,ort:HH,sound:'hafen',selbst:false,palette:'klassik',ansicht:'vorn',ton:'#1f6f8b',tonname:''}, basis=null, key='', lauf=0;
+// Die Vorschau in Claude darf nichts aus dem Internet laden und zeigt nur mitgelieferte Karten (Hamburg und die Beispiele)
+const ENG=!!window.claude||/claude/.test(location.hostname);
+const nurDemo=()=>{ info('Diese Vorschau kennt nur Hamburg und die Beispielstädte. Alle Adressen gehen hier: ',1); const a=document.createElement('a'); a.href='https://dein-viertel-vorschau.netlify.app'; a.target='_blank'; a.rel='noopener'; a.textContent='dein-viertel-vorschau.netlify.app'; a.style.color='inherit'; $('info').append(a); };
 const info=(t,f)=>{ $('info').textContent=t||''; $('info').className=f?'f':''; };
 // die Schrift im Emblem kennt nur westeuropäische Zeichen, andere lateinische Buchstaben verlieren ihren Zusatz (ş → s)
 const ERSATZ={ı:'i',ł:'l',đ:'d',ħ:'h',ŧ:'t',ə:'e',ŋ:'n'}, retro=s=>[...s].map(c=>c.codePointAt(0)<256?c:ERSATZ[c]||c.normalize('NFD').replace(/[\u0300-\u036f]/g,'')).join('');
@@ -13,7 +16,7 @@ const klein=s=>retro((s||'').replace(/\s*\(.*\)/,'').toLocaleLowerCase('de').nor
 async function zeige(){ const n=++lauf, k=[st.lat,st.lon,st.strasse,st.palette].join();
   if(k!==key||!basis){ $('laedt').textContent='Karte wird gezeichnet …'; $('laedt').hidden=false; await new Promise(r=>setTimeout(r,30));
     try{ const b=await Karte.grund(1400,{...st,meter:METER}); if(n!==lauf) return; basis=b; key=k; }
-    catch(e){ if(n!==lauf) return; basis=null; key=''; $('laedt').textContent='Die Karte für diese Adresse ist gerade nicht erreichbar.'; info('Kartendaten konnten nicht geladen werden. Bitte später noch einmal versuchen.',1); return; } }
+    catch(e){ if(n!==lauf) return; basis=null; key=''; $('laedt').textContent=ENG?'Diese Karte gibt es nur auf der Demo-Seite.':'Die Karte für diese Adresse ist gerade nicht erreichbar.'; ENG?nurDemo():info('Kartendaten konnten nicht geladen werden. Bitte später noch einmal versuchen.',1); return; } }
   if(basis){ Karte.beschriften($('karte'),basis,{...st,meter:METER}); $('laedt').hidden=true; await raum(n); } }
 // 3D-Ansicht: gleiche Karte noch einmal als Relief, erst wenn sie gebraucht wird
 let relief=null, rkey=''; const RS=1600, rFarbe=document.createElement('canvas'), rHoehe=document.createElement('canvas'); rFarbe.width=rFarbe.height=rHoehe.width=rHoehe.height=RS;
@@ -119,6 +122,7 @@ $('suche').onsubmit=async ev=>{ ev.preventDefault(); stadtL.zu(); strL.zu(); con
   if(!q||o!==alt&&document.activeElement===$('stadt')){ return nimmStadt({ort:o}); } st.ort=o;
   const [t,nr]=zerlege(q,o[1]); let l=[]; try{ l=await strassen(o,t); }catch{} const g=l.find(s=>grob(s.name)===grob(t)), ok=await zeigeStrasse(g||{name:t},nr); if(ok) return;
   if(l.length){ $('adresse').focus(); strL.zeig(l.map(alsVorschlag(nr))); return info('Diese Schreibweise kennen wir nicht. Meintest du eine dieser Straßen?'); }
+  if(ok===null&&ENG&&o[0]!=='Hamburg') return nurDemo();
   info(ok===null&&o[0]!=='Hamburg'?'Der Adressdienst ist gerade nicht erreichbar. Bitte versuche es später noch einmal.':`„${t}“ haben wir in ${o[0]} nicht gefunden. Bitte prüfe die Schreibweise${DACH[o[1]]?'':' oder nimm den Namen in Landessprache'}.`,1); };
 
 // ---------- Sound ----------
