@@ -133,6 +133,21 @@ class CameraService:
         finally:
             self.release()
 
+    def live_frame(self, after_seq=0, timeout=6):
+        """Next frame for the live view in single-picture mode (iPhone). The idle timer keeps
+        the camera running between two requests, so this is fast after the first picture."""
+        warm = self.running
+        self.acquire()
+        try:
+            frame, seq = self.buffer.next_frame(after_seq if warm else self.buffer.seq, timeout)
+            if not warm:                       # cold start: let the exposure settle a little
+                for _ in range(3):
+                    f2, seq = self.buffer.next_frame(seq, 2)
+                    frame = f2 or frame
+            return frame, seq
+        finally:
+            self.release()
+
     def _sim_loop(self):
         try:
             from PIL import Image, ImageDraw

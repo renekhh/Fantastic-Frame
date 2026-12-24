@@ -232,11 +232,34 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
 
 // --- live stream only while wanted; reads the MJPEG stream itself so it can notice
 // a stalled or broken connection and reconnect on its own
-let liveCtl=null,liveUrl=null,liveLast=0,liveWatch=null,liveRetry=null;
+let liveCtl=null,liveUrl=null,liveLast=0,liveWatch=null,liveRetry=null,liveFails=0;
+// iPhone/iPad Safari keeps breaking the endless MJPEG stream ("Load failed") -> there the
+// live view fetches single pictures one after another instead (also used as fallback)
+const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+let livePollMode=IOS;
+function liveShow(blob){const url=URL.createObjectURL(blob);const img=$('live');img.src=url;if(liveUrl)URL.revokeObjectURL(liveUrl);liveUrl=url;liveLast=Date.now()}
+async function livePoll(){
+  const ctl=new AbortController();liveCtl=ctl;liveLast=Date.now();let seq=0,first=true;
+  while(liveOn&&ctl===liveCtl){
+    try{
+      const r=await fetch('/api/live.jpg?nach='+seq+'&t='+Date.now(),{signal:ctl.signal,cache:'no-store'});
+      if(!r.ok)throw new Error('Kamera antwortet nicht ('+r.status+')');
+      seq=+(r.headers.get('X-Bild')||0);
+      const b=await r.blob();if(ctl!==liveCtl||!liveOn)return;
+      liveShow(b);liveFails=0;
+      if(first){liveMsg('Live läuft (Einzelbild-Modus). Die rote Anzeige am Rahmen leuchtet, solange du zuschaust.');first=false}
+    }catch(e){
+      if(ctl!==liveCtl||!liveOn)return;
+      liveMsg('Verbindung unterbrochen ('+e.message+') – verbinde neu …');
+      await new Promise(r=>setTimeout(r,1500));
+    }
+  }
+}
 function liveMsg(t){const h=$('livehint');h.textContent=t}
 async function liveConnect(){
   if(!liveOn)return;
   clearTimeout(liveRetry);
+  if(livePollMode)return livePoll();
   const ctl=new AbortController();liveCtl=ctl;liveLast=Date.now();
   try{
     const r=await fetch('/stream.mjpg?t='+Date.now(),{signal:ctl.signal,cache:'no-store'});
@@ -253,14 +276,13 @@ async function liveConnect(){
         if(!m)break;
         const start=m.index+m[0].length,len=+m[1];
         if(buf.length<start+len)break;
-        const url=URL.createObjectURL(new Blob([buf.subarray(start,start+len)],{type:'image/jpeg'}));
-        buf=buf.slice(start+len);
-        const img=$('live');img.src=url;if(liveUrl)URL.revokeObjectURL(liveUrl);liveUrl=url;
-        liveLast=Date.now();
+        liveShow(new Blob([buf.subarray(start,start+len)],{type:'image/jpeg'}));
+        buf=buf.slice(start+len);liveFails=0;
       }
     }
   }catch(e){
     if(ctl!==liveCtl||!liveOn)return;   // replaced by a newer connection or stopped
+    if(++liveFails>=3)livePollMode=true;   // stream keeps failing -> single pictures
     if(liveOn){liveMsg('Verbindung unterbrochen ('+e.message+') – verbinde neu …');liveRetry=setTimeout(liveConnect,1500)}
   }
 }

@@ -339,3 +339,15 @@ def test_manual_video_button_works_while_disarmed(server):
     ev = _wait_video(base)
     assert isinstance(ev, dict) and ev["typ"] == "video" and ev["video"] is True, ev
     assert 3 <= ev["dauer_s"] <= 4
+
+
+def test_live_single_pictures_for_iphone(server):
+    box, base = server
+    jpg, h = get(base + "/api/live.jpg", raw=True)
+    assert jpg[:2] == b"\xff\xd8" and h["Content-Type"] == "image/jpeg"
+    seq = int(h["X-Bild"])
+    jpg2, h2 = get(f"{base}/api/live.jpg?nach={seq}", raw=True)
+    assert jpg2[:2] == b"\xff\xd8" and int(h2["X-Bild"]) > seq    # always a newer picture
+    assert box.cam.running and box.led.recording == 1               # indicator on while watching
+    time.sleep(1.6)
+    assert not box.cam.running and box.led.recording == 0           # off again after the idle time

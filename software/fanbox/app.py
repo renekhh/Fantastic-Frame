@@ -387,6 +387,15 @@ def make_handler(box):
                 except Exception as e:      # noqa: BLE001
                     return self._send(503, {"fehler": f"Kamera: {e}"})
                 return self._send(200, jpg, "image/jpeg") if jpg else self._send(503, {"fehler": "kein Bild"})
+            if path == "/api/live.jpg":
+                try:
+                    after = int(parse_qs(urlparse(self.path).query).get("nach", ["0"])[0])
+                    jpg, seq = box.cam.live_frame(after)
+                except Exception as e:      # noqa: BLE001
+                    return self._send(503, {"fehler": f"Kamera: {e}"})
+                if not jpg:
+                    return self._send(503, {"fehler": "kein Bild"})
+                return self._send(200, jpg, "image/jpeg", {"X-Bild": str(seq)})
             if path == "/stream.mjpg":
                 return self._stream()
             if path == "/api/live":
