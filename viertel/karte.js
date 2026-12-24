@@ -18,7 +18,7 @@ const WILL=new Set(['building','landcover','landuse','park','transportation','tr
 function kachel(b,X,Y){ const out={};
   lese(b,0,b.length,(k,i,e)=>{ if(k!==3) return; let name='',ext=4096; const keys=[],vals=[],fs=[];
     lese(b,i,e,(k,a,z)=>{ if(k===1) name=dec.decode(b.subarray(a,z)); else if(k===2) fs.push([a,z]); else if(k===3) keys.push(dec.decode(b.subarray(a,z)));
-      else if(k===4){ let v; lese(b,a,z,(k,a,z)=>{ v = k===1?dec.decode(b.subarray(a,z)):z===undefined?a:0; }); vals.push(v); } else if(k===5) ext=a; });
+      else if(k===4){ let v; lese(b,a,z,(k,a,z)=>{ v = k===1?dec.decode(b.subarray(a,z)):z!==undefined?0:k===6?(a%2?-(a+1)/2:a/2):a; }); vals.push(v); } else if(k===5) ext=a; });
     if(!WILL.has(name)) return;
     out[name]=fs.map(([a,z])=>{ const p={}; let t=0,g=[]; 
       lese(b,a,z,(k,a,z)=>{ if(k===2){ let q=[],v; while(a<z){ [v,a]=vi(b,a); q.push(v); } for(let j=0;j<q.length;j+=2) p[keys[q[j]]]=vals[q[j+1]]; } else if(k===3) t=a;
@@ -95,7 +95,7 @@ function schiff(c,mm,x,y,w,gross){ c.save(); c.translate(x,y); c.rotate(w); c.sc
 
 // ---------- Karte zeichnen ----------
 // Relief für die 3D-Ansicht: ist H gesetzt, fallen gemalte Schatten weg und jede Ebene schreibt ihre Höhe (mm, höchstens 9) als Grauwert
-let H=null;
+let H=null; const HAUS0=2.8, HAUSJE=.4;   // Häuser von 2,8 bis 6,0, Straßen 2,4, Schriftzug 6,4
 function hoch(e,h){ const S=e.width, q=canvas(S), g=q.getContext('2d'), v=Math.round(h/9*255); g.drawImage(e,0,0); g.globalCompositeOperation='source-in'; g.fillStyle=`rgb(${v},${v},${v})`; g.fillRect(0,0,S,S); H.drawImage(q,0,0); }
 function auflegen(c,malen,tiefe,mm,h,oben){ const S=c.canvas.width,e=canvas(S); malen(e.getContext('2d'));
   if(H){ c.drawImage(e,0,0); let q=e; if(oben){ q=canvas(S); oben(q.getContext('2d')); } return hoch(q,h); }
@@ -138,18 +138,21 @@ async function grund(S,o){   // o: lat, lon, meter, strasse
   const nah=q=>{ let b=1e9; for(const [u,v] of eigen){ const dx=v[0]-u[0],dy=v[1]-u[1],t=Math.max(0,Math.min(1,((q[0]-u[0])*dx+(q[1]-u[1])*dy)/(dx*dx+dy*dy||1))); b=Math.min(b,Math.hypot(q[0]-u[0]-t*dx,q[1]-u[1]-t*dy)); } return b*mt; };
   const flaeche=r=>{ let a=0; for(let i=0,j=r.length-1;i<r.length;j=i++) a+=(r[j][0]*r[i][1]-r[i][0]*r[j][1]); return a/2; };
   const topf=[[],[],[],[]];
-  for(const f of alle('building')){ let cur=null; for(const r of f.g){ if(r.length<3) continue; if(flaeche(r)>0||!cur){ cur={g:[r]};
-      let x=0,y=0; r.forEach(q=>{x+=q[0];y+=q[1];}); x/=r.length; y/=r.length; const [a,b]=pr([x,y]); if(a<-60||b<-60||a>S+60||b>S+60){ cur={g:[]}; continue; }
+  for(const f of alle('building')){ let cur=null; const hm=f.p.render_height??5; for(const r of f.g){ if(r.length<3) continue; if(flaeche(r)>0||!cur){ cur={g:[r],h:hm};
+      let x=0,y=0; r.forEach(q=>{x+=q[0];y+=q[1];}); x/=r.length; y/=r.length; const [a,b]=pr([x,y]); if(a<-60||b<-60||a>S+60||b>S+60){ cur={g:[],h:hm}; continue; }
       let i=Math.floor(Math.abs(Math.sin(Math.round(x*9000)*1.7+Math.round(y*9000)*2.9))*2.999);
       if(eigen.length&&nah([x,y])<42&&Math.min(...r.map(nah))<17) i=3; topf[i].push(cur); } else cur.g.push(r); } }
   const luecke=Math.min(.62,4.4*k)*mm;
   const dach=e=>topf.forEach((t,i)=>fuell(e,t,i===3?F.pink:F.block[i],luecke));
-  ebene(e=>{ fuell(e,topf.flat(),F.ink,luecke+1.1*mm); dach(e); },.45,3.1,dach);
+  // Relief: echte Gebäudehöhen in neun Stufen. Die Skala richtet sich nach dem Ausschnitt, damit Ottensen genauso lebendig wirkt wie Manhattan
+  const alleH=topf.flat().map(q=>q.h).sort((a,b)=>a-b), hoch0=Math.max(28,alleH[Math.floor(alleH.length*.985)]||0), stufe=h=>Math.round(8*Math.min(1,Math.max(0,h-4)/(hoch0-4))**.7);
+  const haeuserHoch=()=>{ for(let i=0;i<9;i++){ const t=topf.flat().filter(q=>stufe(q.h)===i); if(!t.length) continue; const e=canvas(S); fuell(e.getContext('2d'),t,'#fff',luecke); hoch(e,HAUS0+i*HAUSJE); } };
+  ebene(e=>{ fuell(e,topf.flat(),F.ink,luecke+1.1*mm); dach(e); },.45,HAUS0,dach); if(H) haeuserHoch();
   // Straßen mit dunkler Kante
   const fak=Math.max(.8,Math.min(1.25,2600/o.meter)), str=wege.filter(f=>BR[f.p.class]||(f.p.class==='path'&&f.p.subclass==='pedestrian')||(f.p.class==='pier'));
   const breite=f=>(BR[f.p.class]||.85)*(f.p.ramp?.7:1)*fak; str.sort((a,b)=>RANG.indexOf(a.p.class)-RANG.indexOf(b.p.class));
   const zug=arten=>e=>{ e.lineJoin='round'; for(const [z,f] of arten){ e.strokeStyle=f; e.lineCap=z?'butt':'round'; for(const q of str){ e.lineWidth=(breite(q)+z)*mm; e.beginPath(); pfad(e,q.g); e.stroke(); } } };
-  ebene(zug([[.85,F.ink],[0,F.strasse]]),.4,3.8,zug([[0,F.strasse]]));
+  ebene(zug([[.85,F.ink],[0,F.strasse]]),.4,2.4,zug([[0,F.strasse]]));
   // Schiff an die breiteste freie Wasserstelle
   if(nass>n*n*.012){ let best=0,bi=0; for(let y=20;y<n-20;y++) for(let x=20;x<n-20;x++){ const a=x*je,b=y*je; if(a<16||b<16||a>PLATE-16||b>PLATE-16||(a<104&&b<92)||(a>PLATE-100&&b>PLATE-68)) continue; const v=Math.min(D[y*n+x]*je,x*je,y*je,(n-x)*je,(n-y)*je); if(v>best){best=v;bi=y*n+x;} }
     if(best>5.2){ const x=bi%n,y=Math.floor(bi/n); let wi=0,wl=0; for(let w=0;w<24;w++){ const a=w*Math.PI/24; let l=0; for(const s of[1,-1]) for(let r=0;r<n/3;r++){ const u=Math.round(x+Math.cos(a)*r*s),v=Math.round(y+Math.sin(a)*r*s); if(!m[v*n+u]) break; l++; } if(l>wl){wl=l;wi=a;} }

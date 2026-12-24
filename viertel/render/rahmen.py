@@ -4,7 +4,7 @@ import sys,os,json,base64,math,time,bpy,cv2,shapely,numpy as np
 from mathutils import Vector
 ordner,ziel=sys.argv[1:3]; W=int(sys.argv[3]) if len(sys.argv)>3 else 1200; N=int(sys.argv[4]) if len(sys.argv)>4 else 48; t0=time.time()
 e=json.load(open(ordner+'/entwurf.json')); P=226.4; Z0=2.74          # Bildfläche in mm, Oberkante der Grundplatte im Rahmen
-STUFEN=[1.6,2,2.2,3.1,3.8,5,6.4]                                      # Höhen wie in karte.js
+STUFEN=sorted([1.6,2,2.2,2.4,5,6.4,*(round(2.8+.4*i,1) for i in range(9))])   # Höhen wie in karte.js
 FLACH=.6                                                              # im echten Rahmen ist über der Platte nur 4 mm Platz
 bpy.ops.wm.read_factory_settings(use_empty=True); sz=bpy.context.scene
 lin=lambda h:[(lambda c:c/12.92 if c<=.04045 else ((c+.055)/1.055)**2.4)(int(h.lstrip('#')[i:i+2],16)/255) for i in(0,2,4)]+[1]
