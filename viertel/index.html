@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8">
 <title>Dein Viertel im Rahmen</title>
-<meta name="claude:search" content="Produktvorschau für eine personalisierte Stadtkarte im Bilderrahmen. Man gibt erst die Stadt, dann die Straße ein, die Seite zeichnet daraus eine echte Karte im bunten Retro-Comic-Stil mit Schriftzug, Wahrzeichen, Rahmenfarbe und wählbarem oder eigenem Sound. Schwarze Shopseite, großer Rahmen links, Einstellungen rechts. Auch: City Map Poster Konfigurator, Kartenposter, Stadtplan personalisiert.">
+<meta name="claude:search" content="Produktvorschau für eine personalisierte Stadtkarte im Bilderrahmen. Man gibt erst die Stadt, dann die Straße ein, die Seite zeichnet daraus eine echte Karte im bunten Retro-Comic-Stil von Open-World-Game-Maps mit Schriftzug, Wahrzeichen, Rahmenfarbe und wählbarem oder eigenem Sound. Schwarze Shopseite, großer Rahmen links, Einstellungen rechts. Auch: City Map Poster Konfigurator, Kartenposter, Stadtplan personalisiert.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <link rel="stylesheet" href="viertel.css">
@@ -14,7 +14,7 @@
 <header class="demo"><div class="leiste">Demo: Es wird noch nichts bestellt</div><div class="in"><a href="https://www.fantasticframes.com"><img src="logo.png" alt="Fantastic Frames"></a><a href="https://www.fantasticframes.com">Zum Shop</a></div></header>
 <!-- Baustein Anfang: dieser Teil kommt später als Abschnitt ins Shopify-Theme -->
 <div class="ffv"><div class="w haupt">
- <section class="kopf"><p class="ober">Echte Karte. Deine Straße. Dein Sound.</p><h1>Dein Viertel im Rahmen</h1><p class="mut">Stadt und Straße eingeben, fertig: Wir zeichnen die echte Karte rund um deine Straße. Der Lautsprecher spielt dazu deinen Sound.</p>
+ <section class="kopf"><p class="ober">Deine Straße als Game-Map. Mit deinem Sound.</p><h1>Dein Viertel im Rahmen</h1><p class="mut">Dein echter Stadtplan im Stil der Karten aus Open-World-Games. Stadt und Straße eingeben, fertig. Der Lautsprecher spielt dazu deinen Sound.</p>
   <form id="ffv-suche" autocomplete="off"><div class="feld"><label for="ffv-stadt">Stadt oder Ort</label><input type="text" id="ffv-stadt" role="combobox" aria-expanded="false" aria-controls="ffv-stadtliste" aria-autocomplete="list" placeholder="z. B. Hamburg"><div class="liste" id="ffv-stadtliste" role="listbox" aria-label="Städte" hidden></div></div>
    <div class="feld"><label for="ffv-adresse">Straße und Hausnummer</label><div class="zeile"><input type="text" id="ffv-adresse" role="combobox" aria-expanded="false" aria-controls="ffv-liste" aria-autocomplete="list" placeholder="z. B. Bahrenfelder Straße"><button class="tuerkis" id="ffv-los">Zeigen</button></div><div class="liste" id="ffv-liste" role="listbox" aria-label="Straßen" hidden></div></div></form><p id="ffv-info" role="status"></p></section>
  <section class="bild" aria-label="Vorschau"><div class="wand"><div class="rahmen" id="ffv-rahmen"><canvas id="ffv-karte" width="1400" height="1400" role="img" aria-label="Karte im Rahmen"></canvas><div class="laedt" id="ffv-laedt">Karte wird gezeichnet …</div></div>
