@@ -1,6 +1,6 @@
 // Bedienung: Adresssuche, Schriftzug, Motiv, Rahmen, Bestellknopf. Braucht motive.js und karte.js.
 {
-const $=i=>document.getElementById('ffv-'+i), METER=3000, FARBE={schwarz:['Schwarz','#1d1d1f'],rot:['Rot','#c4202b'],weiss:['Weiß','#f7f7f5'],wunsch:['Wunschfarbe','']}, WELT={klassik:['Klassik','#c9b49f','#24a0a6','#fb8590'],neon:['Neon','#5e43b7','#00b1b7','#f5547c']};
+const $=i=>document.getElementById('ffv-'+i), METER=3000, FARBE={schwarz:['Schwarz','#1d1d1f'],weiss:['Weiß','#f7f7f5'],wunsch:['Wunschfarbe','']}, WELT={klassik:['Klassik','#c9b49f','#24a0a6','#fb8590'],neon:['Neon','#5e43b7','#00b1b7','#f5547c']};
 const ANFANG={adresse:'Bahrenfelder Straße, Hamburg-Ottensen',strasse:'Bahrenfelder Straße',lat:53.5530,lon:9.9293,z1:'ottensen',z2:'hamburg',motiv:'fabrik',f:'schwarz'};
 const HH=['Hamburg','DE','Hamburg',53.5507,9.993];
 let st={...ANFANG,haus:true,ort:HH,sound:'hafen',selbst:false,palette:'klassik',ansicht:'vorn',ton:'#1f6f8b',tonname:''}, basis=null, key='', lauf=0;

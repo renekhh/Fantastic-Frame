@@ -18,7 +18,7 @@ color-scheme:dark;background:#000;color:#fff;overflow-x:clip;font:400 17px/1.5 "
 /* Wandlicht, das an allen Seiten ins Schwarz ausläuft */
 & .wand::before{content:"";position:absolute;z-index:-1;pointer-events:none;inset:-36px;background:radial-gradient(80% 70% at 42% 34%,#737a80,#33373a 60%,#17191a);--v:transparent,#0003 6%,#000a 13%,#000 24%,#000 76%,#000a 87%,#0003 94%,transparent;-webkit-mask:linear-gradient(90deg,var(--v)),linear-gradient(var(--v));-webkit-mask-composite:source-in;mask:linear-gradient(90deg,var(--v)),linear-gradient(var(--v));mask-composite:intersect}
 & .rahmen{--r:#19191b;--k:#4a4a4e;--i:#050506;position:relative;background:var(--r);padding:4.4%;box-shadow:inset 0 0 0 1px var(--k),0 2px 4px #0008,14px 26px 44px -8px #000c}
-& .rahmen[data-f=weiss]{--r:#f1f1ef;--k:#fff;--i:#b9b9b5}& .rahmen[data-f=rot]{--r:#c4202b;--k:#e0555d;--i:#6d0f16}& .rahmen[data-f=wunsch]{--r:var(--ton);--k:color-mix(in srgb,var(--ton),#fff 25%);--i:color-mix(in srgb,var(--ton),#000 50%)}
+& .rahmen[data-f=weiss]{--r:#f1f1ef;--k:#fff;--i:#b9b9b5}& .rahmen[data-f=wunsch]{--r:var(--ton);--k:color-mix(in srgb,var(--ton),#fff 25%);--i:color-mix(in srgb,var(--ton),#000 50%)}
 & .rahmen canvas{display:block;width:100%;aspect-ratio:1;background:#1c2024;outline:3px solid var(--i)}
 & .ansicht{display:flex;justify-content:center;gap:8px;margin-bottom:18px}& .ansicht button{min-height:44px;font-size:15px;padding:8px 18px;background:#0009}
 & .raumbox{position:relative;margin-inline:clamp(-40px,-3vw,-6px)}& .raumbox canvas{display:block;width:100%;aspect-ratio:1;cursor:grab;touch-action:pan-y;border-radius:12px}& .raumbox canvas:active{cursor:grabbing}& .raumbox p{text-align:center;margin:6px auto 0}
