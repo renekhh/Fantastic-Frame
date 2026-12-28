@@ -31,10 +31,7 @@ header p{margin:0;color:#c7d6e2}
 .views{position:absolute;right:12px;top:12px;display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
 .fmt{position:absolute;left:12px;top:12px;display:flex;flex-direction:column;gap:6px;max-width:58%}
 .fmt .frow{display:flex;flex-wrap:wrap;gap:6px}
-#stage.dunkel .hint,#stage.dunkel #load{color:#cfcfcf}
-#stage.dunkel button{background:#1b1b1be0;color:#eee;border-color:#6a6a6a}
-#stage.dunkel button.on{background:#f2f2f2;color:#111;border-color:#f2f2f2}
-#stage.dunkel .tag:not(.on){background:#111111e6;outline:1px solid #6a6a6a}
+#stage.grau .hint,#stage.grau #load{color:#333}
 /* schmale Vorschau: Karten oben, Ansichten unten, beide wischbar statt übereinander */
 @container buehne (max-width:680px){
  .fmt{right:0;max-width:none}
@@ -304,10 +301,10 @@ const STYLES = {
   papier:{name:'Papier', plate:0xf3f0e9, bld:0xffffff, road:0xe7e2d8, water:0x8fb3cf, park:0xdbe1cf},
   weiss: {name:'Ganz weiß', plate:0xf6f6f4, bld:0xffffff, road:0xf6f6f4, water:0xe9eaea, park:0xf6f6f4},
   hafen: {name:'Hafen', plate:0xe8e2d6, bld:0xd6cfc2, road:0xfbfaf7, water:0x2f6f9f, park:0x93bd82},
-  nacht: {name:'Nacht', plate:0x1f1f1f, bld:0x565656, road:0x8a8a8a, water:0x080808, park:0x343434},
+  nacht: {name:'Nacht', plate:0x5e5e5e, bld:0x101010, road:0xa6a6a6, water:0x363636, park:0x7a7a7a},
 };
-// „Nacht“ ist ganz in Schwarz und Grau: Farbe → Grauton gleicher Helligkeit, etwas gedämpft
-const grau = c => Math.round(34+.6*(.299*(c>>16&255)+.587*(c>>8&255)+.114*(c&255)))*0x10101;
+// „Nacht“ ist ganz in Schwarz und Grau: Häuser schwarz, Straßen, Grund und Wasser grau. Wahrzeichen: fast schwarz, helle Teile etwas heller
+const hell = c => .299*(c>>16&255)+.587*(c>>8&255)+.114*(c&255), grau = c => Math.round(34+.6*hell(c))*0x10101, schwarz = c => Math.round(12+.16*hell(c))*0x10101;
 const FRAMES = {schwarz:{name:'Schwarz',c:0x1d1d1f}, weiss:{name:'Weiß',c:0xf1f1ef}, eiche:{name:'Eiche',c:0xb88b5c}};
 const mats = {plate:mat(0xf3f0e9), bld:mat(0xffffff), road:mat(0xe4dfd4), water:mat(0x8fb3cf,{roughness:0.35}), park:mat(0xdbe1cf),
   bad:mat(0xe8452c,{emissive:0x5a0d05}), fab:mat(0x2c5a86,{roughness:1}), fabW:mat(0x2c5a86,{roughness:1}), spk:new THREE.MeshBasicMaterial({color:0xe8452c, transparent:true, opacity:0.28, depthWrite:false})};
@@ -723,9 +720,9 @@ function apply(){
   for (const k of ['plate','bld','road','water','park']) mats[k].color.setHex(st[k]);
   const nacht = state.style==='nacht';
   frameMat.color.setHex(nacht&&state.frame==='schwarz' ? 0x1d1d1d : FRAMES[state.frame].c); backMat.color.setHex(nacht?0x2a2a2a:0x2a2a2c); hemi.groundColor.setHex(nacht?0x969696:0x8899aa);
-  scene.background = new THREE.Color(nacht?0x3a3a3a:0xdfe6ec);
-  stage.classList.toggle('dunkel',nacht);
-  stage.style.background = nacht?'#3a3a3a':'#dfe6ec';
+  scene.background = new THREE.Color(nacht?0xc6c6c6:0xdfe6ec);
+  stage.classList.toggle('grau',nacht);
+  stage.style.background = nacht?'#c6c6c6':'#dfe6ec';
   for (const l of LMS){
     const on = !!L[l.id] && !!DEF[state.fmt][l.id];
     if (on) setLmGeo(l.id);
@@ -735,7 +732,7 @@ function apply(){
   }
   const white = state.lmc==='weiss';
   for (const [k,m] of Object.entries(M)){
-    m.color.setHex(white ? st.bld : nacht ? grau(C[k]) : C[k]);
+    m.color.setHex(white ? st.bld : nacht ? (k==='pitch'?st.park:schwarz(C[k])) : C[k]);
     m.metalness = white ? 0 : k==='glass'?0.35:k==='gold'?0.7:0; m.roughness = white ? 0.85 : k==='glass'?0.15:k==='gold'?0.3:0.85; }
   for (const g of Object.values(objs)) g.traverse(o=>{ if(!o.isMesh) return;
     o.visible = white ? (!o.userData.noExport || !!o.userData.exportOnly) : !o.userData.exportOnly;
