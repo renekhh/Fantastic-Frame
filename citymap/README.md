@@ -46,7 +46,7 @@ Elbphilharmonie, Michel, Fernsehturm (Heinrich-Hertz-Turm) und Millerntor-Stadio
 - Wahrzeichen stehen **fest an ihrem Platz** (kein Verschieben, keine Drehung). Hinzufügen/entfernen und
   die Größe ändern geht; am echten Standort wird das einfache OSM-Gebäude ausgeblendet. Das Elphi-Dach folgt
   der Welle des Originals (Spitze 110 m im Westen) und ist als geschlossene Fläche gebaut.
-- Rahmenfarbe (Schwarz, Weiß, Eiche) und Kartenstil (Papier, Ganz weiß, Hafen, Nacht, Ganz schwarz) – „Ganz schwarz“ ist ein einziger Ton und lässt sich mit einer Rolle drucken; „Nacht“ färbt Häuser und Wahrzeichen schwarz, Straßen, Grund, Wasser, Grün und Stoff grau.
+- Rahmenfarbe (Schwarz, Weiß, Eiche) und Kartenstil (Papier, Ganz weiß, Hafen, Nacht, Ganz schwarz) – „Ganz schwarz“ ist ein einziger Ton und lässt sich mit einer Rolle drucken, Straßen sind dort 0,8 mm und Wasser 1,0 mm vertieft, in Vorschau und STL; „Nacht“ färbt Häuser und Wahrzeichen schwarz, Straßen, Grund, Wasser, Grün und Stoff grau.
 - **Wahrzeichen bunt / weiß (wie gedruckt)**: weiß zeigt nur die Teile, die auch in der STL landen
   (ohne Fensterbänder, Uhren usw.), in der Hausfarbe der Karte.
 - City Sound: synthetisch erzeugt (Wellen, Möwen, Schiffshorn, Glocken, Stadionchor, Orgel, Wind).

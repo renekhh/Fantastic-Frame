@@ -723,7 +723,7 @@ function apply(){
   for (const k of ['plate','bld','road','water','park']) mats[k].roughness = ganz ? .7 : k==='water' ? .35 : .85;
   frameMat.color.setHex(nacht&&state.frame==='schwarz' ? 0x1d1d1d : FRAMES[state.frame].c); backMat.color.setHex(nacht?0x2a2a2a:0x2a2a2c); hemi.groundColor.setHex(nacht?0x969696:0x8899aa);
   // Streiflicht wie von einem Strahler: Hauswände leuchten, Dächer und Boden bleiben tiefschwarz
-  hemi.intensity = ganz ? .8 : 1.6; sun.intensity = ganz ? 7 : 2.2; sun.position.set(...(ganz ? [-260,150,230] : [-160, 260, 140]));
+  hemi.intensity = ganz ? .8 : 1.6; sun.shadow.normalBias = ganz ? 0.03 : 0.2; sun.intensity = ganz ? 7 : 2.2; sun.position.set(...(ganz ? [-260,150,230] : [-160, 260, 140]));
   scene.background = new THREE.Color(nacht?0xc6c6c6:0xdfe6ec);
   stage.classList.toggle('grau',nacht);
   stage.style.background = nacht?'#c6c6c6':'#dfe6ec';
@@ -745,6 +745,7 @@ function apply(){
   const op=state.open, U=mapGroup.userData;
   mats.fab.color.setHex(ganz ? 0x101010 : nacht ? (state.stoff==='farbig'?st.park:grau(STOFFS[state.stoff][1])) : STOFFS[state.stoff][1]); mats.fabW.color.setHex(ganz?0x101010:nacht?st.water:0x2c5a86); fabVis();
   U.water.visible = !(op==='wasser'||op==='beides'); U.park.visible = !(op==='gruen'||op==='beides');
+  if (ganz) U.water.visible=U.park.visible=false; U.road.visible=!ganz;   // dort zeigt die Vertiefung im Sockel Wasser und Straßen
   scheduleOpen();
   if (sel && !L[sel]) sel=null;
   ring.visible=!!sel;
@@ -821,7 +822,7 @@ function buildMap(m){
   const base = new THREE.Mesh(new THREE.BoxGeometry(PLATE, RELIEF, PLATE), mats.plate); base.position.y=-RELIEF/2; base.receiveShadow=true; mapGroup.add(base);
   const U = mapGroup.userData;
   U.base = base; U.boxGeo = base.geometry;
-  U.water = add(water, mats.water, false); U.park = add(park, mats.park, false); U.parkGeo = U.park.geometry; add(road, mats.road, false);
+  U.water = add(water, mats.water, false); U.park = add(park, mats.park, false); U.parkGeo = U.park.geometry; U.road = add(road, mats.road, false);
   U.bad = add(bad, mats.bad, false);
   const fab = new THREE.Mesh(new THREE.PlaneGeometry(PLATE-0.4, PLATE-0.4), mats.fab);
   fab.rotation.x=-Math.PI/2; fab.position.y=-RELIEF+0.3; fab.receiveShadow=true; fab.visible=false; mapGroup.add(fab); U.fab=fab;
@@ -954,9 +955,9 @@ function lmFeet(){
   return F;
 }
 function rebuildBld(cl){
-  const U=mapGroup.userData, key=[...cl].join(',');
+  const U=mapGroup.userData, fuss=state.style==='schwarz'?-TIEF_WASSER:0, key=fuss+'|'+[...cl].join(',');
   if (U.bldMesh && U.bldKey===key) return;
-  const t=[]; MAP.buildings.forEach((b,i)=>{ if(b.lm||cl.has(i)) return; wallTris(t,b.r,0,b.h); capTris(t,b.r,b.h); });
+  const t=[]; MAP.buildings.forEach((b,i)=>{ if(b.lm||cl.has(i)) return; wallTris(t,b.r,fuss,b.h); capTris(t,b.r,b.h); });   // „Ganz schwarz“: Wände bis zum Grund der Vertiefung, wie im STL
   if (U.bldMesh){ mapGroup.remove(U.bldMesh); U.bldMesh.geometry.dispose(); }
   const o=new THREE.Mesh(geo(t), mats.bld); o.castShadow=o.receiveShadow=true; mapGroup.add(o); U.bldMesh=o; U.bldKey=key;
 }
@@ -1021,13 +1022,17 @@ async function computeOpen(force=false){
   const M=await manifold(); if (!force && (job!==openJob || mapNow!==MAP)) return OPEN;
   const {Manifold, CrossSection}=M, C=mapUnions(M), op=state.open, U=mapGroup.userData;
   const feet=lmFeet();
-  const key=[state.fmt, op, state.halt, JSON.stringify(GR()), feet.map(f=>[f.id,f.s.x,f.s.y,f.s.rot,f.s.s].join(':')).join(';')].join('|');
+  const ganz=state.style==='schwarz';
+  const key=[state.fmt, op, state.halt, ganz, JSON.stringify(GR()), feet.map(f=>[f.id,f.s.x,f.s.y,f.s.rot,f.s.s].join(':')).join(';')].join('|');
   if (OPEN && OPEN.key===key && OPEN.map===MAP) return OPEN;
   if (OPEN?.base) try{ OPEN.base.delete(); }catch(e){}
   const pitch = pitchCS(CrossSection).intersect(C.inner);
   OPEN = {key, map:MAP, C, waterOpen: op==='wasser'||op==='beides', parkOpen: op==='gruen'||op==='beides',
     pitch: pitch.area()>0, spkR: pitch.intersect(C.spk).area()/((SPK[1]-SPK[0])*(SPK[3]-SPK[2]))};
   parkOverPitch(M, pitch);
+  const block = () => { let b=Manifold.cube([PLATE,PLATE,RELIEF]).translate([-PLATE/2,-PLATE/2,0]); if (ganz) for (const [c,t] of vertiefung(M,C,feet)) if (!c.isEmpty()) b=b.subtract(c.extrude(t+0.5).translate([0,0,RELIEF-t])); return b; };
+  const zeige = b => { const old=U.base.geometry; U.base.geometry=mfToGeo(b); U.base.position.y=0; if(old!==U.boxGeo) old.dispose(); };
+  if (op==='zu' && !OPEN.pitch && ganz){ OPEN.base=block(); zeige(OPEN.base); U.fab.visible=false; fabVis(); return OPEN; }
   if (op==='zu' && !OPEN.pitch){ if (U.base.geometry!==U.boxGeo){ U.base.geometry.dispose(); U.base.geometry=U.boxGeo; U.base.position.y=-RELIEF/2; } U.fab.visible=false; fabVis(); return OPEN; }
   let holes = OPEN.waterOpen && OPEN.parkOpen ? C.W.add(C.P) : OPEN.waterOpen ? C.W : OPEN.parkOpen ? C.P : emptyCS(CrossSection);
   // Wahrzeichen und Häuser brauchen festen Boden
@@ -1038,7 +1043,7 @@ async function computeOpen(force=false){
     .offset(-MINW/2,'Round').offset(MINW/2,'Round');
   holes = holes.add(pitch);   // Spielfeld liegt im Stadion-Innenraum, dort ist kein Wahrzeichen-Boden nötig
   holes = holes.offset(0.02,'Miter').simplify(0.02).intersect(C.inner);
-  let base = Manifold.cube([PLATE,PLATE,RELIEF]).translate([-PLATE/2,-PLATE/2,0]).subtract(holes.extrude(RELIEF+2).translate([0,0,-1]));
+  let base = block().subtract(holes.extrude(RELIEF+2).translate([0,0,-1]));
   if (state.halt==='gitter'){
     const {p:GRID_P, w:GRID_W, h:GRID_H}=GR(), R=[], n=Math.ceil(PLATE/GRID_P);
     for (let i=-n;i<=n;i++){ const a=i*GRID_P-GRID_W/2, b=a+GRID_W, h=PLATE/2;
@@ -1051,10 +1056,19 @@ async function computeOpen(force=false){
   OPEN.spkOpen = holes.intersect(C.spk).area()/A * (state.halt==='gitter' ? gridOpen() : 1);
   OPEN.pieces = state.halt==='frei' ? base.decompose().length : 1;
   if (job===openJob && mapNow===MAP){
-    const old=U.base.geometry; U.base.geometry=mfToGeo(base); U.base.position.y=0; if(old!==U.boxGeo) old.dispose();
+    zeige(base);
     U.fab.visible=true; fabVis();
   }
   return OPEN;
+}
+// „Ganz schwarz“: Wasser und Straßen in den Sockel vertieft, Brücken und der Boden unter Wahrzeichen bleiben stehen
+const TIEF_STR=0.8, TIEF_WASSER=1.0;   // mm; unter dem Wasser bleiben 0,6 mm Boden
+function vertiefung({CrossSection}, C, feet){
+  let fest = emptyCS(CrossSection);
+  for (const f of feet) if (f.id!=='dom') fest = fest.add(new CrossSection([[[f.x0,f.y0],[f.x1,f.y0],[f.x1,f.y1],[f.x0,f.y1]]]).rotate(f.s.rot).translate([f.s.x,f.s.y]));
+  const nass = MAP.water.length ? CrossSection.union(MAP.water.map(w=>csRings(CrossSection,[w]))) : emptyCS(CrossSection);
+  const auf = c => c.offset(-MINW/2,'Round').offset(MINW/2,'Round').simplify(0.02);   // Rillen unter 0,8 mm weglassen
+  return [[auf(nass.subtract(C.roads.add(fest))), TIEF_WASSER], [auf(C.roads.subtract(nass.offset(MINW,'Round').add(fest))), TIEF_STR]];
 }
 // Grünflächen der Karte liegen als Farbe auf dem Sockel: über dem offenen Spielfeld ausschneiden, sonst decken sie das Loch ab
 function parkOverPitch(Mf, pitch){
@@ -1174,14 +1188,14 @@ async function exportSTL(){
     const cs = rings => new CrossSection(rings.map(r=>{ const a=[]; for(let i=0;i<r.length;i+=2) a.push([r[i],r[i+1]]); return a; }), 'EvenOdd');
     const O = await computeOpen(true);
     let base = O && O.base ? O.base : Manifold.cube([PLATE,PLATE,RELIEF]).translate([-PLATE/2,-PLATE/2,0]);
-    if (MAP.water.length && !(O && O.waterOpen)){
+    if (MAP.water.length && !(O && O.waterOpen) && state.style!=='schwarz'){
       base = base.subtract(CrossSection.union(MAP.water.map(cs)).offset(0.03,'Miter').extrude(WATER+0.5).translate([0,0,RELIEF-WATER]));
     }
-    const parts=[base];
+    const parts=[base], tief=state.style==='schwarz'?TIEF_WASSER:WATER;
     // Gebäude reichen bis zum Wassergrund (Pontons) und sind minimal unterschiedlich aufgedickt,
     // damit sich keine zwei Flächen exakt berühren – so bleibt der Körper sauber geschlossen.
     MAP.buildings.forEach((b,i)=>{ if ((b.lm && L[b.lm]) || CLEARED.has(i)) return;
-      parts.push(cs(b.r).offset(0.05+(i%7)*0.004,'Miter').extrude(b.h+WATER+0.01+(i%5)*0.003).translate([0,0,RELIEF-WATER-0.01-(i%3)*0.003])); });
+      parts.push(cs(b.r).offset(0.05+(i%7)*0.004,'Miter').extrude(b.h+tief+0.01+(i%5)*0.003).translate([0,0,RELIEF-tief-0.01-(i%3)*0.003])); });
     let skipped=0, lmCount=0;
     world.updateMatrixWorld(true);
     for (const id of Object.keys(L)){
