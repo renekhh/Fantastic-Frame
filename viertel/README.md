@@ -6,7 +6,7 @@ Prototyp: Adresse eingeben, echte Karte im Comic-Stil des Miami-Beach-Motivs seh
 - `sound.js` sechs selbst erzeugte Platzhalter-Klänge, Probehören und Vorschau einer eigenen Audiodatei (bleibt im Browser, wird nirgends hochgeladen).
 - `orte.json` weltweite Ortsliste für die Städtevorschläge (DE/AT/CH ab 500, sonst ab 15.000 Einwohnern), erneuern mit `tools/orte_packen.py`. Straßenvorschläge kommen beim Tippen von openplzapi.org, die genaue Lage nach der Auswahl von Nominatim.
 - `raum.js` 3D-Ansicht: Karte als Höhenrelief im Rahmen, ein WebGL-2-Shader ohne Bibliothek. Die Höhen kommen aus `karte.js` (`relief:true`).
-- Farbwelten „Neon“ (Grundeinstellung, Bambu-Filamente der Miami-Karte), „Klassik“ (hell), „Nacht“ und „Sand“ stehen in `karte.js` unter `PALETTEN`.
+- Farbwelten „Neon“ (Grundeinstellung, Bambu-Filamente der Miami-Karte), „Klassik“ (hell), „Nacht“ (nur Schwarz und Grau, für alle Motive) und „Sand“ stehen in `karte.js` unter `PALETTEN`.
 - Rendering per Mail: Das Formular löst das Ereignis `ffv:rendering` aus (Mail, Werbe-Einwilligung, Angaben). Die Demo speichert und sendet nichts.
 - `beispiele.js` die Städte der Galerie, `bsp/` ihre vorab gezeichneten Bilder (`tools/beispiele_zeichnen.js`).
 - `druck/teststueck.py` macht aus einem Kartenausschnitt eine 3MF für Bambu Studio (P3C, fünf Rollen PLA Basic: Black, Gray, Jade White, Bambu Green, Cyan). `druck/teststueck_ottensen.3mf` ist das erste Teststück, 80 × 80 mm. Für den Ausschnitt ohne Emblem `"nackt":true` im Entwurf setzen; die Farben im Bild müssen den Rollen entsprechen. Noch nicht gedruckt.

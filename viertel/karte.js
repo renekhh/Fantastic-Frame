@@ -7,7 +7,8 @@ const PALETTEN={sand:{ink:'#1c2024',land:'#2a2e31',gleis:'#8f8577',meer:'#0f7d8b
  neon:{ink:'#482960',land:'#52336b',gleis:'#9b9ea0',meer:'#00b1b7',tief:'#00a7ae',flach:'#2cbfc5',flach2:'#a3d8e1',sand:'#e8dbb7',park:'#3f8e43',block:['#9b9ea0','#93969a','#a5a8aa'],pink:'#f5547c',strasse:'#ffffff',creme:'#ffffff',sonne:'#f99963',sonne2:'#f99963',himmel:['#5e43b7','#f5547c']},
  // helle Karte: 'ink' ist hier der weiße Grund, Schrift und Straßen sind dunkel
  klassik:{ink:'#f6f4ef',land:'#e4e0d8',gleis:'#a7a59f',meer:'#8fc3d9',tief:'#7db6cf',flach:'#a9d3e3',flach2:'#c5e3ec',sand:'#f0dfb6',park:'#b4d096',block:['#ffffff','#f7f5f1','#fbfaf7'],pink:'#f5708a',strasse:'#7f858c',creme:'#2b3036',sonne:'#f58f86',sonne2:'#f9b3a4',nadel:'#e8506e'},
- nacht:{ink:'#0d1424',land:'#152036',gleis:'#5d6a86',meer:'#13497a',tief:'#0f3d69',flach:'#1b5c93',flach2:'#2a75ad',sand:'#8f7f5f',park:'#1f5a48',block:['#33435f','#3a4b6a','#2d3c57'],pink:'#ff7d5c',strasse:'#f6cb7c',creme:'#fff0cc',sonne:'#8d8fd8',sonne2:'#ffd27a',himmel:['#33479a','#6472c9']}};
+ // Nacht: nur Schwarz und Grau, für alle Motive; die eigene Straße ist der hellste Ton
+ nacht:{ink:'#0c0c0c',land:'#1d1d1d',gleis:'#6e6e6e',meer:'#070707',tief:'#030303',flach:'#121212',flach2:'#262626',sand:'#5c5c5c',park:'#323232',block:['#565656','#5f5f5f','#4d4d4d'],pink:'#f0f0f0',strasse:'#9c9c9c',creme:'#e4e4e4',sonne:'#8a8a8a',sonne2:'#c8c8c8',himmel:['#565656','#a2a2a2'],nadel:'#ffffff',gischt:'#8c8c8c',schatten:'0,0,0'}};
 let F=PALETTEN.klassik; const palette=o=>{ F=PALETTEN[o.palette]||PALETTEN.neon; };
 const tx=lo=>(lo+180)/360*NT, ty=la=>(1-Math.asinh(Math.tan(la*Math.PI/180))/Math.PI)/2*NT;
 const mPerTile=la=>40075016.7*Math.cos(la*Math.PI/180)/NT;
@@ -92,7 +93,7 @@ function ecke(c,mm,S,motiv,len,km){
 
 function schiff(c,mm,x,y,w,gross){ c.save(); c.translate(x,y); c.rotate(w); c.scale(mm*gross,mm*gross);
   const po=(q,f)=>{ c.fillStyle=f; c.beginPath(); q.forEach((a,i)=>i?c.lineTo(...a):c.moveTo(...a)); c.closePath(); c.fill(); };
-  po([[-11,-1.2],[-24,-3.6],[-15,-.4]],'#d6efe8'); po([[-11,1.2],[-24,3.6],[-15,.4]],'#d6efe8'); po([[-11,-.4],[-21,0],[-11,.4]],'#d6efe8');
+  po([[-11,-1.2],[-24,-3.6],[-15,-.4]],F.gischt||'#d6efe8'); po([[-11,1.2],[-24,3.6],[-15,.4]],F.gischt||'#d6efe8'); po([[-11,-.4],[-21,0],[-11,.4]],F.gischt||'#d6efe8');
   po([[-11.6,-3],[7,-3],[12.6,0],[7,3],[-11.6,3]],F.ink); po([[-10.9,-2.35],[6.7,-2.35],[11.2,0],[6.7,2.35],[-10.9,2.35]],F.creme);
   [0,1,2,3].forEach(i=>[-1.9,.15].forEach((v,j)=>po([[-6+i*3.1,v],[-3.3+i*3.1,v],[-3.3+i*3.1,v+1.75],[-6+i*3.1,v+1.75]],[F.pink,F.meer,F.ink,F.park][(i+j*3)%4]))); po([[-10,-1.8],[-7,-1.8],[-7,1.8],[-10,1.8]],'#fff'); po([[-9,-1],[-8.2,-1],[-8.2,1],[-9,1]],F.ink); c.restore(); }
 
@@ -104,7 +105,7 @@ function hoch(e,h){ const S=e.width, q=canvas(S), g=q.getContext('2d'), v=Math.r
 function auflegen(c,malen,tiefe,mm,h,oben){ const S=c.canvas.width,e=canvas(S); malen(e.getContext('2d'));
   if(H){ c.drawImage(e,0,0); let q=e; if(oben){ q=canvas(S); oben(q.getContext('2d')); } return hoch(q,h); }
   if(!tiefe){ c.drawImage(e,0,0); return; }
-  c.save(); c.shadowColor='rgba(8,14,18,.55)'; c.shadowOffsetX=tiefe*.7*mm; c.shadowOffsetY=tiefe*mm; c.shadowBlur=tiefe*.8*mm; c.drawImage(e,0,0); c.restore(); }
+  c.save(); c.shadowColor=`rgba(${F.schatten||'8,14,18'},.55)`; c.shadowOffsetX=tiefe*.7*mm; c.shadowOffsetY=tiefe*mm; c.shadowBlur=tiefe*.8*mm; c.drawImage(e,0,0); c.restore(); }
 async function grund(S,o){   // o: lat, lon, meter, strasse
   const mm=S/PLATE, k=PLATE/o.meter;
   const mt=mPerTile(o.lat), T=mt*k*mm, X0=tx(o.lon), Y0=ty(o.lat), h=o.meter/2/mt;
@@ -133,7 +134,7 @@ async function grund(S,o){   // o: lat, lon, meter, strasse
   c.imageSmoothingEnabled=true; c.drawImage(see,0,0,S,S);
   lc.globalCompositeOperation='destination-out'; fuell(lc,wasser,'#000'); 
   if(H){ c.drawImage(land,0,0); hoch(land,1.6); }
-  else { c.save(); c.shadowColor='rgba(6,20,26,.6)'; c.shadowOffsetX=.5*mm; c.shadowOffsetY=.8*mm; c.shadowBlur=.6*mm; c.drawImage(land,0,0); c.restore(); }
+  else { c.save(); c.shadowColor=`rgba(${F.schatten||'6,20,26'},.6)`; c.shadowOffsetX=.5*mm; c.shadowOffsetY=.8*mm; c.shadowBlur=.6*mm; c.drawImage(land,0,0); c.restore(); }
   const wege=alle('transportation').filter(f=>f.t===2&&f.p.brunnel!=='tunnel');
   // Bahn: helle Schwellenlinie auf dunklem Bett
   const bahn=wege.filter(f=>f.p.class==='rail'&&!f.p.service);
