@@ -6,7 +6,7 @@ const {buildSync}=require(path.join(N,'esbuild')); let s=fs.readFileSync(path.jo
 const ersetze=(t,a,z)=>{ if(t.split(a).length!==2) throw Error('nicht eindeutig: '+a); return t.replace(a,()=>z); };
 const m=s.match(/<script type="module">([\s\S]*?)<\/script>/); let js=m[1];
 js=ersetze(js,'await mod.default()',"await mod.default({wasmBinary:await window.__datei('lib/manifold.wasm').then(r=>r.arrayBuffer())})");
-js=buildSync({stdin:{contents:js,resolveDir:W,loader:'js'},bundle:true,format:'esm',minify:true,charset:'utf8',write:false,nodePaths:[N],external:['module','fs','path','url'],legalComments:'none',supported:{'dynamic-import':true}}).outputFiles[0].text.replace(/<\/script/gi,'<\\/script');
+js=buildSync({stdin:{contents:js,resolveDir:W,loader:'js'},bundle:true,format:'esm',minify:true,charset:'utf8',write:false,nodePaths:[N],external:['module','fs','path','url'],legalComments:'none',define:{'import.meta.url':'"https://localhost/lokal.js"'}}).outputFiles[0].text.replace(/<\/script/gi,'<\\/script');
 const daten=Object.fromEntries([...fs.readdirSync(W).filter(f=>f.endsWith('.json')),'lib/manifold.wasm'].map(f=>[f,b64(path.join(W,f),true)]));
 const vor=`<script>{const D=${JSON.stringify(daten)},alt=window.fetch.bind(window);
 window.__datei=async n=>{const b=Uint8Array.from(atob(D[n]),c=>c.charCodeAt(0));return new Response(new Response(b).body.pipeThrough(new DecompressionStream('gzip')))};

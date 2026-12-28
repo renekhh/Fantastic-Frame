@@ -176,6 +176,11 @@ footer a{color:#fff}
  <span>Wahrzeichen vereinfacht modelliert</span>
 </div></footer>
 
+<script>
+// Startet die 3D-Ansicht nicht, soll der Grund dastehen statt „Lade Karte …“
+addEventListener('error',e=>{ const l=document.getElementById('load'); if(!l||!l.offsetParent) return; const t=String(e.message||'');
+  l.style.cssText='padding:24px;text-align:center'; l.textContent=/webgl/i.test(t) ? 'Hier ist die 3D-Darstellung gesperrt. Bitte die Datei herunterladen und in Safari oder Chrome öffnen.' : 'Die Ansicht konnte nicht starten: '+(t||'ein Programmteil wurde nicht geladen'); },true);
+</script>
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
 "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
