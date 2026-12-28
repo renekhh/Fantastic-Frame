@@ -9,6 +9,7 @@ Prototyp: Adresse eingeben, echte Karte im Comic-Stil des Miami-Beach-Motivs seh
 - Farbwelten „Neon“ (Grundeinstellung, Bambu-Filamente der Miami-Karte), „Klassik“ (hell), „Nacht“ und „Sand“ stehen in `karte.js` unter `PALETTEN`.
 - Rendering per Mail: Das Formular löst das Ereignis `ffv:rendering` aus (Mail, Werbe-Einwilligung, Angaben). Die Demo speichert und sendet nichts.
 - `beispiele.js` die Städte der Galerie, `bsp/` ihre vorab gezeichneten Bilder (`tools/beispiele_zeichnen.js`).
+- `druck/teststueck.py` macht aus einem Kartenausschnitt eine 3MF für Bambu Studio (P3C, fünf Rollen PLA Basic: Black, Gray, Jade White, Bambu Green, Cyan). `druck/teststueck_ottensen.3mf` ist das erste Teststück, 80 × 80 mm. Für den Ausschnitt ohne Emblem `"nackt":true` im Entwurf setzen; die Farben im Bild müssen den Rollen entsprechen. Noch nicht gedruckt.
 - `render/` fotorealistisches Bild aus einem Entwurf (`detail.entwurf` des Ereignisses `ffv:rendering`): `render/auftrag.sh entwurf.json bild.jpg`. Rechnet mit Blender (`pip install bpy opencv-python-headless shapely`, Python 3.13) und Playwright, 1200 px in knapp einer Minute auf vier Kernen.
 - `karte/` (auch die Beispielstädte, `tools/karte_packen.py ../karte --beispiele`) Kacheln und Straßenverzeichnis für das innere Hamburg, damit die Seite auch ohne Netzzugriff läuft (Claude-Artifact). Erneuern: `python3 tools/karte_packen.py karte`.
 - Andere Orte lädt die Seite live: Adresse über Nominatim, Karte über OpenFreeMap. Das geht nur auf einer normalen Webseite, nicht im Artifact.
