@@ -203,7 +203,7 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(35, 1, 1, 4000);
-scene.add(new THREE.HemisphereLight(0xffffff, 0x8899aa, 1.6));
+const hemi = new THREE.HemisphereLight(0xffffff, 0x8899aa, 1.6); scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xffffff, 2.2);
 sun.position.set(-160, 260, 140);
 sun.castShadow = true;
@@ -287,8 +287,10 @@ const STYLES = {
   papier:{name:'Papier', plate:0xf3f0e9, bld:0xffffff, road:0xe7e2d8, water:0x8fb3cf, park:0xdbe1cf},
   weiss: {name:'Ganz weiß', plate:0xf6f6f4, bld:0xffffff, road:0xf6f6f4, water:0xe9eaea, park:0xf6f6f4},
   hafen: {name:'Hafen', plate:0xe8e2d6, bld:0xd6cfc2, road:0xfbfaf7, water:0x2f6f9f, park:0x93bd82},
-  nacht: {name:'Nacht', plate:0x2b2f35, bld:0x4d535b, road:0x3c4249, water:0x0f2740, park:0x2f3b33},
+  nacht: {name:'Nacht', plate:0x1f1f1f, bld:0x565656, road:0x8a8a8a, water:0x080808, park:0x343434},
 };
+// „Nacht“ ist ganz in Schwarz und Grau: Farbe → Grauton gleicher Helligkeit, etwas gedämpft
+const grau = c => Math.round(34+.6*(.299*(c>>16&255)+.587*(c>>8&255)+.114*(c&255)))*0x10101;
 const FRAMES = {schwarz:{name:'Schwarz',c:0x1d1d1f}, weiss:{name:'Weiß',c:0xf1f1ef}, eiche:{name:'Eiche',c:0xb88b5c}};
 const mats = {plate:mat(0xf3f0e9), bld:mat(0xffffff), road:mat(0xe4dfd4), water:mat(0x8fb3cf,{roughness:0.35}), park:mat(0xdbe1cf),
   bad:mat(0xe8452c,{emissive:0x5a0d05}), fab:mat(0x2c5a86,{roughness:1}), fabW:mat(0x2c5a86,{roughness:1}), spk:new THREE.MeshBasicMaterial({color:0xe8452c, transparent:true, opacity:0.28, depthWrite:false})};
@@ -702,9 +704,10 @@ function apply(){
   Q = (MESH[state.mesh]||MESH.normal)[1];
   const st=STYLES[state.style], L=LMSTATE();
   for (const k of ['plate','bld','road','water','park']) mats[k].color.setHex(st[k]);
-  frameMat.color.setHex(FRAMES[state.frame].c);
-  scene.background = new THREE.Color(state.style==='nacht'?0x0d151d:0xdfe6ec);
-  stage.style.background = state.style==='nacht'?'#0d151d':'#dfe6ec';
+  const nacht = state.style==='nacht';
+  frameMat.color.setHex(nacht&&state.frame==='schwarz' ? 0x1d1d1d : FRAMES[state.frame].c); backMat.color.setHex(nacht?0x2a2a2a:0x2a2a2c); hemi.groundColor.setHex(nacht?0x969696:0x8899aa);
+  scene.background = new THREE.Color(nacht?0x141414:0xdfe6ec);
+  stage.style.background = nacht?'#141414':'#dfe6ec';
   for (const l of LMS){
     const on = !!L[l.id] && !!DEF[state.fmt][l.id];
     if (on) setLmGeo(l.id);
@@ -714,14 +717,14 @@ function apply(){
   }
   const white = state.lmc==='weiss';
   for (const [k,m] of Object.entries(M)){
-    m.color.setHex(white ? st.bld : C[k]);
+    m.color.setHex(white ? st.bld : nacht ? grau(C[k]) : C[k]);
     m.metalness = white ? 0 : k==='glass'?0.35:k==='gold'?0.7:0; m.roughness = white ? 0.85 : k==='glass'?0.15:k==='gold'?0.3:0.85; }
   for (const g of Object.values(objs)) g.traverse(o=>{ if(!o.isMesh) return;
     o.visible = white ? (!o.userData.noExport || !!o.userData.exportOnly) : !o.userData.exportOnly;
   });
   updateCleared();
   const op=state.open, U=mapGroup.userData;
-  mats.fab.color.setHex(STOFFS[state.stoff][1]); fabVis();
+  mats.fab.color.setHex(nacht ? (state.stoff==='farbig'?st.park:grau(STOFFS[state.stoff][1])) : STOFFS[state.stoff][1]); mats.fabW.color.setHex(nacht?st.water:0x2c5a86); fabVis();
   U.water.visible = !(op==='wasser'||op==='beides'); U.park.visible = !(op==='gruen'||op==='beides');
   scheduleOpen();
   if (sel && !L[sel]) sel=null;
