@@ -302,6 +302,7 @@ const STYLES = {
   weiss: {name:'Ganz weiß', plate:0xf6f6f4, bld:0xffffff, road:0xf6f6f4, water:0xe9eaea, park:0xf6f6f4},
   hafen: {name:'Hafen', plate:0xe8e2d6, bld:0xd6cfc2, road:0xfbfaf7, water:0x2f6f9f, park:0x93bd82},
   nacht: {name:'Nacht', plate:0x5e5e5e, bld:0x101010, road:0xa6a6a6, water:0x363636, park:0x7a7a7a},
+  schwarz:{name:'Ganz schwarz', plate:0x171717, bld:0x171717, road:0x171717, water:0x171717, park:0x171717},
 };
 // „Nacht“ ist ganz in Schwarz und Grau: Häuser schwarz, Straßen, Grund und Wasser grau. Wahrzeichen: fast schwarz, helle Teile etwas heller
 const hell = c => .299*(c>>16&255)+.587*(c>>8&255)+.114*(c&255), grau = c => Math.round(34+.6*hell(c))*0x10101, schwarz = c => Math.round(12+.16*hell(c))*0x10101;
@@ -718,8 +719,11 @@ function apply(){
   Q = (MESH[state.mesh]||MESH.normal)[1];
   const st=STYLES[state.style], L=LMSTATE();
   for (const k of ['plate','bld','road','water','park']) mats[k].color.setHex(st[k]);
-  const nacht = state.style==='nacht';
+  const ganz = state.style==='schwarz', nacht = ganz || state.style==='nacht';   // „Ganz schwarz“: ein einziger Ton, nur Licht und Schatten zeigen das Relief
+  for (const k of ['plate','bld','road','water','park']) mats[k].roughness = ganz ? .7 : k==='water' ? .35 : .85;
   frameMat.color.setHex(nacht&&state.frame==='schwarz' ? 0x1d1d1d : FRAMES[state.frame].c); backMat.color.setHex(nacht?0x2a2a2a:0x2a2a2c); hemi.groundColor.setHex(nacht?0x969696:0x8899aa);
+  // Streiflicht wie von einem Strahler: Hauswände leuchten, Dächer und Boden bleiben tiefschwarz
+  hemi.intensity = ganz ? .8 : 1.6; sun.intensity = ganz ? 7 : 2.2; sun.position.set(...(ganz ? [-260,150,230] : [-160, 260, 140]));
   scene.background = new THREE.Color(nacht?0xc6c6c6:0xdfe6ec);
   stage.classList.toggle('grau',nacht);
   stage.style.background = nacht?'#c6c6c6':'#dfe6ec';
@@ -732,14 +736,14 @@ function apply(){
   }
   const white = state.lmc==='weiss';
   for (const [k,m] of Object.entries(M)){
-    m.color.setHex(white ? st.bld : nacht ? (k==='pitch'?st.park:schwarz(C[k])) : C[k]);
-    m.metalness = white ? 0 : k==='glass'?0.35:k==='gold'?0.7:0; m.roughness = white ? 0.85 : k==='glass'?0.15:k==='gold'?0.3:0.85; }
+    m.color.setHex(white ? st.bld : ganz ? st.bld : nacht ? (k==='pitch'?st.park:schwarz(C[k])) : C[k]);
+    m.metalness = white||ganz ? 0 : k==='glass'?0.35:k==='gold'?0.7:0; m.roughness = ganz ? .7 : white ? 0.85 : k==='glass'?0.15:k==='gold'?0.3:0.85; }
   for (const g of Object.values(objs)) g.traverse(o=>{ if(!o.isMesh) return;
     o.visible = white ? (!o.userData.noExport || !!o.userData.exportOnly) : !o.userData.exportOnly;
   });
   updateCleared();
   const op=state.open, U=mapGroup.userData;
-  mats.fab.color.setHex(nacht ? (state.stoff==='farbig'?st.park:grau(STOFFS[state.stoff][1])) : STOFFS[state.stoff][1]); mats.fabW.color.setHex(nacht?st.water:0x2c5a86); fabVis();
+  mats.fab.color.setHex(ganz ? 0x101010 : nacht ? (state.stoff==='farbig'?st.park:grau(STOFFS[state.stoff][1])) : STOFFS[state.stoff][1]); mats.fabW.color.setHex(ganz?0x101010:nacht?st.water:0x2c5a86); fabVis();
   U.water.visible = !(op==='wasser'||op==='beides'); U.park.visible = !(op==='gruen'||op==='beides');
   scheduleOpen();
   if (sel && !L[sel]) sel=null;
