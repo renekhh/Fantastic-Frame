@@ -21,7 +21,7 @@ header h1{font-size:clamp(30px,4vw,44px);font-weight:700}
 header p{margin:0;color:#c7d6e2}
 .app{max-width:1400px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) 370px;min-height:calc(100vh - 140px)}
 @media(max-width:900px){.app{grid-template-columns:minmax(0,1fr)}}
-#stage{position:sticky;top:0;align-self:start;height:calc(100vh - 80px);min-height:420px;background:#dfe6ec;touch-action:none;overflow:hidden}
+#stage{position:sticky;top:0;align-self:start;height:calc(100vh - 80px);min-height:420px;background:#dfe6ec;touch-action:none;overflow:hidden;container:buehne/inline-size}
 @media(max-width:900px){#stage{position:relative;height:62vh}}
 #c{position:absolute;inset:0;width:100%;height:100%;display:block;outline:none}
 #load{position:absolute;inset:0;display:grid;place-items:center;font-weight:600;color:#566270}
@@ -31,6 +31,18 @@ header p{margin:0;color:#c7d6e2}
 .views{position:absolute;right:12px;top:12px;display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
 .fmt{position:absolute;left:12px;top:12px;display:flex;flex-direction:column;gap:6px;max-width:58%}
 .fmt .frow{display:flex;flex-wrap:wrap;gap:6px}
+#stage.dunkel .hint,#stage.dunkel #load{color:#cfcfcf}
+#stage.dunkel button{background:#1b1b1be0;color:#eee;border-color:#6a6a6a}
+#stage.dunkel button.on{background:#f2f2f2;color:#111;border-color:#f2f2f2}
+#stage.dunkel .tag:not(.on){background:#111111e6;outline:1px solid #6a6a6a}
+/* schmale Vorschau: Karten oben, Ansichten unten, beide wischbar statt übereinander */
+@container buehne (max-width:680px){
+ .fmt{right:0;max-width:none}
+ .fmt .frow,.views{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;touch-action:pan-x}
+ .fmt .frow{padding-right:12px}
+ .fmt button,.views button{flex:none}
+ .views{left:0;right:0;top:auto;bottom:10px;padding:0 12px;justify-content:flex-start}
+ .hint{display:none} .tag{font-size:11px;padding:4px 6px}}
 aside{background:var(--panel);border-left:1px solid var(--line);padding:18px 18px 28px;display:flex;flex-direction:column;gap:22px}
 @media(max-width:900px){aside{border-left:0;border-top:1px solid var(--line)}}
 aside h2{font-size:22px;margin-bottom:10px}
@@ -706,8 +718,9 @@ function apply(){
   for (const k of ['plate','bld','road','water','park']) mats[k].color.setHex(st[k]);
   const nacht = state.style==='nacht';
   frameMat.color.setHex(nacht&&state.frame==='schwarz' ? 0x1d1d1d : FRAMES[state.frame].c); backMat.color.setHex(nacht?0x2a2a2a:0x2a2a2c); hemi.groundColor.setHex(nacht?0x969696:0x8899aa);
-  scene.background = new THREE.Color(nacht?0x141414:0xdfe6ec);
-  stage.style.background = nacht?'#141414':'#dfe6ec';
+  scene.background = new THREE.Color(nacht?0x3a3a3a:0xdfe6ec);
+  stage.classList.toggle('dunkel',nacht);
+  stage.style.background = nacht?'#3a3a3a':'#dfe6ec';
   for (const l of LMS){
     const on = !!L[l.id] && !!DEF[state.fmt][l.id];
     if (on) setLmGeo(l.id);
@@ -839,7 +852,8 @@ async function setFormat(fmt){
 /* ---------- Kamera ---------- */
 const VIEWS = { top:[0,470,0.01], tilt:[-30,330,360], low:[-200,110,280] };
 let oc;
-function view(v){ camera.position.set(...VIEWS[v]); oc.target.set(0,0,0); oc.update(); }
+let passt=1;
+function view(v){ camera.position.set(...VIEWS[v]).multiplyScalar(passt); oc.target.set(0,0,0); oc.update(); }
 
 /* ---------- Ziehen ---------- */
 const ray = new THREE.Raycaster(), ptr = new THREE.Vector2(), ground = new THREE.Plane(new THREE.Vector3(0,1,0), -GROUND);
@@ -1295,7 +1309,10 @@ const sound = (()=>{
 $('snd').addEventListener('click', ()=>{ const on=sound.toggle(); $('snd').classList.toggle('playing',on); $('sndt').textContent=on?'Stadtklang stoppen':'Stadtklang abspielen'; });
 
 /* ---------- Render-Schleife ---------- */
-function resize(){ const w=stage.clientWidth, h=stage.clientHeight; renderer.setSize(w,h,false); camera.aspect=w/h; camera.updateProjectionMatrix(); }
+// Hochformat: Kamera so weit zurück, dass der ganze Rahmen in die Breite passt (gewählter Zoom bleibt erhalten)
+function weite(){ return Math.max(1,1.12/camera.aspect); }
+function resize(){ const w=stage.clientWidth, h=stage.clientHeight; renderer.setSize(w,h,false); camera.aspect=w/h; camera.updateProjectionMatrix();
+  const neu=weite(); if(neu!==passt){ camera.position.sub(oc.target).multiplyScalar(neu/passt).add(oc.target); passt=neu; } }
 const ro=new ResizeObserver(resize); ro.observe(stage);
 const tmp=new THREE.Vector3(), bb=new THREE.Box3();
 function frameLoop(){
@@ -1319,7 +1336,7 @@ function start(saved){
     if(!OPENS[state.open]) state.open='zu'; if(!HALTS[state.halt]) state.halt='gitter'; if(!STOFFS[state.stoff]) state.stoff='blau'; if(!LMCS[state.lmc]) state.lmc='bunt';
     if(!FRAMES[state.frame]) state.frame='schwarz'; if(!STYLES[state.style]) state.style='papier'; if(!FORMATS[state.fmt]) state.fmt='detail';
   }
-  camera.position.set(...VIEWS.tilt);
+  camera.position.set(...VIEWS.tilt); passt=1;
   resize(); frameLoop();
   loadFrame();
   setFormat(state.fmt).then(()=>{ $('load')?.remove(); view('tilt'); })

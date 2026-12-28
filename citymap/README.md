@@ -196,3 +196,7 @@ python3 tools/build_map.py <osm-volkspark> hamburg_volkspark_4000.json --center 
 4. City Sound: echte Aufnahmen (Lizenz klären), Wiedergabe über den Lautsprecher der Fanbox.
 
 Kartendaten © OpenStreetMap-Mitwirkende, ODbL – die Quellenangabe muss auch auf dem Produkt/der Website stehen.
+
+## Lokal ansehen
+
+`cityframe-hamburg-lokal.html` direkt öffnen: eine Datei, läuft ohne Server und ohne Internet. `index.html` braucht dagegen einen Webserver, weil sie ihre Karten nachlädt. Nach Änderungen an `index.html` oder den Karten neu bauen: `node tools/einzeldatei.js ORDNER` (Pakete stehen im Kopf des Skripts).
