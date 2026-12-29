@@ -46,7 +46,9 @@ Benötigt `pip install shapely manifold3d trimesh`.
 `hafen_city_weiss.3mf`: Detail 1:4.000, Karte Papier, Wahrzeichen weiß, Wasser und Grün offen, Gitter mit Raster 3,4 mm,
 Steg 2,4 mm (Löcher 1,0 mm), Höhe 0,6 mm, Netz Fein. Eine Rolle Jade White (Werkzeug 3), 226,0 × 226,0 × 43,4 mm, ohne Stützen.
 Blau und Grün kommen vom bedruckten Stoff dahinter. Die Straßen sind 0,6 mm vertieft, weil sie sonst einfarbig nicht zu sehen wären.
-Erzeugt aus dem STL-Export: `python3 druck/druck3mf.py hamburg_detail.json modell.stl druck/hafen_city_weiss.3mf "Hafen City weiß"`.
+Erzeugt aus dem STL-Export: `python3 druck/druck3mf.py hamburg_detail.json modell.stl druck/hafen_city_weiss.3mf "Hafen City weiß" --kuehl -121 70`.
+Im ersten Druck kringelte sich die 0,8 mm dünne Antenne des Fernsehturms. Sie ist jetzt unten 2,0 und oben 1,2 mm dick. Links neben dem Relief steht ein Kühlblock (8 × 20 mm),
+damit die Spitze zwischen den Schichten fest wird; er hängt nicht am Relief und wird weggeworfen.
 
 ## Miami Beach in sieben Farben
 
