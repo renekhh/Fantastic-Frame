@@ -22,7 +22,7 @@ STROKES = [
     # K: leg with flick
     ([(15.8, 8.2), (18.4, 5.0), (21.0, 1.4), (23.4, 0.0), (25.2, 0.9)], (1.0, 2.0, 0.5)),
 ]
-def render(scale=1.0):
+def render(scale=1.0, wmul=1.0):
     pts_all = np.vstack([np.array(p) for p, _ in STROKES]) * scale
     lo = pts_all.min(0) - 3; hi = pts_all.max(0) + 3
     W, H = ((hi - lo) / PX).astype(int) + 1
@@ -34,7 +34,7 @@ def render(scale=1.0):
         # dense stamping for a smooth brush
         cs = catmull(np.array(pts) * scale, n=400)
         seg = np.r_[0, np.cumsum(np.hypot(*np.diff(cs, axis=0).T))]; tt = seg / seg[-1]
-        ww = np.interp(tt, t, w)
+        ww = np.interp(tt, t, w) * wmul
         for (x, y), r in zip(cs, ww / 2):
             px, py = (x - lo[0]) / PX, (hi[1] - y) / PX; rr = r / PX
             d.ellipse([px - rr, py - rr, px + rr, py + rr], fill=255)
