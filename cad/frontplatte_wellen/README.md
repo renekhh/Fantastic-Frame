@@ -37,3 +37,9 @@ Vorschau: `vorschau_3d.png`, `vorschau_signatur.png`.
 ### Ohne Druckerprofil
 `fanbox_front_wellen_rk_p3c.3mf` enthält keine Druckereinstellungen: Bambu Studio nimmt beim Öffnen
 den gerade eingestellten Drucker (z. B. P3C). Die Teile sind trotzdem Filament 1 (Wellen) und 2 (RK) zugeordnet.
+
+## Einfachste Variante: ohne Farbwechsel (zwei Drucke)
+- `frontplatte_schwarz_mit_RK_vertiefung.3mf` – komplett in **Schwarz** drucken. Das „RK“ ist eine Vertiefung (Boden 1,2 mm über der Rückseite).
+- `RK_einlage_weiss.3mf` – zwei kleine Teile (R und K, zusammen ca. 15 × 12 mm) in **Weiß** drucken,
+  in die Vertiefung drücken, mit einem Tropfen Sekundenkleber fixieren. Sie stehen 0,4 mm über die Welle.
+- Spiel 0,12 mm pro Seite. Klemmt es, die Einlage leicht anschleifen; ist sie zu locker, hält der Kleber.
