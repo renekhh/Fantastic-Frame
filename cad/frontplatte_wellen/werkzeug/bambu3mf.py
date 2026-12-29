@@ -60,6 +60,8 @@ def write(path, parts, project_settings, filament_colours, filament_ids, filamen
   </assemble>
 </config>
 '''
+    project_settings_in = project_settings
+    project_settings = dict(project_settings or {})
     cfg = dict(project_settings)
     k = len(filament_colours)
     cfg["filament_colour"] = list(filament_colours)
@@ -87,7 +89,8 @@ def write(path, parts, project_settings, filament_colours, filament_ids, filamen
         z.writestr("3D/3dmodel.model", main); z.writestr("3D/_rels/3dmodel.model.rels", mrels)
         z.writestr("3D/Objects/object_1.model", obj_model)
         z.writestr("Metadata/model_settings.config", settings)
-        z.writestr("Metadata/project_settings.config", json.dumps(cfg, indent=4))
+        if project_settings_in is not None:
+            z.writestr("Metadata/project_settings.config", json.dumps(cfg, indent=4))
         if thumb:
             b = io.BytesIO(); im = Image.open(thumb).convert("RGB"); im.thumbnail((512, 512)); im.save(b, "PNG")
             z.writestr("Metadata/plate_1.png", b.getvalue())

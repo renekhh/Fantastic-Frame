@@ -33,3 +33,7 @@ Vorschau: `vorschau_3d.png`, `vorschau_signatur.png`.
 
 `werkzeug/` enthält die Skripte, mit denen die Platte aus dem Original-3MF erzeugt wurde
 (`load.py` → `hm.py` → `patch.py` → `build.py`).
+
+### Ohne Druckerprofil
+`fanbox_front_wellen_rk_p3c.3mf` enthält keine Druckereinstellungen: Bambu Studio nimmt beim Öffnen
+den gerade eingestellten Drucker (z. B. P3C). Die Teile sind trotzdem Filament 1 (Wellen) und 2 (RK) zugeordnet.
