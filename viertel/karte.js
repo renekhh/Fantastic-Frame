@@ -152,8 +152,8 @@ async function grund(S,o){   // o: lat, lon, meter, strasse
   const dach=e=>topf.forEach((t,i)=>fuell(e,t,i===3?F.pink:F.block[i],luecke));
   // Relief: Höhen aus OpenStreetMap, 2,8 mm Sockel plus 0,2 mm je Meter (15 m → 5,8 mm, 100 m → 23 mm), gut 2,5-fach überhöht; stehen viele Türme im Ausschnitt, wird die Skala kleiner
   let nadel=0, hoechst=0; const haeuserHoch=()=>{ const t=topf.flat().filter(q=>q.g.length), h=t.map(q=>q.h).sort((a,b)=>a-b), je=Math.min(.2,38/(h[Math.floor(h.length*.995)]||1));
-    for(const q of t){ q.z=2.8+je*Math.max(4,q.h); if(q.x>-100&&q.x<-22&&q.y<49) q.z=Math.min(q.z,3.4+1.6*Math.max(0,48-q.o)); }   // vor dem Emblem niedriger, damit der Schriftzug frei bleibt
-    nadel=rund(1.6+Math.max(3,...t.filter(q=>Math.hypot(q.x,q.y)<7).map(q=>q.z))); for(const q of t){ if(Math.abs(q.x)<7&&q.y<-2&&q.y>-25) q.z=Math.min(q.z,nadel+2*(-2-q.y)); q.z=rund(q.z); hoechst=Math.max(hoechst,q.z); }
+    for(const q of t){ q.z=2.8+je*Math.max(4,q.h); if(!o.nackt&&q.x>-100&&q.x<-22&&q.y<49) q.z=Math.min(q.z,3.4+1.6*Math.max(0,48-q.o)); }   // vor dem Emblem niedriger, damit der Schriftzug frei bleibt
+    nadel=rund(1.6+Math.max(3,...t.filter(q=>Math.hypot(q.x,q.y)<7).map(q=>q.z))); for(const q of t){ if(!o.nackt&&Math.abs(q.x)<7&&q.y<-2&&q.y>-25) q.z=Math.min(q.z,nadel+2*(-2-q.y)); q.z=rund(q.z); hoechst=Math.max(hoechst,q.z); }
     for(const z of HAUSSTUFEN){ const u=t.filter(q=>q.z===z), v=Math.round(z/HMAX*255); if(u.length) fuell(H,u,`rgb(${v},${v},${v})`,luecke); } };
   ebene(e=>{ fuell(e,topf.flat(),F.ink,luecke+1.1*mm); dach(e); },.45,3.6,dach); if(H) haeuserHoch();
   // Straßen mit dunkler Kante

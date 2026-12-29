@@ -1,10 +1,15 @@
 """Druckdatei (3MF für Bambu Studio, P3C mit 5 Werkzeugen) aus einem Kartenausschnitt: je Farbe ein wasserdichter Körper, nichts überlappt.
-Aufruf: python3 druck/teststueck.py ORDNER ziel.3mf x0 y0 kante [bild.json]     ORDNER kommt aus render/karte.js, Maße in mm auf der Karte (Mitte = 0,0)
+Aufruf: python3 druck/teststueck.py ORDNER ziel.3mf x0 y0 kante [bild.json] [--schicht 0.1] [--glatt 0.1] [--name Titel]     ORDNER kommt aus render/karte.js, Maße in mm auf der Karte (Mitte = 0,0)
 Braucht: pip install manifold3d shapely opencv-python-headless"""
 import sys,os,json,zipfile,cv2,shapely,numpy as np
 from manifold3d import Manifold,CrossSection,OpType
 from shapely.geometry import Polygon,box
 from shapely.geometry.polygon import orient
+def option(n,v):   # --name wert herausnehmen, der Rest bleibt nach Position
+    if n not in sys.argv: return v
+    i=sys.argv.index(n); v=sys.argv[i+1]; del sys.argv[i:i+2]; return v
+SCHICHT=float(option('--schicht',.2)); GLATT=float(option('--glatt',.04));   # glatt: Kanten begradigen (mm), über einem Bildpunkt (0,055) verschwinden die Riffel
+NAME=option('--name','Teststück Ottensen')
 ordner,ziel=sys.argv[1:3]; X0,Y0,K=map(float,sys.argv[3:6]); P=226.4
 FARBE=[('schwarz','PLA Basic Black','000000'),('grau','PLA Basic Gray','8E9089'),('weiss','PLA Basic Jade White','FFFFFF'),('gruen','PLA Basic Bambu Green','00AE42'),('blau','PLA Basic Cyan','0086D6')]
 BODEN,WASSER=1.2,1.8; LAND=WASSER+1.6; stufe=lambda h:round(round((WASSER+h)/.2)*.2,2)     # 0,2-mm-Schichten
@@ -23,7 +28,7 @@ def flaeche(m,klein=.35):
     for l in A.values():
         aus=[q for loch,q in l if not loch]
         if aus: g.append(shapely.make_valid(Polygon(aus[0],[q for loch,q in l if loch])))
-    g=shapely.union_all(g).buffer(je/2,join_style=2).simplify(.04).buffer(0).intersection(Q); return shapely.union_all([p for p in shapely.get_parts(g) if p.geom_type=='Polygon' and p.area>klein])
+    g=shapely.union_all(g).buffer(je/2,join_style=2).simplify(GLATT).buffer(0).intersection(Q); return shapely.union_all([p for p in shapely.get_parts(g) if p.geom_type=='Polygon' and p.area>klein])
 def prisma(g,z0,z1):
     g=g.intersection(Q)
     r=[np.array(q.coords)[:-1] for p in shapely.get_parts(g) if p.geom_type=='Polygon' and p.area>.05 for p in[orient(p)] for q in[p.exterior,*p.interiors]]
@@ -64,12 +69,16 @@ for i,(f,n,h) in enumerate(FARBE,1):
     teil.append(f'<object id="{i}" type="model"><mesh><vertices>'+''.join('<vertex x="%.4f" y="%.4f" z="%.4f"/>'%tuple(p) for p in v)+'</vertices><triangles>'+''.join('<triangle v1="%d" v2="%d" v3="%d"/>'%tuple(p) for p in t)+'</triangles></mesh></object>')
     comp.append(f'<component objectid="{i}" transform="1 0 0 0 1 0 0 0 1 0 0 0"/>'); cfg.append(f'<part id="{i}" subtype="normal_part"><metadata key="name" value="{i} {n}"/><metadata key="matrix" value="1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1"/><metadata key="extruder" value="{i}"/></part>')
 ges=Manifold.batch_boolean(list(KO.values()),OpType.Add); print('Überlappung %.4f mm³, zusammenhängende Teile %d, Hülle %s'%(summe-ges.volume(),len(ges.decompose()),[round(x,2) for x in ges.bounding_box()]))
-NAME='Teststück Ottensen'; model='<?xml version="1.0" encoding="UTF-8"?><model unit="millimeter" xml:lang="de-DE" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02" xmlns:BambuStudio="http://schemas.bambulab.com/package/2021"><metadata name="Application">BambuStudio-02.09.02.65</metadata><metadata name="BambuStudio:3mfVersion">1</metadata><resources>'+''.join(teil)+f'<object id="20" type="model"><components>{"".join(comp)}</components></object></resources><build><item objectid="20" transform="1 0 0 0 1 0 0 0 1 128 140 0" printable="1"/></build></model>'
+model='<?xml version="1.0" encoding="UTF-8"?><model unit="millimeter" xml:lang="de-DE" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02" xmlns:BambuStudio="http://schemas.bambulab.com/package/2021"><metadata name="Application">BambuStudio-02.09.02.65</metadata><metadata name="BambuStudio:3mfVersion">1</metadata><resources>'+''.join(teil)+f'<object id="20" type="model"><components>{"".join(comp)}</components></object></resources><build><item objectid="20" transform="1 0 0 0 1 0 0 0 1 128 140 0" printable="1"/></build></model>'
 settings=f'<?xml version="1.0" encoding="UTF-8"?><config><object id="20"><metadata key="name" value="{NAME}"/><metadata key="extruder" value="1"/>'+''.join(cfg)+f'</object><plate><metadata key="plater_id" value="1"/><metadata key="plater_name" value="{NAME}"/><model_instance><metadata key="object_id" value="20"/><metadata key="instance_id" value="0"/></model_instance></plate></config>'
 pr=dict(json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'p3c_profil.json')))['5'])
 n=0
 for k,l in pr.items():   # die Vorlage mischt Basic und Matte, hier sind alle fünf Rollen PLA Basic
     if isinstance(l,list) and len(l)==5 and l[0]==l[2]==l[4]!=l[1]==l[3]: pr[k]=[l[0]]*5; n+=1
+if SCHICHT!=.2:   # alle Höhen sind Vielfache von 0,2 mm, 0,1 geht also genau auf; die erste Schicht bleibt 0,2
+    assert abs(.2/SCHICHT-round(.2/SCHICHT))<1e-6,'Schichthöhe muss 0,2 mm teilen'
+    neu=dict(layer_height=SCHICHT,initial_layer_print_height=.2,bottom_shell_layers=round(.6/SCHICHT),top_shell_layers=round(1/SCHICHT)); pr.update({k:str(round(v,2)) for k,v in neu.items()})
+    pr['different_settings_to_system']=[';'.join(sorted(neu))]+pr['different_settings_to_system'][1:]
 print('auf PLA Basic umgestellt:',n,'Einstellungen'); farben=['#'+h for _,_,h in FARBE]; pr.update(filament_colour=farben,filament_multi_colour=farben,filament_colour_type=['1']*5,filament_map=['1']*5,flush_volumes_matrix=['0' if i==j else '280' for i in range(5) for j in range(5)],flush_volumes_vector=['140']*10,extruder_nozzle_count=['5'],extruder_nozzle_stats=['Standard#5'],enable_prime_tower='1',wipe_tower_x=['98'],wipe_tower_y=['60'],prime_tower_width='60',prime_tower_rib_wall='0')
 for k in('filament_settings_id','filament_ids','filament_type','filament_vendor'): print(k,pr.get(k))
 ct='<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/></Types>'
