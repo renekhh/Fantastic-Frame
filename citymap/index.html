@@ -438,11 +438,26 @@ function buildTower(){
   g.add(part(cyl(9.5,9.5,6,28), M.conc, 0, 3*H, 0));
   return g;
 }
+// Geschlossenes Spielfeld: 0,6 mm hohe Rasenplatte, die Linien sind Fugen darin. So sieht man sie auch einfarbig gedruckt.
+function spielfeld(g, L, W, gap){
+  const a=L/2*F, b=W/2*F, t=0.3, rand=(gap+1.5)*F, pd=16.5*F, pb=20.15*F, R=Math.max(9.15*F,1.6), dick=0.6;   // t: halbe Fuge; Mittelkreis mindestens 1,6 mm, sonst läuft er zu
+  const platte=(sh)=>{ const eg=new THREE.ExtrudeGeometry(sh,{depth:dick,bevelEnabled:false,curveSegments:24}); eg.rotateX(-Math.PI/2); g.add(part(eg,M.pitch)); };
+  const poly=p=>{ const sh=new THREE.Shape(); p.forEach(([x,y],i)=>i?sh.lineTo(x,y):sh.moveTo(x,y)); sh.closePath(); return sh; };
+  const eck=(x,y)=>[[-x,-y],[x,-y],[x,y],[-x,y]], bogen=(r,v)=>{ const w=Math.acos(t/r); return Array.from({length:25},(_,i)=>{ const q=-w+2*w*i/24; return [v*r*Math.cos(q), r*Math.sin(q)]; }); };
+  const aussen=poly(eck(a+rand,b+rand)); aussen.holes.push(poly(eck(a+t,b+t))); platte(aussen);
+  for (const v of [-1,1]){   // zwei Hälften, Strafräume, Mittelkreis
+    platte(poly([[v*(a-t),-b+t],[v*t,-b+t],...bogen(R+t,v),[v*t,b-t],[v*(a-t),b-t],[v*(a-t),pb+t],[v*(a-pd-t),pb+t],[v*(a-pd-t),-pb-t],[v*(a-t),-pb-t]]));
+    platte(poly([[v*(a-t),-pb+t],[v*(a-pd+t),-pb+t],[v*(a-pd+t),pb-t],[v*(a-t),pb-t]]));
+    platte(poly(bogen(R-t,v)));
+  }
+  const weiss=new THREE.PlaneGeometry(2*(a+rand),2*(b+rand)); weiss.rotateX(-Math.PI/2); g.add(noExp(part(weiss,M.white,0,0.08,0)));   // weiße Linien in der farbigen Ansicht
+}
 // Millerntor (FC St. Pauli): vier eigene Tribünen mit Backsteinfassade, offene Ecken.
 // Gegengerade zum Heiligengeistfeld (DOM) mit weißem Dach und Dreiecks-Bindern, Haupttribüne gegenüber mit Solardach.
 function buildStadium(){
   const g=new THREE.Group(), L=105, W=68, gap=6;
-  // Spielfeld ist immer offen (Lautsprecher dahinter, wie bei der Fanbox) und zählt als Rasen: dort liegt derselbe Stoff wie unter den Grünflächen
+  // Spielfeld: in „St. Pauli & DOM“ offen (Lautsprecher dahinter, zählt als Rasen), in „Hafen & City“ geschlossen mit angedeuteten Linien
+  if (!rasenOffen('millerntor')) spielfeld(g, L, W, gap);
   // Tribüne im Querschnitt: vorn niedrige Brüstung, Ränge steigen nach hinten, hinten Fassade; Dach liegt hinten auf
   const stand=(len,d,hb,seat,roof,place)=>{ const [x,z,ry]=place, sg=new THREE.Group(); sg.position.set(x*F,0,z*F); sg.rotation.y=ry; g.add(sg);
     const ex=(pts,depth,m,exp=true)=>{ const sh=new THREE.Shape(); sh.moveTo(pts[0][0]*F,pts[0][1]*H); for (const q of pts.slice(1)) sh.lineTo(q[0]*F,q[1]*H); sh.closePath();
@@ -1004,10 +1019,11 @@ function mapUnions(M){
 }
 const emptyCS = CS => CS.square([1,1]).subtract(CS.square([1,1]));   // leere Fläche (manifold mag keine leere Liste)
 // Spielfelder der Stadionmodelle (105 × 68 m) als Fläche, genau unter dem Modell.
-// Sie sind immer offen: dahinter sitzt der Lautsprecher, wie bei der HSV-Fanbox.
+// Sie sind offen (außer Millerntor im Hafen-Motiv): dahinter sitzt der Lautsprecher, wie bei der HSV-Fanbox.
 const STADIA = ['volkspark','millerntor'];
+function rasenOffen(id){ return !(id==='millerntor' && FORMATS[state.fmt].grp==='hafen'); }   // im Hafen-Motiv liegt das Feld nicht über dem Lautsprecher
 function pitchCS(CrossSection){
-  const L=LMSTATE(), list=STADIA.filter(id=>L[id] && DEF[state.fmt][id]).map(id=>{
+  const L=LMSTATE(), list=STADIA.filter(id=>rasenOffen(id) && L[id] && DEF[state.fmt][id]).map(id=>{
     const s=L[id], f=MAP.mm_per_m*s.s, a=52.5*f, b=34*f;
     return new CrossSection([[[-a,-b],[a,-b],[a,b],[-a,b]]]).rotate(s.rot).translate([s.x,s.y]); });
   return list.length ? CrossSection.union(list) : emptyCS(CrossSection);

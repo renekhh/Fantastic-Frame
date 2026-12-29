@@ -200,3 +200,8 @@ Kartendaten © OpenStreetMap-Mitwirkende, ODbL – die Quellenangabe muss auch a
 ## Lokal ansehen
 
 `cityframe-hamburg-lokal.html` direkt öffnen: eine Datei, läuft ohne Server und ohne Internet. `index.html` braucht dagegen einen Webserver, weil sie ihre Karten nachlädt. Nach Änderungen an `index.html` oder den Karten neu bauen: `node tools/einzeldatei.js ORDNER` (Pakete stehen im Kopf des Skripts).
+
+## Spielfeld im Millerntor
+
+Im Motiv „Hafen & City“ ist der Rasen geschlossen: eine 0,6 mm hohe Platte, die Linien sind 0,6 mm breite Fugen. In „St. Pauli & DOM“
+bleibt das Feld offen, weil dort der Lautsprecher dahinter liegt, ebenso im Volksparkstadion.

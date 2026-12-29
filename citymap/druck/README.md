@@ -40,3 +40,10 @@ python3 tools/build_stl.py t4000.json druck/teststueck_1-4000_michel.stl --miche
 
 Für 1:12.500 dasselbe mit `--scale 12500 --exag 2.0` und `--michel 1.5`.
 Benötigt `pip install shapely manifold3d trimesh`.
+
+## Hafen & City in Weiß
+
+`hafen_city_weiss.3mf`: Detail 1:4.000, Karte Papier, Wahrzeichen weiß, Wasser und Grün offen, Gitter mit Raster 3,4 mm,
+Steg 2,4 mm (Löcher 1,0 mm), Höhe 0,6 mm, Netz Fein. Eine Rolle Jade White (Werkzeug 3), 226,4 × 226,4 × 43,4 mm, ohne Stützen.
+Blau und Grün kommen vom bedruckten Stoff dahinter. Die Straßen sind 0,6 mm vertieft, weil sie sonst einfarbig nicht zu sehen wären.
+Erzeugt aus dem STL-Export: `python3 druck/druck3mf.py hamburg_detail.json modell.stl druck/hafen_city_weiss.3mf "Hafen City weiß"`.
