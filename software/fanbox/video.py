@@ -64,6 +64,7 @@ def encode_mp4(raw, out, fps, width=960, timeout=900):
            "-an",                                              # never any sound
            "-vf", f"scale='min({width},iw)':-2",
            "-c:v", "libx264", "-preset", "veryfast", "-crf", "27",
+           "-threads", "2",                                    # leave CPU + RAM for the rest
            "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(tmp)]
     if not shutil.which("nice"):
         cmd = cmd[3:]

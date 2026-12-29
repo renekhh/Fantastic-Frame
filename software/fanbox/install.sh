@@ -50,7 +50,40 @@ sudo iw dev wlan0 set power_save off 2>/dev/null || true
 echo "$USER ALL=(root) NOPASSWD: /usr/sbin/shutdown" | sudo tee /etc/sudoers.d/fanbox-shutdown >/dev/null
 sudo chmod 440 /etc/sudoers.d/fanbox-shutdown
 sudo visudo -cf /etc/sudoers.d/fanbox-shutdown >/dev/null || sudo rm -f /etc/sudoers.d/fanbox-shutdown
+# --- Absturz-Schutz -----------------------------------------------------------
+# 1) Protokoll bleibt nach einem Neustart erhalten (sonst sieht man nach einem Absturz nichts)
+sudo mkdir -p /var/log/journal
+sudo systemctl restart systemd-journald
+# 2) Hardware-Watchdog: haengt der Pi komplett, startet er nach ca. 15 s von selbst neu
+if [ -e /dev/watchdog ]; then
+  sudo mkdir -p /etc/systemd/system.conf.d
+  printf '[Manager]\nRuntimeWatchdogSec=15s\nRebootWatchdogSec=2min\n' | sudo tee /etc/systemd/system.conf.d/fanbox-watchdog.conf >/dev/null
+  sudo systemctl daemon-reexec
+fi
+# 3) WLAN-Waechter: jede Minute den Router anpingen. 3 min weg -> WLAN aus/an,
+#    10 min weg -> Neustart (hoechstens einmal pro Stunde)
+sudo tee /usr/local/sbin/fanbox-wlan-check >/dev/null <<'CHECK'
+#!/bin/sh
+F=/run/fanbox-wlan-fehler
+GW=$(ip route | awk '/^default/{print $3; exit}')
+if [ -n "$GW" ] && ping -c 2 -W 3 "$GW" >/dev/null 2>&1; then rm -f "$F"; exit 0; fi
+N=$(( $(cat "$F" 2>/dev/null || echo 0) + 1 )); echo "$N" > "$F"
+logger -t fanbox-wlan "Router nicht erreichbar (seit $N min)"
+if [ "$N" -eq 3 ]; then logger -t fanbox-wlan "WLAN aus/an"; nmcli radio wifi off; sleep 5; nmcli radio wifi on; fi
+if [ "$N" -ge 10 ]; then
+  L=/var/lib/fanbox-wlan-neustart
+  if [ ! -e "$L" ] || [ $(( $(date +%s) - $(stat -c %Y "$L") )) -gt 3600 ]; then
+    touch "$L"; logger -t fanbox-wlan "Neustart wegen WLAN"; systemctl reboot
+  fi
+fi
+CHECK
+sudo chmod 755 /usr/local/sbin/fanbox-wlan-check
+printf '[Unit]\nDescription=Fanbox WLAN-Waechter\n[Service]\nType=oneshot\nExecStart=/usr/local/sbin/fanbox-wlan-check\n' \
+  | sudo tee /etc/systemd/system/fanbox-wlan.service >/dev/null
+printf '[Unit]\nDescription=Fanbox WLAN-Waechter jede Minute\n[Timer]\nOnBootSec=2min\nOnUnitActiveSec=1min\n[Install]\nWantedBy=timers.target\n' \
+  | sudo tee /etc/systemd/system/fanbox-wlan.timer >/dev/null
 sudo systemctl daemon-reload
+sudo systemctl enable --now fanbox-wlan.timer
 sudo systemctl enable fanbox
 sudo systemctl restart fanbox
 sleep 4

@@ -142,11 +142,36 @@ class Fanbox:
         self.cam.close()
         self.led.stop()
 
+    def health_line(self):
+        """Temperature, free RAM, power warnings - written to the log every 10 min, so after
+        a crash the log shows how the Pi was doing just before."""
+        parts = []
+        try:
+            parts.append(f"{int(Path('/sys/class/thermal/thermal_zone0/temp').read_text()) / 1000:.0f} C")
+        except (OSError, ValueError):
+            pass
+        try:
+            mem = {l.split(":")[0]: int(l.split()[1]) for l in Path("/proc/meminfo").read_text().splitlines()[:5]}
+            parts.append(f"RAM frei {mem.get('MemAvailable', 0) // 1024} MB")
+        except (OSError, ValueError, IndexError):
+            pass
+        try:
+            r = subprocess.run(["vcgencmd", "get_throttled"], capture_output=True, text=True, timeout=5)
+            parts.append(r.stdout.strip())
+        except (OSError, subprocess.SubprocessError):
+            pass
+        parts.append(f"Kamera {'an' if self.cam.running else 'aus'}, Video {'laeuft' if self.clip_active else '-'}")
+        return "Zustand: " + ", ".join(parts)
+
     def _housekeeping(self):
         last_tl = 0.0
         last_clean = 0.0
+        last_health = 0.0
         while True:
             now = time.time()
+            if now - last_health > 600:
+                last_health = now
+                print(self.health_line())
             if now - last_clean > 300:
                 if now - getattr(self, "_last_retention", 0) > 3600:
                     self.events.cleanup(self.cfg["speicherdauer_tage"])
