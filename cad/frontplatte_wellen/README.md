@@ -15,7 +15,7 @@ auf das Fanbox-Fenster angepasst und mit Öffnung für die Kamera.
 `fanbox_front_wellen_rk.3mf` ist eine Bambu-Studio-Projektdatei: ein Objekt aus zwei Teilen,
 die Farben sind schon zugewiesen (Filament 1 Schwarz, Filament 2 Weiß, wie im Fuji-Original).
 Einfach öffnen; falls Bambu Studio nach dem Drucker fragt, deinen eigenen Drucker wählen –
-die Farbzuordnung bleibt.
+die Farbzuordnung bleibt. Der Reinigungsturm ist ausgeschaltet (die Platte füllt fast das ganze Druckbett); das AMS spült beim Farbwechsel über den Abfallschacht.
 
 | Teil | Farbe |
 |---|---|
