@@ -45,7 +45,7 @@ def render(fname, xr, yr, tilt_deg, zex, W):
     sy = lambda y, z: (-(y - yr[0]) * np.sin(th) - z * np.cos(th))   # screen up = negative
     top = sy(yr[1], Zc.max()); bot = sy(yr[0], 0)
     Hpx = int((bot - top) * s / P) + 20
-    img = np.zeros((Hpx, ncol, 3)); img[:] = np.array([233, 230, 223]) / 255
+    img = np.zeros((Hpx, ncol, 3)); img[:] = np.array([70, 72, 78]) / 255
     rows = np.arange(Hpx)[:, None]
     for i in range(nr):                                       # back (top row) to front
         yt = ((sy(Yc[i], Zc[i]) - top) * s / P + 10)
