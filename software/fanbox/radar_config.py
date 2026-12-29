@@ -1,5 +1,7 @@
 """HLK-LD2410C configuration over the serial line (TX/RX), per Hi-Link serial protocol:
-range (max. distance gate, 0.75 m per gate) and hold time ("no one" duration)."""
+range (max. distance gate, 0.75 m per gate) and hold time ("no one" duration).
+Also the live view: in "engineering mode" the radar reports the signal strength of every
+distance gate about 10 times a second."""
 import threading
 import time
 
@@ -7,6 +9,9 @@ HEAD, TAIL = b"\xFD\xFC\xFB\xFA", b"\x04\x03\x02\x01"
 GATE_M = 0.75                         # default distance resolution of one gate
 CMD_ENABLE, CMD_END = 0x00FF, 0x00FE
 CMD_SET_RANGE, CMD_READ = 0x0060, 0x0061
+CMD_ENG_ON, CMD_ENG_OFF = 0x0062, 0x0063
+DATA_HEAD, DATA_TAIL = b"\xF4\xF3\xF2\xF1", b"\xF8\xF7\xF6\xF5"
+STATES = {0: "niemand", 1: "Bewegung", 2: "ruhende Person", 3: "Bewegung + ruhende Person"}
 
 
 def frame(cmd, value=b""):
@@ -31,6 +36,49 @@ def parse_acks(buf):
         buf = buf[end:]
         if tail == TAIL and len(body) >= 2:
             out.append((int.from_bytes(body[:2], "little"), body[2:]))
+
+
+def parse_report(body):
+    """One data frame body -> dict (None if it is not a target report).
+    Layout: type (1 = engineering, 2 = basic), 0xAA, state, moving dist (cm, 2 bytes),
+    moving energy, static dist (2), static energy, detection dist (2)
+    [engineering: max moving gate N, max static gate M, N+1 moving energies, M+1 static energies]"""
+    if len(body) < 11 or body[1] != 0xAA:
+        return None
+    u16 = lambda i: int.from_bytes(body[i:i + 2], "little")      # noqa: E731
+    d = {"zustand": body[2], "zustand_text": STATES.get(body[2], "?"),
+         "bewegung_cm": u16(3), "bewegung_staerke": body[5],
+         "still_cm": u16(6), "still_staerke": body[8], "abstand_cm": u16(9)}
+    if body[0] == 0x01 and len(body) >= 13:
+        n, m = body[11], body[12]
+        if len(body) >= 13 + n + 1 + m + 1:
+            d["stufen_bewegung"] = list(body[13:13 + n + 1])
+            d["stufen_still"] = list(body[13 + n + 1:13 + n + 1 + m + 1])
+    return d
+
+
+def parse_reports(buf):
+    """Return (list of reports, rest) from the continuous data stream."""
+    out = []
+    while True:
+        i = buf.find(DATA_HEAD)
+        if i < 0:
+            return out, buf[-3:]
+        if len(buf) < i + 6:
+            return out, buf[i:]
+        n = int.from_bytes(buf[i + 4:i + 6], "little")
+        end = i + 6 + n + 4
+        if n > 200:                          # garbage, skip this head
+            buf = buf[i + 4:]
+            continue
+        if len(buf) < end:
+            return out, buf[i:]
+        body, tail = buf[i + 6:i + 6 + n], buf[i + 6 + n:end]
+        buf = buf[end:]
+        if tail == DATA_TAIL:
+            r = parse_report(body)
+            if r:
+                out.append(r)
 
 
 def gates_for(metres):
@@ -93,7 +141,10 @@ class RadarConfig:
             hold = int.from_bytes(p[22:24], "little") if len(p) >= 24 else None
             return {"reichweite_m": round(max(move_g, still_g) * GATE_M, 2),
                     "bewegung_m": round(move_g * GATE_M, 2), "still_m": round(still_g * GATE_M, 2),
-                    "nachlauf_s": hold}
+                    "nachlauf_s": hold, "stufe_m": GATE_M,
+                    # per gate: signal strength (0-100) from which the radar counts it as a person
+                    "schwelle_bewegung": list(p[4:13]) if len(p) >= 13 else None,
+                    "schwelle_still": list(p[13:22]) if len(p) >= 22 else None}
         return self._session(fn)
 
     def write(self, reichweite_m, nachlauf_s):
@@ -104,3 +155,64 @@ class RadarConfig:
                  b"\x02\x00" + hold.to_bytes(4, "little"))    # no-one duration (s)
         self._session(lambda s: self._cmd(s, CMD_SET_RANGE, value))
         return {"reichweite_m": round(g * GATE_M, 2), "nachlauf_s": hold}
+
+
+class RadarLive:
+    """Reads the radar's report stream while somebody watches the live view (started on
+    demand, stops ~8 s after the last request and switches engineering mode off again)."""
+
+    def __init__(self, cfg):
+        self.cfg = cfg
+        self.latest, self.t_latest = None, 0.0
+        self.wanted_until = 0.0
+        self.thread = None
+        self.error = None
+
+    def get(self):
+        self.wanted_until = time.time() + 8
+        if not (self.thread and self.thread.is_alive()):
+            self.thread = threading.Thread(target=self._run, daemon=True)
+            self.thread.start()
+        fresh = self.latest if time.time() - self.t_latest < 2 else None
+        return fresh, self.error
+
+    def _engineering(self, s, on):
+        with self.cfg.lock:
+            self.cfg._cmd(s, CMD_ENABLE, (1).to_bytes(2, "little"))
+            try:
+                self.cfg._cmd(s, CMD_ENG_ON if on else CMD_ENG_OFF)
+            finally:
+                self.cfg._cmd(s, CMD_END)
+
+    def _run(self):
+        s = None
+        try:
+            s = self.cfg._open()
+            self._engineering(s, True)
+            self.error = None
+            buf, last_on = b"", time.time()
+            while time.time() < self.wanted_until:
+                with self.cfg.lock:              # settings may be written meanwhile
+                    chunk = s.read(256)
+                buf += chunk
+                reports, buf = parse_reports(buf)
+                if reports:
+                    self.latest, self.t_latest = reports[-1], time.time()
+                    # back to basic reports (e.g. after saving settings) -> switch on again
+                    if "stufen_bewegung" not in reports[-1] and time.time() - last_on > 3:
+                        self._engineering(s, True)
+                        last_on = time.time()
+                elif not chunk:
+                    time.sleep(0.02)
+        except Exception as e:                   # noqa: BLE001
+            self.error = f"{type(e).__name__}: {e}"
+        finally:
+            if s is not None:
+                try:
+                    self._engineering(s, False)
+                except Exception:                # noqa: BLE001
+                    pass
+                try:
+                    s.close()
+                except Exception:                # noqa: BLE001
+                    pass

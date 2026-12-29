@@ -118,6 +118,7 @@ Alle Antworten sind JSON. Ist ein `token` gesetzt: Header `X-Token: …` oder `?
 | GET | `/api/events` | Liste der Ereignisse `{id, typ: bewegung\|zeitraffer, zeit, foto}` (neueste zuerst) |
 | GET | `/api/events/{id}.jpg` | Foto zu einem Ereignis |
 | POST | `/api/video` | Video auf Knopfdruck, Body `{"sekunden": 10}`; 409 wenn schon eins läuft |
+| GET | `/api/radar/live` | Live-Messwerte des Radars: Stärke je Entfernungsstufe (Bewegung/ruhend), Abstände, Zustand |
 | POST | `/api/update` | wie `pi update`: neueste Version holen, bei Änderung automatisch neu starten |
 | POST | `/api/restart` | Fanbox-Programm neu starten (wie `pi neustart`) |
 | GET | `/api/events/{id}.mp4` | Video zu einem Ereignis (falls `video: true`; `"laeuft"` = wird noch aufgenommen) |

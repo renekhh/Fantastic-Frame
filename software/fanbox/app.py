@@ -29,7 +29,7 @@ import config as C          # noqa: E402
 from led import fremde_ring_programme, LedService, EFFECTS          # noqa: E402
 from camera import CameraService             # noqa: E402
 from events import EventStore, ntfy_send, Radar   # noqa: E402
-from radar_config import RadarConfig, GATE_M     # noqa: E402
+from radar_config import RadarConfig, RadarLive, GATE_M     # noqa: E402
 import video as V                                # noqa: E402
 
 
@@ -38,7 +38,9 @@ class SimRadarConfig:
     error = None
 
     def __init__(self):
-        self.v = {"reichweite_m": 4.5, "bewegung_m": 4.5, "still_m": 4.5, "nachlauf_s": 5}
+        self.v = {"reichweite_m": 4.5, "bewegung_m": 4.5, "still_m": 4.5, "nachlauf_s": 5,
+                  "stufe_m": GATE_M, "schwelle_bewegung": [50, 50, 40, 30, 20, 15, 15, 15, 15],
+                  "schwelle_still": [0, 0, 40, 40, 30, 30, 20, 20, 20]}
 
     def read(self):
         return dict(self.v)
@@ -48,6 +50,22 @@ class SimRadarConfig:
         self.v.update(reichweite_m=round(g * GATE_M, 2), bewegung_m=round(g * GATE_M, 2),
                       still_m=round(g * GATE_M, 2), nachlauf_s=max(1, min(600, int(nachlauf_s))))
         return {"reichweite_m": self.v["reichweite_m"], "nachlauf_s": self.v["nachlauf_s"]}
+
+
+class SimRadarLive:
+    """Simulation: somebody walks slowly between 0.5 m and 5 m."""
+
+    def get(self):
+        import math
+        t = time.time()
+        pos = 2.75 + 2.25 * math.sin(t / 4)
+        mv = [max(0, min(100, int(90 * math.exp(-((g + 0.5) * GATE_M - pos) ** 2 / 0.6)) + 3)) for g in range(9)]
+        st = [max(0, min(100, int(30 * math.exp(-((g + 0.5) * GATE_M - 1.2) ** 2 / 0.4)) + 2)) for g in range(9)]
+        return {"zustand": 3, "zustand_text": "Bewegung + ruhende Person",
+                "bewegung_cm": int(pos * 100), "bewegung_staerke": max(mv),
+                "still_cm": 120, "still_staerke": max(st), "abstand_cm": int(pos * 100),
+                "stufen_bewegung": mv, "stufen_still": st}, None
+
 
 VERSION = "0.1.0"
 REPO = Path(__file__).resolve().parents[2]
@@ -106,6 +124,7 @@ class Fanbox:
         self.warm = False                   # camera kept running for the pre-roll
         self.radar = Radar(cfg["radar"]["gpio_out"], self.on_motion, sim=sim)
         self.radar_cfg = SimRadarConfig() if sim else RadarConfig(cfg["radar"].get("uart", "/dev/serial0"))
+        self.radar_live = SimRadarLive() if sim else RadarLive(self.radar_cfg)
         self.started = time.time()
         self.software = git_version()
         self.last_motion_photo = 0.0
@@ -400,6 +419,10 @@ def make_handler(box):
             if path == "/api/led":
                 return self._send(200, {**box.led.settings, "effekte": EFFECTS, "aufnahme": dict(box.led.rec),
                                         "presets": box.state.data["presets"]})
+            if path == "/api/radar/live":
+                data, err = box.radar_live.get()
+                return self._send(200, {"ok": data is not None, "daten": data, "person": box.radar.present,
+                                        "fehler": err or (None if data else "warte auf Daten vom Radar …")})
             if path == "/api/radar":
                 try:
                     return self._send(200, {"ok": True, **box.radar_cfg.read()})

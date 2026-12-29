@@ -378,3 +378,26 @@ def test_self_update_reports_no_change_on_up_to_date_repo(tmp_path, monkeypatch)
     subprocess.run(["git", "-C", str(up), "commit", "-qam", "zwei"], check=True)
     ok, info = A.self_update()
     assert ok and info["neu"] is True and info["aenderungen"] == ["zwei"]
+
+
+def test_radar_report_parsing_engineering_and_basic():
+    eng = bytes([0x01, 0xAA, 0x03]) + (230).to_bytes(2, "little") + bytes([65]) + \
+        (120).to_bytes(2, "little") + bytes([30]) + (230).to_bytes(2, "little") + \
+        bytes([8, 8]) + bytes(range(9)) + bytes(range(10, 19)) + bytes([0x55, 0x00])
+    basic = bytes([0x02, 0xAA, 0x01]) + (150).to_bytes(2, "little") + bytes([40]) + bytes(5) + bytes([0x55, 0x00])
+    pack = lambda b: RC.DATA_HEAD + len(b).to_bytes(2, "little") + b + RC.DATA_TAIL   # noqa: E731
+    stream = b"\x00junk" + pack(eng) + RC.frame(0x0161, b"\x00\x00") + pack(basic) + pack(eng)[:7]
+    reps, rest = RC.parse_reports(stream)
+    assert len(reps) == 2 and rest.startswith(RC.DATA_HEAD)
+    e, b = reps
+    assert e["zustand"] == 3 and e["bewegung_cm"] == 230 and e["still_staerke"] == 30
+    assert e["stufen_bewegung"] == list(range(9)) and e["stufen_still"] == list(range(10, 19))
+    assert b["zustand_text"] == "Bewegung" and "stufen_bewegung" not in b
+
+
+def test_radar_live_view_sim(server):
+    _, base = server
+    r = get(base + "/api/radar/live")
+    assert r["ok"] and len(r["daten"]["stufen_bewegung"]) == 9
+    cfg = get(base + "/api/radar")
+    assert len(cfg["schwelle_bewegung"]) == 9

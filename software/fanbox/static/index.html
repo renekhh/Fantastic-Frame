@@ -166,10 +166,19 @@ nav button.on{color:var(--acc)}
     <h2>Radar</h2>
     <p class="hint" id="radarCfgTxt">Lese Einstellungen …</p>
     <label>Reichweite: <b id="rwv">–</b></label>
-    <input type="range" id="rw" min="0.75" max="6" step="0.75" oninput="rwv.textContent=(+this.value).toLocaleString('de-DE')+' m'">
+    <input type="range" id="rw" min="0.75" max="6" step="0.75" oninput="rwv.textContent=(+this.value).toLocaleString('de-DE')+' m';if(rlTimer)rlDraw()">
     <label>Nachlaufzeit (so lange gilt „Person erkannt“ nach dem Verlassen): <b id="nlv">–</b></label>
     <input type="range" id="nl" min="1" max="120" step="1" oninput="nlv.textContent=this.value+' s'">
     <div class="row" style="margin-top:8px"><button class="acc" onclick="saveRadar()">Übernehmen</button><button onclick="loadRadar()">Neu lesen</button></div>
+    <button id="rlBtn" style="margin-top:10px;width:100%" onclick="toggleRadarLive()">📡 Live-Ansicht: was sieht das Radar?</button>
+    <div id="rlBox" style="display:none;margin-top:10px">
+      <p class="hint" id="rlTxt" style="margin:0 0 6px">Verbinde …</p>
+      <svg id="rlFan" viewBox="0 0 340 236" style="width:100%;display:block"></svg>
+      <div id="rlBars" style="font-size:12px;color:var(--mut)"></div>
+      <p class="hint" style="margin:8px 0 0">Das Radar misst nur die <b>Entfernung</b>, nicht die Richtung. Jeder Ring ist eine Entfernungsstufe (0,75 m).
+        <b style="color:#ff8a3d">Orange</b> = Bewegung, <b style="color:#4ea8ff">Blau</b> = ruhende Person (Atmen).
+        Weißer Rand = stark genug, zählt als „Person“. Die gestrichelte Linie ist die Reichweite vom Regler oben – schieb ihn und schau, wo sie liegt. Danach „Übernehmen“.</p>
+    </div>
   </div>
   <div class="card">
     <h2>Push aufs iPhone (ntfy)</h2>
@@ -501,7 +510,59 @@ function showRadar(r){
   if(r.nachlauf_s!=null){$('nl').value=r.nachlauf_s;$('nlv').textContent=r.nachlauf_s+' s'}
   $('radarCfgTxt').textContent='Aktuell im Radar gespeichert: '+r.reichweite_m.toLocaleString('de-DE')+' m Reichweite, '+(r.nachlauf_s!=null?r.nachlauf_s+' s Nachlauf':'');
 }
-function loadRadar(){get('/api/radar').then(showRadar)}
+function loadRadar(){get('/api/radar').then(r=>{if(r.ok)radarCfg=r;showRadar(r)})}
+// --- radar live view: signal strength per distance gate
+let radarCfg=null,rlTimer=null,rlData=null;
+function toggleRadarLive(){
+  const on=!rlTimer;$('rlBox').style.display=on?'block':'none';
+  $('rlBtn').textContent=on?'📡 Live-Ansicht schließen':'📡 Live-Ansicht: was sieht das Radar?';
+  if(on){if(!radarCfg)loadRadar();rlPoll();rlTimer=setInterval(rlPoll,350)}else{clearInterval(rlTimer);rlTimer=null}
+}
+function rlPoll(){
+  if(document.hidden)return;
+  get('/api/radar/live').then(r=>{
+    if(!r.ok){$('rlTxt').textContent=(r.fehler||'keine Daten')+' – sind TX/RX an Pin 10/8 angeschlossen?';rlData=null;rlDraw();return}
+    rlData=r.daten;const d=r.daten,m=v=>(v/100).toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2})+' m';
+    const parts=[];
+    if(d.zustand&1)parts.push('Bewegung in '+m(d.bewegung_cm)+' (Stärke '+d.bewegung_staerke+')');
+    if(d.zustand&2)parts.push('ruhende Person in '+m(d.still_cm)+' (Stärke '+d.still_staerke+')');
+    $('rlTxt').innerHTML=(r.person?'<b style="color:#3ccf7a">● Person erkannt</b> · ':'<b>○ frei</b> · ')+(parts.join(' · ')||'niemand');
+    rlDraw();
+  }).catch(()=>{$('rlTxt').textContent='Fanbox nicht erreichbar'});
+}
+function rlBand(cx,cy,r1,r2,a0,a1){
+  const P=(r,a)=>[cx+r*Math.sin(a),cy-r*Math.cos(a)].map(v=>v.toFixed(1)).join(' ');
+  return `M${P(r2,a0)} A${r2} ${r2} 0 0 1 ${P(r2,a1)} L${P(r1,a1)} `+(r1>0?`A${r1} ${r1} 0 0 0 ${P(r1,a0)}`:'')+'Z';
+}
+function rlDraw(){
+  const G=9,cx=170,cy=226,k=24,a0=-Math.PI/3,a1=Math.PI/3,step=(radarCfg&&radarCfg.stufe_m)||0.75;
+  const range=+$('rw').value||(radarCfg?radarCfg.reichweite_m:6),rg=Math.round(range/step);
+  const mv=(rlData&&rlData.stufen_bewegung)||[],st=(rlData&&rlData.stufen_still)||[];
+  const tm=(radarCfg&&radarCfg.schwelle_bewegung)||[],ts=(radarCfg&&radarCfg.schwelle_still)||[];
+  let svg='';
+  for(let g=0;g<G;g++){
+    const r1=g*k,r2=(g+1)*k,out=g>=rg;
+    svg+=`<path d="${rlBand(cx,cy,r1,r2,a0,a1)}" fill="${out?'#16181d':'#1f242d'}" stroke="#2c323d"/>`;
+    const e1=mv[g]||0,e2=st[g]||0,hit=!out&&((tm[g]>0&&e1>=tm[g])||(ts[g]>0&&e2>=ts[g]));
+    if(e2)svg+=`<path d="${rlBand(cx,cy,r1,r2,a0,a1)}" fill="#4ea8ff" fill-opacity="${(e2/100*.9).toFixed(2)}"/>`;
+    if(e1)svg+=`<path d="${rlBand(cx,cy,r1,r2,a0,a1)}" fill="#ff8a3d" fill-opacity="${(e1/100*.9).toFixed(2)}"/>`;
+    if(hit)svg+=`<path d="${rlBand(cx,cy,r1+1,r2-1,a0,a1)}" fill="none" stroke="#fff" stroke-width="2"/>`;
+  }
+  for(let mtr=1.5;mtr<=6;mtr+=1.5){const r=mtr/step*k;svg+=`<text x="${cx+r*Math.sin(a1)+4}" y="${cy-r*Math.cos(a1)+4}" fill="#8a91a0" font-size="10">${mtr.toLocaleString('de-DE')} m</text>`}
+  const rr=rg*k;
+  svg+=`<path d="M${(cx+rr*Math.sin(a0)).toFixed(1)} ${(cy-rr*Math.cos(a0)).toFixed(1)} A${rr} ${rr} 0 0 1 ${(cx+rr*Math.sin(a1)).toFixed(1)} ${(cy-rr*Math.cos(a1)).toFixed(1)}" fill="none" stroke="#ffd23f" stroke-width="2" stroke-dasharray="6 4"/>`;
+  svg+=`<text x="${cx}" y="${Math.max(12,cy-rr-5)}" fill="#ffd23f" font-size="11" text-anchor="middle">Reichweite ${range.toLocaleString('de-DE')} m</text>`;
+  svg+=`<rect x="${cx-9}" y="${cy-4}" width="18" height="8" rx="2" fill="#3a6fd8"/><text x="${cx}" y="${cy-8}" fill="#8a91a0" font-size="9" text-anchor="middle">Fanbox</text>`;
+  $('rlFan').innerHTML=svg;
+  const bar=(v,t,c)=>`<span style="position:relative;flex:1;height:9px;background:#22262e;border-radius:4px;overflow:hidden">`+
+    `<span style="position:absolute;left:0;top:0;bottom:0;width:${v||0}%;background:${c}"></span>`+
+    (t>0?`<span style="position:absolute;top:0;bottom:0;left:${t}%;width:2px;background:#fff"></span>`:'')+`</span>`;
+  let rows='';
+  for(let g=0;g<G;g++){const f=v=>v.toLocaleString('de-DE',{maximumFractionDigits:2});
+    rows+=`<div style="display:flex;gap:6px;align-items:center;margin:3px 0;opacity:${g>=rg?.45:1}"><span style="width:78px">${f(g*step)}–${f((g+1)*step)} m</span>${bar(mv[g],tm[g],'#ff8a3d')}${bar(st[g],ts[g],'#4ea8ff')}</div>`}
+  $('rlBars').innerHTML='<div style="display:flex;gap:6px;margin-top:6px"><span style="width:78px"></span><span style="flex:1">Bewegung</span><span style="flex:1">ruhend</span></div>'+rows+
+    '<div style="margin-top:4px">Weißer Strich = ab dieser Stärke zählt es als Person.</div>';
+}
 function saveRadar(){post('/api/radar',{reichweite_m:+$('rw').value,nachlauf_s:+$('nl').value}).then(r=>{
   if(r.ok){toast('Radar eingestellt: '+r.reichweite_m.toLocaleString('de-DE')+' m');loadRadar()}else toast('Fehler: '+r.fehler)})}
 
