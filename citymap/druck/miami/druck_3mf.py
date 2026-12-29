@@ -12,7 +12,7 @@ from manifold3d import Manifold, CrossSection
 karte,ziel=sys.argv[1:3]; m=json.load(open(karte)); R=113.0; H=.2; BASIS=1.6
 # Reihenfolge = Werkzeugplatz (Hexcodes laut Hersteller-Tabelle)
 FARBE=dict(schwarz=('PLA Basic Black','000000'),haus=('PLA Matte Latte Brown','D3B7A7'),creme=('PLA Matte Desert Tan','E8DBB7'),gruen=('PLA Basic Bambu Green','00AE42'),
-           tuerkis=('PLA Basic Turquoise','00B1B7'),pink=('PLA Basic Hot Pink','F5547C'),gold=('PLA Basic Gold','E4BD68'))
+           tuerkis=('PLA Basic Turquoise','00B1B7'),pink=('PLA Basic Hot Pink','F5547C'),gold=('PLA Matte Lemon Yellow','F7D959'))
 W3=os.environ.get('WASSER')=='3'; PROBE='PROBE' in os.environ; TIEF=.4      # TIEF = Dicke des Turquoise über Schwarz (zwei Schichten)
 if W3 or PROBE: FARBE={('eis' if k=='haus' else k):(('PLA Matte Ice Blue','A3D8E1') if k=='haus' else v) for k,v in FARBE.items()}
 WZ=7; FIL=[(k,*v) for k,v in FARBE.items()]; nr={k:i for i,k in enumerate(FARBE,1)}

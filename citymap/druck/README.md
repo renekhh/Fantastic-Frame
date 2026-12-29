@@ -61,7 +61,7 @@ Erzeugt aus dem STL-Export: `python3 druck/druck3mf.py hamburg_detail.json model
 | 4 | PLA Basic Bambu Green | Parks |
 | 5 | PLA Basic Turquoise | Wasser und Grundplatte |
 | 6 | PLA Basic Hot Pink | Sonne, Art-déco-Häuser |
-| 7 | PLA Basic Gold | Strand, Lichtstreifen in der Sonne |
+| 7 | PLA Matte Lemon Yellow | Strand, Lichtstreifen in der Sonne |
 
 Neu erzeugen (in `druck/miami`):
 
