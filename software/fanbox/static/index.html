@@ -526,7 +526,7 @@ function rlPoll(){
     const parts=[];
     if(d.zustand&1)parts.push('Bewegung in '+m(d.bewegung_cm)+' (Stärke '+d.bewegung_staerke+')');
     if(d.zustand&2)parts.push('ruhende Person in '+m(d.still_cm)+' (Stärke '+d.still_staerke+')');
-    $('rlTxt').innerHTML=(r.person?'<b style="color:#3ccf7a">● Person erkannt</b> · ':'<b>○ frei</b> · ')+(parts.join(' · ')||'niemand');
+    $('rlTxt').innerHTML=(r.person?'<b style="color:#3ccf7a">● Person erkannt</b> · ':'<b>○ frei</b> · ')+(parts.join(' · ')||'niemand')+(d.hinweis?'<br><span style="color:#ffd23f">⚠ '+d.hinweis+'</span>':'');
     rlDraw();
   }).catch(()=>{$('rlTxt').textContent='Fanbox nicht erreichbar'});
 }
@@ -537,7 +537,12 @@ function rlBand(cx,cy,r1,r2,a0,a1){
 function rlDraw(){
   const G=9,cx=170,cy=226,k=24,a0=-Math.PI/3,a1=Math.PI/3,step=(radarCfg&&radarCfg.stufe_m)||0.75;
   const range=+$('rw').value||(radarCfg?radarCfg.reichweite_m:6),rg=Math.round(range/step);
-  const mv=(rlData&&rlData.stufen_bewegung)||[],st=(rlData&&rlData.stufen_still)||[];
+  let mv=(rlData&&rlData.stufen_bewegung)||[],st=(rlData&&rlData.stufen_still)||[];
+  if(rlData&&!rlData.stufen_bewegung){   // basic data only: light up the ring at the measured distance
+    const gi=cm=>Math.min(G-1,Math.floor(cm/(step*100)));mv=[];st=[];
+    if(rlData.zustand&1)mv[gi(rlData.bewegung_cm)]=rlData.bewegung_staerke;
+    if(rlData.zustand&2)st[gi(rlData.still_cm)]=rlData.still_staerke;
+  }
   const tm=(radarCfg&&radarCfg.schwelle_bewegung)||[],ts=(radarCfg&&radarCfg.schwelle_still)||[];
   let svg='';
   for(let g=0;g<G;g++){

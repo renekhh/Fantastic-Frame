@@ -167,6 +167,7 @@ class RadarLive:
         self.wanted_until = 0.0
         self.thread = None
         self.error = None
+        self.hint = None          # e.g. radar sends, but does not take commands (RX line)
 
     def get(self):
         self.wanted_until = time.time() + 8
@@ -174,7 +175,9 @@ class RadarLive:
             self.thread = threading.Thread(target=self._run, daemon=True)
             self.thread.start()
         fresh = self.latest if time.time() - self.t_latest < 2 else None
-        return fresh, self.error
+        if fresh is not None:
+            return dict(fresh, hinweis=self.hint), None
+        return None, self.error
 
     def _engineering(self, s, on):
         with self.cfg.lock:
@@ -184,13 +187,25 @@ class RadarLive:
             finally:
                 self.cfg._cmd(s, CMD_END)
 
+    def _try_engineering(self, s):
+        try:
+            self._engineering(s, True)
+            self.hint = None
+            return True
+        except Exception as e:                   # noqa: BLE001
+            # the report stream (radar TX -> Pi) may still work: show at least that
+            self.hint = ("Nur Grunddaten: das Radar sendet, nimmt aber keine Befehle an "
+                         f"({type(e).__name__}). Leitung Pi Pin 8 -> RX am Radar pruefen.")
+            return False
+
     def _run(self):
         s = None
         try:
             s = self.cfg._open()
-            self._engineering(s, True)
             self.error = None
-            buf, last_on = b"", time.time()
+            buf, last_on = b"", 0.0
+            eng_ok = self._try_engineering(s)
+            last_on = time.time()
             while time.time() < self.wanted_until:
                 with self.cfg.lock:              # settings may be written meanwhile
                     chunk = s.read(256)
@@ -198,9 +213,10 @@ class RadarLive:
                 reports, buf = parse_reports(buf)
                 if reports:
                     self.latest, self.t_latest = reports[-1], time.time()
-                    # back to basic reports (e.g. after saving settings) -> switch on again
-                    if "stufen_bewegung" not in reports[-1] and time.time() - last_on > 3:
-                        self._engineering(s, True)
+                    # back to basic reports (e.g. after saving settings) -> switch on again;
+                    # if the radar does not answer at all, only retry every 30 s
+                    if "stufen_bewegung" not in reports[-1] and time.time() - last_on > (3 if eng_ok else 30):
+                        eng_ok = self._try_engineering(s)
                         last_on = time.time()
                 elif not chunk:
                     time.sleep(0.02)

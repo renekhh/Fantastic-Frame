@@ -401,3 +401,34 @@ def test_radar_live_view_sim(server):
     assert r["ok"] and len(r["daten"]["stufen_bewegung"]) == 9
     cfg = get(base + "/api/radar")
     assert len(cfg["schwelle_bewegung"]) == 9
+
+
+class SendOnlyRadar:
+    """Radar whose RX line is broken: it keeps sending basic reports, never answers commands."""
+    frame = RC.DATA_HEAD + b"\x0d\x00" + bytes([0x02, 0xAA, 0x01]) + (150).to_bytes(2, "little") + \
+        bytes([40]) + bytes(5) + bytes([0x55, 0x00]) + RC.DATA_TAIL
+
+    def reset_input_buffer(self):
+        pass
+
+    def write(self, data):
+        pass
+
+    def read(self, n):
+        time.sleep(0.05)
+        return self.frame
+
+    def close(self):
+        pass
+
+
+def test_radar_live_shows_basic_data_when_commands_fail():
+    live = RC.RadarLive(RC.RadarConfig(opener=SendOnlyRadar))
+    t0 = time.time()
+    data = None
+    while time.time() - t0 < 6 and data is None:
+        data, err = live.get()
+        time.sleep(0.2)
+    assert data and data["bewegung_cm"] == 150 and "stufen_bewegung" not in data
+    assert "Pin 8" in data["hinweis"]
+    live.wanted_until = 0
