@@ -729,6 +729,11 @@ function setLmGeo(id){
   const g = byId[id].build(MAP.lmfoot[id]); g.userData={id,key}; g.traverse(o=>o.userData.id=id);
   objs[id]=g; world.add(g);
 }
+// Wahrzeichen ganz auf der Karte halten, sonst schneidet der Rand sie ab und sie stoßen an den Rahmen
+function imRahmen(g,s){
+  g.updateMatrixWorld(true); const b=new THREE.Box3().setFromObject(g), G=PLATE/2-RAND, schub=(a,z)=>a<-G ? -G-a : z>G ? G-z : 0;
+  s.x+=schub(b.min.x,b.max.x); s.y-=schub(b.min.z,b.max.z); g.position.set(s.x,0,-s.y);
+}
 function apply(){
   if (!MAP) return;
   Q = (MESH[state.mesh]||MESH.normal)[1];
@@ -747,7 +752,7 @@ function apply(){
     if (on) setLmGeo(l.id);
     if (objs[l.id]) objs[l.id].visible = on;
     if (lmHidden[l.id]) lmHidden[l.id].visible = !on;
-    if (on){ const s=L[l.id], g=objs[l.id]; g.position.set(s.x,0,-s.y); g.rotation.y = s.rot*Math.PI/180; }
+    if (on){ const s=L[l.id], g=objs[l.id]; g.position.set(s.x,0,-s.y); g.rotation.y = s.rot*Math.PI/180; imRahmen(g,s); }
   }
   const white = state.lmc==='weiss';
   for (const [k,m] of Object.entries(M)){
@@ -851,7 +856,23 @@ async function load(file){
   const res=await fetch(file); const total=+res.headers.get('content-length')||0; const rd=res.body.getReader(); const parts=[]; let got=0;
   for(;;){ const {done,value}=await rd.read(); if(done) break; parts.push(value); got+=value.length; const el=$('load'); if(el) el.textContent=`Lade Karte … ${total?Math.round(got/total*100)+' %':Math.round(got/1024)+' KB'}`; }
   const buf=new Uint8Array(got); let o=0; for(const p of parts){ buf.set(p,o); o+=p.length; }
-  return cache[file]=JSON.parse(new TextDecoder().decode(buf));
+  return cache[file]=randSauber(JSON.parse(new TextDecoder().decode(buf)));
+}
+// Kein halbes Haus am Rahmen: Was der Kartenrand anschneidet, fällt weg. Fast vollständige große Häuser bleiben und enden RAND mm vor der Kante.
+const RAND = 1.2;
+function randSauber(m){
+  const E=PLATE/2-0.3, G=PLATE/2-RAND, fl=r=>{ let a=0; for(let i=0,n=r.length;i<n;i+=2) a+=r[i]*r[(i+3)%n]-r[(i+2)%n]*r[i+1]; return Math.abs(a/2); };
+  const stutz=r=>{ let p=[]; for(let i=0;i<r.length;i+=2) p.push([r[i],r[i+1]]);
+    for (const [k,v] of [[0,1],[0,-1],[1,1],[1,-1]]){ const q=[]; p.forEach((a,i)=>{ const b=p[(i+1)%p.length], ia=v*a[k]<=G, ib=v*b[k]<=G; if(ia) q.push(a); if(ia!==ib){ const t=(v*G-a[k])/(b[k]-a[k]); q.push([a[0]+(b[0]-a[0])*t, a[1]+(b[1]-a[1])*t]); } }); p=q; }
+    return p.flat(); };
+  m.buildings = m.buildings.filter(b=>{ if (b.lm) return true;
+    const r=b.r[0], n=r.length; let U=0, K=0;
+    for (let i=0;i<n;i+=2){ const x=r[i],y=r[i+1],u=r[(i+2)%n],v=r[(i+3)%n],L=Math.hypot(u-x,v-y); U+=L; if ((Math.abs(x)>E&&Math.abs(u)>E&&x*u>0)||(Math.abs(y)>E&&Math.abs(v)>E&&y*v>0)) K+=L; }
+    if (!r.some(v=>Math.abs(v)>G)) return true;
+    const a=fl(r), rest=fl(stutz(r)), halb=r.some(v=>Math.abs(v)>E);
+    if (halb ? a<30||K>0.2*U : rest<4||rest<0.6*a) return false;   // angeschnitten oder nur nah am Rand
+    b.r=b.r.map(stutz).filter(q=>q.length>=6); return b.r.length>0; });
+  return m;
 }
 // Farben und Klangfläche gelten je Motiv (Hafen, Volkspark, St. Pauli): jeder Rahmen behält seine eigene Einstellung
 const LOOK0 = {frame:'schwarz', style:'papier', lmc:'bunt', stoff:'farbig', open:'zu', halt:'gitter'};

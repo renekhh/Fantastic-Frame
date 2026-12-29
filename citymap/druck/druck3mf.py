@@ -1,9 +1,9 @@
 """STL aus dem Konfigurator → einfarbige Druckdatei (3MF für Bambu Studio, P3C), Straßen leicht vertieft, damit man sie ohne zweite Farbe sieht.
-Aufruf: python3 druck/druck3mf.py karte.json modell.stl ziel.3mf "Titel" [--werkzeug 3] [--strasse 0.6]
+Aufruf: python3 druck/druck3mf.py karte.json modell.stl ziel.3mf "Titel" [--werkzeug 3] [--strasse 0.6] [--luft 0.2]
 Braucht: pip install manifold3d numpy. Die Rollen liegen wie beim Teststück in viertel/druck: 1 Black, 2 Gray, 3 Jade White, 4 Bambu Green, 5 Cyan (PLA Basic)."""
 import argparse,json,math,os,zipfile,numpy as np
 from manifold3d import Manifold,Mesh,CrossSection,OpType,JoinType
-a=argparse.ArgumentParser(); a.add_argument('karte'); a.add_argument('stl'); a.add_argument('ziel'); a.add_argument('titel'); a.add_argument('--werkzeug',type=int,default=3); a.add_argument('--strasse',type=float,default=.6); a=a.parse_args()
+a=argparse.ArgumentParser(); a.add_argument('karte'); a.add_argument('stl'); a.add_argument('ziel'); a.add_argument('titel'); a.add_argument('--werkzeug',type=int,default=3); a.add_argument('--strasse',type=float,default=.6); a.add_argument('--luft',type=float,default=.2,help='mm je Seite'); a=a.parse_args()
 SOCKEL=1.6; ROLLEN=[('PLA Basic Black','000000'),('PLA Basic Gray','8E9089'),('PLA Basic Jade White','FFFFFF'),('PLA Basic Bambu Green','00AE42'),('PLA Basic Cyan','0086D6')]
 karte=json.load(open(a.karte)); d=np.frombuffer(open(a.stl,'rb').read()[84:],dtype=np.dtype([('n','<f4',3),('v','<f4',(3,3)),('x','<u2')]))
 v,i=np.unique(d['v'].reshape(-1,3),axis=0,return_inverse=True); k=Manifold(Mesh(v.astype(np.float32),i.reshape(-1,3).astype(np.uint32))); assert not k.is_empty(),k.status(); vorher=k.volume()
@@ -19,7 +19,9 @@ if a.strasse:
             Q+=[CrossSection.circle(w,16).translate(tuple(b)) for b in p]
     # nicht unter Häusern und nicht auf schmalen Stegen: die bleiben 1,6 mm stark
     rille=CrossSection.batch_boolean(Q,OpType.Add)-k.slice(SOCKEL+.1).offset(.25,JoinType.Miter); rille=rille^k.slice(SOCKEL-.1).offset(-.8,JoinType.Miter); rille=rille.offset(-.35,JoinType.Round).offset(.35,JoinType.Round).simplify(.02)
+    rille=CrossSection.batch_boolean([q for q in rille.decompose() if q.area()>25],OpType.Add)   # kurze Reste sehen wie Fehler aus
     k=k-rille.extrude(1).translate((0,0,SOCKEL-a.strasse)); print('Straßen: %.0f mm² um %.1f mm vertieft'%(rille.area(),a.strasse))
+L=karte['plate']/2-a.luft; k=k^Manifold.cube((2*L,2*L,400)).translate((-L,-L,0))   # Luft zum Rahmen: dessen Öffnung ist nur 226,46 mm
 teile=k.decompose(); k=max(teile,key=lambda t:t.volume()); weg=vorher and sum(t.volume() for t in teile)-k.volume()
 q=k.to_mesh(); v=np.round(q.vert_properties[:,:3],4); t=q.tri_verts; b=k.bounding_box(); w=a.werkzeug; n,_=ROLLEN[w-1]
 print('Werkzeug %d %s: %.1f × %.1f × %.1f mm, %d Dreiecke, voll %.0f g, lose Krümel weggelassen: %d (%.3f mm³), %s'%(w,n,b[3]-b[0],b[4]-b[1],b[5]-b[2],len(t),k.volume()/1000*1.26,len(teile)-1,weg,k.status()))

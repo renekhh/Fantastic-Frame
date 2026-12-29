@@ -205,3 +205,9 @@ Kartendaten © OpenStreetMap-Mitwirkende, ODbL – die Quellenangabe muss auch a
 
 Im Motiv „Hafen & City“ ist der Rasen geschlossen: eine 0,6 mm hohe Platte, die Linien sind 0,6 mm breite Fugen. In „St. Pauli & DOM“
 bleibt das Feld offen, weil dort der Lautsprecher dahinter liegt, ebenso im Volksparkstadion.
+
+## Rand
+
+Kein halbes Haus am Rahmen: Was der Kartenrand anschneidet, fällt beim Laden weg; große, fast vollständige Häuser bleiben und enden 1,2 mm vor
+der Kante. Wahrzeichen bleiben ganz auf der Karte. Gilt für alle Motive, in Vorschau und STL. `druck3mf.py` macht die Karte 226,0 mm groß,
+weil die Öffnung des Rahmens nur 226,46 mm misst.
