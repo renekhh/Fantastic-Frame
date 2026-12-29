@@ -47,3 +47,29 @@ Benötigt `pip install shapely manifold3d trimesh`.
 Steg 2,4 mm (Löcher 1,0 mm), Höhe 0,6 mm, Netz Fein. Eine Rolle Jade White (Werkzeug 3), 226,0 × 226,0 × 43,4 mm, ohne Stützen.
 Blau und Grün kommen vom bedruckten Stoff dahinter. Die Straßen sind 0,6 mm vertieft, weil sie sonst einfarbig nicht zu sehen wären.
 Erzeugt aus dem STL-Export: `python3 druck/druck3mf.py hamburg_detail.json modell.stl druck/hafen_city_weiss.3mf "Hafen City weiß"`.
+
+## Miami Beach in sieben Farben
+
+`miami/miami_beach_7_farben.3mf`: „Echte Karte nah“ (1:20.700) mit echten Gebäudehöhen, für den P3C mit 7 Werkzeugen, ohne Pause zum Spulenwechsel.
+226,0 × 226,0 × 22,4 mm, 0,2-mm-Schichten, ohne Stützen. Die Grundplatte ist geschlossen (keine Öffnung vor dem Lautsprecher).
+
+| Werkzeug | Filament | Wofür |
+|---|---|---|
+| 1 | PLA Basic Black | Konturen, Palmen, Grund unter der Stadt |
+| 2 | PLA Matte Latte Brown | Häuser |
+| 3 | PLA Matte Desert Tan | Straßen, Schrift, Boot, Pier, Wellenlinien |
+| 4 | PLA Basic Bambu Green | Parks |
+| 5 | PLA Basic Turquoise | Wasser und Grundplatte |
+| 6 | PLA Basic Hot Pink | Sonne, Art-déco-Häuser |
+| 7 | PLA Basic Gold | Strand, Lichtstreifen in der Sonne |
+
+Neu erzeugen (in `druck/miami`):
+
+```bash
+python3 osm_laden.py 25.7545 -80.1735 25.8185 -80.1035 osm
+python3 hoehen.py osm karte_flach.json karte.json
+python3 druck_3mf.py karte.json miami_beach_7_farben.3mf
+```
+
+`karte.json` ist zugleich `miami_ausschnitt.json` in der Ansicht. Höhen: OpenStreetMap, 0,15 mm je Meter (3,1-fach überhöht); fehlt der Wert, zählt das Mittel der Nachbarn.
+Häuser schmaler als die Düse gehen in der mittleren Höhe ihres Blocks auf. Kartendaten © OpenStreetMap-Mitwirkende (ODbL).
