@@ -17,8 +17,8 @@ auf das Fanbox-Fenster angepasst und mit Öffnung für die Kamera.
 
 | Teil | Farbe |
 |---|---|
-| Wellen (blau) | Dunkelblau |
-| Signatur RK (weiss) | Weiß – liegt wie Schnee auf der untersten linken Welle, ca. 15 × 12 mm, 0,6 mm erhaben, folgt der Schräge der Welle |
+| Wellen (schwarz) | Schwarz – wie das Original: Bambu PLA Basic Black |
+| Signatur RK (weiss) | Weiß – wie der Schnee im Original: Bambu PLA Matte White; liegt wie Schnee auf der untersten linken Welle, ca. 15 × 12 mm, 0,6 mm erhaben, folgt der Schräge der Welle |
 
 Vorschau: `vorschau_3d.png`, `vorschau_signatur.png`.
 

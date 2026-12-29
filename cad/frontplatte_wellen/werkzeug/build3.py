@@ -73,7 +73,7 @@ body = plate
 sig3d = (plate.translate((0, 0, SIG_T)) - plate) ^ sig_cs.extrude(20).translate((0, 0, -5))
 for name, M in (("body", body), ("sig", sig3d)):
     print(name, "volume cm3", round(M.volume() / 1000, 2), "status", M.status())
-meshes = {"Wellen (blau)": to_trimesh(body), "Signatur RK (weiss)": to_trimesh(sig3d)}
+meshes = {"Wellen (schwarz)": to_trimesh(body), "Signatur RK (weiss)": to_trimesh(sig3d)}
 sc = trimesh.Scene()
 for k, v in meshes.items():
     sc.add_geometry(v, node_name=k, geom_name=k)

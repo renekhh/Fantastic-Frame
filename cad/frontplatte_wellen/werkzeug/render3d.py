@@ -30,10 +30,10 @@ nx, ny, nz = -gx, gy, np.ones_like(Z); nn = np.sqrt(nx ** 2 + ny ** 2 + nz ** 2)
 L = np.array([-0.45, 0.55, 0.7]); L /= np.linalg.norm(L)
 dif = np.clip((nx * L[0] + ny * L[1] + nz * L[2]) / nn, 0, 1)
 Hv = np.array([-0.2, -0.75, 0.62]); Hv = L + Hv / np.linalg.norm(Hv); Hv /= np.linalg.norm(Hv)
-spec = np.clip((nx * Hv[0] + ny * Hv[1] + nz * Hv[2]) / nn, 0, 1) ** 40
-blue = np.array([28, 62, 128]) / 255; white = np.array([240, 240, 235]) / 255
+spec = np.clip((nx * Hv[0] + ny * Hv[1] + nz * Hv[2]) / nn, 0, 1) ** 10
+blue = np.array([22, 22, 24]) / 255; white = np.array([240, 240, 235]) / 255
 alb = np.where(snow[..., None] | sg[..., None], white, blue)
-col = alb * (0.35 + 0.75 * dif[..., None]) + 0.18 * spec[..., None]
+col = alb * (0.45 + 0.9 * dif[..., None]) + 0.32 * spec[..., None]
 col[R < HOLE_D / 2] = 0.03
 col[cone & (R >= HOLE_D / 2)] *= 0.5
 def render(fname, xr, yr, tilt_deg, zex, W):
@@ -58,7 +58,7 @@ def render(fname, xr, yr, tilt_deg, zex, W):
         blk[m] = cc_[m]
         if i == nr - 1:                                        # front edge of the plate
             side = m & (rows[lo_:hi_] > yt[None] + 1)
-            blk[side] = np.array([20, 45, 95]) / 255 * 0.8
+            blk[side] = np.array([12, 12, 13]) / 255
         img[lo_:hi_] = blk
     im = Image.fromarray((np.clip(img, 0, 1) * 255).astype(np.uint8))
     im = im.resize((W, int(Hpx * W / ncol)), Image.LANCZOS)
