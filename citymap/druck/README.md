@@ -73,3 +73,15 @@ python3 druck_3mf.py karte.json miami_beach_7_farben.3mf
 
 `karte.json` ist zugleich `miami_ausschnitt.json` in der Ansicht. Höhen: OpenStreetMap, 0,15 mm je Meter (3,1-fach überhöht); fehlt der Wert, zählt das Mittel der Nachbarn.
 Häuser schmaler als die Düse gehen in der mittleren Höhe ihres Blocks auf. Kartendaten © OpenStreetMap-Mitwirkende (ODbL).
+
+### Variante mit drei Wassertönen
+
+`miami/miami_beach_3_wassertoene.3mf`: gleiche Karte, Platz 2 ist PLA Matte Ice Blue statt Latte Brown. Häuser und Straßen sind beide Desert Tan,
+getrennt durch eine 0,7 mm breite schwarze Kontur. Wasser: tief = 0,4 mm Turquoise über Schwarz, mittel = Turquoise deckend, flach = Ice Blue.
+Wie dunkel das tiefe Wasser wird, ist geschätzt. `miami/probe_wasser.3mf` (100 × 20 × 1,6 mm) zeigt von links nach rechts 1, 2, 3, 4 und 6 Schichten Turquoise über Schwarz;
+die passende Dicke kommt in `druck_3mf.py` nach `TIEF` (Schichten × 0,2 mm).
+
+```bash
+WASSER=3 python3 druck_3mf.py karte.json miami_beach_3_wassertoene.3mf
+PROBE=1 python3 druck_3mf.py karte.json probe_wasser.3mf
+```

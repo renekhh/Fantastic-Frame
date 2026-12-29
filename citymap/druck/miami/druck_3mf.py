@@ -1,5 +1,7 @@
 """Miami Beach als 3MF für Bambu Studio (P3C mit 7 Werkzeugen): sieben Filamente fest geladen, keine Pause zum Spulenwechsel.
 Aufruf: python3 druck_3mf.py karte.json ziel.3mf [farben.json für die Vorschau]
+WASSER=3 davor: drei Wassertöne (tief = dünnes Turquoise über Schwarz, mittel = dickes Turquoise, flach = Ice Blue), Häuser in der Straßenfarbe.
+PROBE=1 davor: nur ein Streifen 100 × 20 mm mit 1, 2, 3, 4 und 6 Schichten Turquoise über Schwarz.
 Alle Höhen liegen auf dem 0,2-mm-Raster, die Farben überlappen sich nicht. Kante 226,0 mm (Rahmenöffnung 226,46 mm)."""
 import sys, os, json, zipfile, numpy as np
 from shapely.geometry import Polygon, box
@@ -11,8 +13,11 @@ karte,ziel=sys.argv[1:3]; m=json.load(open(karte)); R=113.0; H=.2; BASIS=1.6
 # Reihenfolge = Werkzeugplatz (Hexcodes laut Hersteller-Tabelle)
 FARBE=dict(schwarz=('PLA Basic Black','000000'),haus=('PLA Matte Latte Brown','D3B7A7'),creme=('PLA Matte Desert Tan','E8DBB7'),gruen=('PLA Basic Bambu Green','00AE42'),
            tuerkis=('PLA Basic Turquoise','00B1B7'),pink=('PLA Basic Hot Pink','F5547C'),gold=('PLA Basic Gold','E4BD68'))
+W3=os.environ.get('WASSER')=='3'; PROBE='PROBE' in os.environ; TIEF=.4      # TIEF = Dicke des Turquoise über Schwarz (zwei Schichten)
+if W3 or PROBE: FARBE={('eis' if k=='haus' else k):(('PLA Matte Ice Blue','A3D8E1') if k=='haus' else v) for k,v in FARBE.items()}
 WZ=7; FIL=[(k,*v) for k,v in FARBE.items()]; nr={k:i for i,k in enumerate(FARBE,1)}
 ZU=dict(flach2='tuerkis',flach1='tuerkis',sand='gold',sockel='schwarz',park='gruen',block='haus',block2='haus',pink='pink',strasse='creme',tinte='schwarz',creme='creme',schaum='creme',weiss='creme',sonne='pink',sonne2='gold')
+if W3 or PROBE: ZU.update(kontur='schwarz',flach1='eis',block='creme',block2='creme')
 platte=box(-R,-R,R,R); r2=lambda h:min(4.0,round(round(h/H+1e-6)*H,2))   # Bildteile höchstens 4,0: bündig mit der Rahmenkante; nur Häuser ragen darüber hinaus
 def flaeche(polys,o=(0,0)):
     g=unary_union([Polygon(np.array(p[0]).reshape(-1,2)+o,[np.array(r).reshape(-1,2)+o for r in p[1:]]).buffer(0) for p in polys]); return g.intersection(platte)
@@ -27,15 +32,23 @@ def rand(n,g):
         elif q.area>4: out.append(oeffnen(q,.5))
     return unary_union(out)
 L=[(l['m'],rand(l['m'],oeffnen(flaeche(l['p']),.17)),0,round(round(l['h']/H+1e-6)*H,2)) for l in m['layers'] if l['p']]
+if W3:      # Häuser und Straßen haben denselben Ton: deshalb eine druckbare schwarze Kontur (0,7 mm) neben jeder Straße, knapp unter Straßenhöhe
+    weg=unary_union([g for n,g,_,_ in L if n=='strasse']); saum=weg.buffer(.7,join_style=2,mitre_limit=2); grund=unary_union([g for n,g,_,_ in L if n=='sockel'])
+    L=[(n,oeffnen(g.difference(saum),.25) if n in('block','block2','pink','park') else g,a,b) for n,g,a,b in L]+[('kontur',oeffnen(saum.difference(weg).intersection(grund),.17),0,2.0)]
 # Schaumkanten: weiße Linie an der Seeseite der Wellenstufen (ersetzt das achte Filament Ice Blue)
 land=unary_union([g for n,g,_,_ in L if n in('sand','sockel')]).buffer(1.2); innen=platte.buffer(-.9,join_style=2); schaum=[]
 for n,g,a,b in L:
     if n in('flach1','flach2'): schaum.append(('schaum',oeffnen(g.difference(g.buffer(-.85)).difference(land).intersection(innen),.25),r2(b-H),b))
+if W3: schaum=[]      # die Farbstufen ersetzen die Schaumlinien
 A=[]
 for k,Ls in m['art'].items():
     o=m['landmarks'][k]; o=(o['x'],o['y']) if isinstance(o,dict) else tuple(o[:2])
     A+=[(l['m'],oeffnen(flaeche(l['p'],o),.17),r2(l['z0']),r2(l['z1'])) for l in Ls]
-hoehen=sorted({0,*(round(v,2) for _,_,a,b in L+A+schaum for v in(a,b))}); teile={f:[] for f in FARBE}; teile['tuerkis'].append((platte,0,BASIS))
+hoehen=sorted({0,*(round(v,2) for _,_,a,b in L+A+schaum for v in(a,b))}); teile={f:[] for f in FARBE}
+if W3:
+    band=unary_union([g for n,g,_,_ in L if n=='flach2']).difference(unary_union([g for n,g,_,_ in L if n!='flach2'])); unten=round(BASIS-TIEF,2)
+    teile['tuerkis']+=[(band,.6,unten),(platte,unten,BASIS)]; teile['schwarz']+=[(platte,0,.6),(platte.difference(band),.6,unten)]
+else: teile['tuerkis'].append((platte,0,BASIS))
 for a,b in zip(hoehen,hoehen[1:]):
     z=(a+b)/2; da=lambda E:[e for e in E if e[2]<z<e[3]]
     # Vorrang: Bildteile (niedrigster zuerst: Kontur unter Schrift), Schaum, dunkler Sockel, sonst das höchste Element
@@ -46,6 +59,10 @@ for a,b in zip(hoehen,hoehen[1:]):
         if f.is_empty: continue
         belegt=belegt.union(f); k=ZU[n]; k='schwarz' if z<1.2 and k in('haus','gruen','pink') else k; neu.setdefault(k,[]).append(f)
     for f,gs in neu.items(): teile[f].append((set_precision(unary_union(gs),.001),BASIS+a,BASIS+b))
+if PROBE:
+    teile={f:[] for f in FARBE}
+    for i,n in enumerate((1,2,3,4,6)): q=box(-50+20*i,-10,-30+20*i,10); teile['schwarz'].append((q,0,round(1.6-n*H,2))); teile['tuerkis'].append((q,round(1.6-n*H,2),1.6))
+    teile={f:s for f,s in teile.items() if s}
 def koerper(st):
     out=[]
     for g,a,b in st:
@@ -54,7 +71,7 @@ def koerper(st):
         if c and not c.is_empty(): out.append(c.extrude(b-a).translate((0,0,a)))
     return Manifold.batch_boolean(out,__import__('manifold3d').OpType.Add)
 zeit={f:(min(a for _,a,_ in st),max(b for _,_,b in st)) for f,st in teile.items()}
-K=[((f,*FARBE[f]),koerper(teile[f])) for f in FARBE]
+K=[((f,*FARBE[f]),koerper(teile[f])) for f in teile]
 teil_xml=[]; comp=[]; cfg=[]; summe=0
 MX,MY=128,142      # Mitte auf der 256er-Platte: nach hinten gerückt, vorn bleibt Platz für den Reinigungsturm
 for i,((k,name,hx),s) in enumerate(K,1):
