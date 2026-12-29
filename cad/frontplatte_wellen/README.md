@@ -12,8 +12,10 @@ auf das Fanbox-Fenster angepasst und mit Öffnung für die Kamera.
 | Ring um die Kamera | ruhige, flache Zone Ø 26–40 mm, geht weich in die Wellen über |
 
 ## Variante mit Signatur „RK“ (AMS, 2 Farben)
-`fanbox_front_wellen_rk.3mf` hat zwei Teile. Beim Öffnen fragt Bambu Studio, ob es
-**ein Objekt mit mehreren Teilen** laden soll: **Ja**. Dann:
+`fanbox_front_wellen_rk.3mf` ist eine Bambu-Studio-Projektdatei: ein Objekt aus zwei Teilen,
+die Farben sind schon zugewiesen (Filament 1 Schwarz, Filament 2 Weiß, wie im Fuji-Original).
+Einfach öffnen; falls Bambu Studio nach dem Drucker fragt, deinen eigenen Drucker wählen –
+die Farbzuordnung bleibt.
 
 | Teil | Farbe |
 |---|---|
