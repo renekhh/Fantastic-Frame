@@ -43,3 +43,9 @@ den gerade eingestellten Drucker (z. B. P3C). Die Teile sind trotzdem Filament 1
 - `RK_einlage_weiss.3mf` – zwei kleine Teile (R und K, zusammen ca. 15 × 12 mm) in **Weiß** drucken,
   in die Vertiefung drücken, mit einem Tropfen Sekundenkleber fixieren. Sie stehen 0,4 mm über die Welle.
 - Spiel 0,12 mm pro Seite. Klemmt es, die Einlage leicht anschleifen; ist sie zu locker, hält der Kleber.
+
+## Kamera-Kappe (macht die Kamera unauffälliger)
+`kamera_kappe_schwarz.3mf` – in **Schwarz** drucken. Wird über die Linse des Camera Module 3 Wide
+geschoben und liegt auf dem viereckigen Linsenhalter auf (10,8 × 10,8 mm, Linse Ø 6,95 mm laut Datenblatt).
+Verdeckt den goldenen Halter und die Platine; nur die Linse bleibt sichtbar. 12,7 × 12,7 × 2,4 mm.
+Liegt flach mit der glatten Seite auf dem Druckbett. Die Kamera bleibt als Kamera erkennbar (gewollt, § 8 TDDDG).
