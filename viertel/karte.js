@@ -168,10 +168,13 @@ async function grund(S,o){   // o: lat, lon, meter, strasse
   H=null;
   return {bild:c.canvas,hoehe:relief,nadel,hoechst:Math.max(nadel,hoechst),strasse:eigen.length>0,haeuser:topf.flat().length,wasser:nass/n/n}; }
 
+// Kartendaten für andere Stile: alle(ebene) liefert die Objekte, pr rechnet auf den Ausschnitt um (0…1), rand holt mehr Umgebung
+async function daten(o,rand=0){ const mt=mPerTile(o.lat), X0=tx(o.lon), Y0=ty(o.lat), h=o.meter/2/mt, w=h*(1+2*rand), xy=[]; for(let x=Math.floor(X0-w);x<=X0+w;x++) for(let y=Math.floor(Y0-w);y<=Y0+w;y++) xy.push([x,y]);
+  const K=await Promise.all(xy.map(q=>holeKachel(...q))); return {alle:n=>K.flatMap(t=>t[n]||[]),pr:([x,y])=>[((x-X0)/h+1)/2,((y-Y0)/h+1)/2]}; }
 function beschriften(ziel,g,o,hoehe){   // o: meter, z1, z2, motiv, haus
   palette(o); const S=ziel.width, mm=S/PLATE, c=ziel.getContext('2d'); c.drawImage(g.bild,0,0); H=hoehe?hoehe.getContext('2d'):null; if(H) H.drawImage(g.hoehe,0,0);
   if(o.haus){ const p=[[-3.4,.4],[0,3.8],[3.4,.4],[2.3,.4],[2.3,-2.8],[-2.3,-2.8],[-2.3,.4]], q=([a,b])=>[S/2+a*mm,S/2-b*mm]; auflegen(c,e=>{ e.lineJoin='miter'; e.beginPath(); vorn(e,p,q); e.closePath(); e.lineWidth=2.4*mm; e.strokeStyle=F.ink; e.stroke(); e.fillStyle=F.nadel||'#fff'; e.fill(); e.fillStyle=F.ink; e.fillRect(S/2-.7*mm,S/2+.4*mm,1.4*mm,2.4*mm); },.4,mm,g.nadel||6); }
   if(o.z1||o.z2) { auflegen(c,e=>emblem(e,mm,S,o.z1,o.z2,o.motiv),0,mm,BUENDIG); if(H) auflegen(c,e=>emblem(e,mm,S,o.z1,o.z2,o.motiv,1),0,mm,2.8); }
   auflegen(c,e=>ecke(e,mm,S,o.motiv,500*PLATE/o.meter,.5),0,mm,BUENDIG); H=null; }
-window.Karte={grund,beschriften,index,norm};
+window.Karte={grund,beschriften,daten,index,norm};
 }

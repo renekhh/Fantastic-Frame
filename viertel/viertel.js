@@ -1,9 +1,11 @@
-// Bedienung: Adresssuche, Schriftzug, Motiv, Rahmen, Bestellknopf. Braucht motive.js und karte.js.
+// Bedienung: Adresssuche, Schriftzug, Motiv, Rahmen, Bestellknopf. Braucht motive.js, karte.js und abenteuer.js.
 {
 const $=i=>document.getElementById('ffv-'+i), METER=3000, FARBE={schwarz:['Schwarz','#1d1d1f'],weiss:['Weiß','#f7f7f5'],wunsch:['Wunschfarbe','']}, WELT={neon:['Neon','#5e43b7','#00b1b7','#f5547c'],klassik:['Klassik','#f6f4ef','#8fc3d9','#f58f86'],nacht:['Nacht','#0c0c0c','#565656','#b4b4b4'],sand:['Sand','#c9b49f','#24a0a6','#fb8590']};
+// Kartenstile: beide liefern grund() und beschriften(); 'game' ist der bisherige Stil. aus: Regler, die es dort nicht gibt
+const STIL={game:{name:'Open-World',text:'Stadtplan wie im Action-Game',werk:()=>Karte,meter:METER,S:1400,RS:1600,aus:[]},abenteuer:{name:'Retro-Adventure',text:'16-Bit-Welt mit Burg und Wald',werk:()=>Abenteuer,meter:Abenteuer.METER,S:3*Abenteuer.PUNKTE,RS:3*Abenteuer.PUNKTE,aus:['motivwahl','farbwahl']}}, stil=()=>STIL[st.stil], optionen=()=>({...st,meter:stil().meter});
 const ANFANG={adresse:'Bahrenfelder Straße, Hamburg-Ottensen',strasse:'Bahrenfelder Straße',lat:53.5530,lon:9.9293,z1:'ottensen',z2:'hamburg',motiv:'fabrik',f:'schwarz'};
 const HH=['Hamburg','DE','Hamburg',53.5507,9.993];
-let st={...ANFANG,haus:true,ort:HH,sound:'hafen',selbst:false,palette:'neon',ansicht:'vorn',ton:'#1f6f8b',tonname:''}, basis=null, key='', lauf=0;
+let st={...ANFANG,haus:true,ort:HH,sound:'hafen',selbst:false,palette:'neon',stil:'game',ansicht:'vorn',ton:'#1f6f8b',tonname:''}, basis=null, key='', lauf=0;
 // Die Vorschau in Claude darf nichts aus dem Internet laden und zeigt nur mitgelieferte Karten (Hamburg und die Beispiele)
 const ENG=!!window.claude||/claude/.test(location.hostname);
 const nurDemo=()=>{ info('Diese Vorschau kennt nur Hamburg und die Beispielstädte. Alle Adressen gehen hier: ',1); const a=document.createElement('a'); a.href='https://dein-viertel-vorschau.netlify.app'; a.target='_blank'; a.rel='noopener'; a.textContent='dein-viertel-vorschau.netlify.app'; a.style.color='inherit'; $('info').append(a); };
@@ -13,22 +15,23 @@ const ERSATZ={ı:'i',ł:'l',đ:'d',ħ:'h',ŧ:'t',ə:'e',ŋ:'n'}, retro=s=>[...s]
 const klein=s=>retro((s||'').replace(/\s*\(.*\)/,'').toLocaleLowerCase('de').normalize('NFC'));
 
 // ---------- Zeichnen ----------
-async function zeige(){ const n=++lauf, k=[st.lat,st.lon,st.strasse,st.palette].join();
+async function zeige(){ const n=++lauf, k=[st.stil,st.lat,st.lon,st.strasse,st.palette].join();
   if(k!==key||!basis){ $('laedt').textContent='Karte wird gezeichnet …'; $('laedt').hidden=false; await new Promise(r=>setTimeout(r,30));
-    try{ const b=await Karte.grund(1400,{...st,meter:METER}); if(n!==lauf) return; basis=b; key=k; }
+    try{ const b=await stil().werk().grund(stil().S,optionen()); if(n!==lauf) return; basis=b; key=k; }
     catch(e){ if(n!==lauf) return; basis=null; key=''; $('laedt').textContent=ENG?'Diese Karte gibt es nur auf der Demo-Seite.':'Die Karte für diese Adresse ist gerade nicht erreichbar.'; ENG?nurDemo():info('Kartendaten konnten nicht geladen werden. Bitte später noch einmal versuchen.',1); return; } }
-  if(basis){ Karte.beschriften($('karte'),basis,{...st,meter:METER}); $('laedt').hidden=true; await raum(n); } }
+  if(basis){ if($('karte').width!==stil().S) $('karte').width=$('karte').height=stil().S; stil().werk().beschriften($('karte'),basis,optionen()); $('laedt').hidden=true; await raum(n); } }
 // 3D-Ansicht: gleiche Karte noch einmal als Relief, erst wenn sie gebraucht wird
-let relief=null, rkey=''; const RS=1600, rFarbe=document.createElement('canvas'), rHoehe=document.createElement('canvas'); rFarbe.width=rFarbe.height=rHoehe.width=rHoehe.height=RS;
+let relief=null, rkey=''; const rFarbe=document.createElement('canvas'), rHoehe=document.createElement('canvas');
 const rahmenTon=()=>st.f==='wunsch'?st.ton:FARBE[st.f][1];
-async function raum(n){ if(st.ansicht!=='3d') return; if(rkey!==key||!relief){ $('raumlaedt').hidden=false; await new Promise(r=>setTimeout(r,30)); try{ const g=await Karte.grund(RS,{...st,meter:METER,relief:true}); if(n!==lauf) return; relief=g; rkey=key; }catch{ if(n===lauf) ansicht('vorn'); return; } }
-  Karte.beschriften(rFarbe,relief,{...st,meter:METER},rHoehe); try{ if(!Raum.zeige($('raum'),{farbe:rFarbe,hoehe:rHoehe,hoechst:relief.hoechst,hell:st.palette==='klassik',rahmen:rahmenTon()})) ansicht('vorn'); }catch(e){ console.warn(e); ansicht('vorn'); info('Die 3D-Ansicht wird auf diesem Gerät leider nicht unterstützt.',1); } $('raumlaedt').hidden=true; }
+async function raum(n){ if(st.ansicht!=='3d') return; if(rkey!==key||!relief){ $('raumlaedt').hidden=false; await new Promise(r=>setTimeout(r,30)); try{ const g=await stil().werk().grund(stil().RS,{...optionen(),relief:true}); if(n!==lauf) return; relief=g; rkey=key; }catch{ if(n===lauf) ansicht('vorn'); return; } }
+  for(const c of[rFarbe,rHoehe]) if(c.width!==stil().RS) c.width=c.height=stil().RS; stil().werk().beschriften(rFarbe,relief,optionen(),rHoehe); try{ if(!Raum.zeige($('raum'),{farbe:rFarbe,hoehe:rHoehe,hoechst:relief.hoechst,hell:st.stil==='game'&&st.palette==='klassik',rahmen:rahmenTon()})) ansicht('vorn'); }catch(e){ console.warn(e); ansicht('vorn'); info('Die 3D-Ansicht wird auf diesem Gerät leider nicht unterstützt.',1); } $('raumlaedt').hidden=true; }
 function ansicht(a){ st.ansicht=a; const d=a==='3d'; $('rahmen').hidden=d; $('raumbox').hidden=!d; document.querySelectorAll('.ffv [data-a]').forEach(b=>{ b.classList.toggle('an',b.dataset.a===a); b.setAttribute('aria-pressed',b.dataset.a===a); }); if(d) return zeige(); }
 function regler(felder=true){
   if(felder){ $('stadt').value=st.ort[0]; $('adresse').value=st.feld??st.strasse; $('z1').value=st.z1; $('z2').value=st.z2; $('haus').checked=st.haus; $('ton').value=st.ton; $('tonname').value=st.tonname; }
   $('rahmen').dataset.f=st.f; $('rahmen').style.setProperty('--ton',st.ton); $('wunsch').hidden=st.f!=='wunsch'; $('karte').setAttribute('aria-label',`Karte rund um ${st.adresse} mit dem Schriftzug ${st.z1} ${st.z2}`);
-  document.querySelectorAll('.ffv [data-m],.ffv button[data-f],.ffv button[data-p]').forEach(b=>{ const an=b.dataset.m?b.dataset.m===st.motiv:b.dataset.p?b.dataset.p===st.palette:b.dataset.f===st.f; b.classList.toggle('an',an); b.setAttribute('aria-pressed',an); });
-  $('fazit').replaceChildren(...[['Adresse',st.adresse],['Schriftzug',[st.z1,st.z2].filter(Boolean).join(' / ')||'ohne'],['Motiv',MOTIVE[st.motiv].name],['Kartenfarben',WELT[st.palette][0]],['Sound',soundName()],['Rahmen',rahmenName()]].flatMap(([a,b])=>{ const t=document.createElement('dt'),d=document.createElement('dd'); t.textContent=a; d.textContent=b; return [t,d]; })); }
+  for(const k of['motivwahl','farbwahl']) $(k).hidden=stil().aus.includes(k); $('haustext').textContent=st.stil==='abenteuer'?'Adresse mit Herz-Fahne markieren':'Adresse mit kleinem Haus markieren'; galerieStil();
+  document.querySelectorAll('.ffv [data-m],.ffv button[data-f],.ffv button[data-p],.ffv button[data-stil]').forEach(b=>{ const an=b.dataset.stil?b.dataset.stil===st.stil:b.dataset.m?b.dataset.m===st.motiv:b.dataset.p?b.dataset.p===st.palette:b.dataset.f===st.f; b.classList.toggle('an',an); b.setAttribute('aria-pressed',an); });
+  $('fazit').replaceChildren(...[['Adresse',st.adresse],['Schriftzug',[st.z1,st.z2].filter(Boolean).join(' / ')||'ohne'],['Kartenstil',stil().name],...(st.stil==='game'?[['Motiv',MOTIVE[st.motiv].name],['Kartenfarben',WELT[st.palette][0]]]:[]),['Sound',soundName()],['Rahmen',rahmenName()]].flatMap(([a,b])=>{ const t=document.createElement('dt'),d=document.createElement('dd'); t.textContent=a; d.textContent=b; return [t,d]; })); }
 const rahmenName=()=>st.f==='wunsch'?`Wunschfarbe ${st.tonname||st.ton} (gegen Aufpreis)`:FARBE[st.f][0];
 const soundName=()=>st.sound==='eigen'?`Eigener Sound (${st.datei})`:Sound.PACKS[st.sound].name;
 // solange niemand selbst einen Sound gewählt hat, passt er sich dem Motiv an
@@ -143,6 +146,10 @@ for(const t of['dragenter','dragover','dragleave','drop']) $('ablage').addEventL
 $('eigenplay').onclick=()=>{ if(spielt&&st.sound==='eigen') return Sound.stopp(); st.sound='eigen'; regler(false); spiele(); };
 $('eigenweg').onclick=()=>{ Sound.entferne(); $('eigen').hidden=true; $('ablage').hidden=false; st.datei=''; st.selbst=false; st.sound=Sound.VORSCHLAG[st.motiv]; klang(''); regler(false); klangZeigen(); };
 
+// die Galerie zeigt immer den gewählten Stil
+function galerieBild(id,k){ return `bsp/${id}${k==='game'?'':'-'+k}.webp`; }
+function galerieStil(){ document.querySelectorAll('.ffv [data-id]').forEach(i=>{ const s=galerieBild(i.dataset.id,st.stil); if(i.getAttribute('src')!==s) i.src=s; }); }
+
 // ---------- Einstellungen ----------
 let warte; for(const z of['z1','z2']) $(z).oninput=e=>{ st[z]=e.target.value.trim().toLocaleLowerCase('de'); regler(false); clearTimeout(warte); warte=setTimeout(zeige,120); };
 $('haus').onchange=e=>setze({haus:e.target.checked},false);
@@ -150,10 +157,11 @@ $('motive').replaceChildren(...Object.entries(MOTIVE).map(([k,m])=>{ const b=doc
   const p=(q,f)=>{ g.fillStyle=f; g.beginPath(); q.forEach((a,i)=>g[i?'lineTo':'moveTo'](...o(a))); g.closePath(); g.fill(); }; m.z({fl:q=>p(q,'#1c2024'),hell:q=>p(q,'#fdaa9f'),hellk(x,y,r){ g.fillStyle='#fdaa9f'; g.beginPath(); g.arc(...o([x,y]),r*3.7,0,7); g.fill(); },li(q,w){ g.strokeStyle='#1c2024'; g.lineWidth=w*3.7; g.beginPath(); q.forEach((a,i)=>g[i?'lineTo':'moveTo'](...o(a))); g.stroke(); }}); g.fillStyle='#1c2024'; g.fillRect(0,145,240,15);
   b.append(c,m.name); b.onclick=()=>setze({motiv:k},false); return b; }));
 $('welten').replaceChildren(...Object.entries(WELT).map(([k,[n,...c]])=>{ const b=document.createElement('button'),i=document.createElement('i'); b.type='button'; b.dataset.p=k; i.style.background=`linear-gradient(90deg,${c[0]} 33%,${c[1]} 33% 67%,${c[2]} 67%)`; b.append(i,n); b.onclick=()=>setze({palette:k},false); return b; }));
+$('stile').replaceChildren(...Object.entries(STIL).map(([k,s])=>{ const b=document.createElement('button'),i=document.createElement('img'),t=document.createElement('span'),m=document.createElement('small'); b.type='button'; b.dataset.stil=k; i.src=galerieBild('hamburg',k); i.alt=''; i.width=i.height=800; m.textContent=s.text; t.append(s.name,m); b.append(i,t); b.onclick=()=>setze({stil:k},false); return b; }));
 $('ton').oninput=e=>{ st.ton=e.target.value; regler(false); if(st.ansicht==='3d'&&relief) Raum.zeige($('raum'),{rahmen:st.ton}); };
 document.querySelectorAll('.ffv [data-a]').forEach(b=>b.onclick=()=>ansicht(b.dataset.a)); $('ansicht').hidden=!Raum.geht(); $('tonname').oninput=e=>{ st.tonname=e.target.value.trim(); regler(false); };
 $('farben').replaceChildren(...Object.entries(FARBE).map(([k,[n,c]])=>{ const b=document.createElement('button'),i=document.createElement('i'); b.type='button'; b.dataset.f=k; i.style.background=c||'conic-gradient(#e5383b,#f6c344,#3f8e43,#00b1b7,#5e43b7,#e5383b)'; b.append(i,n); b.onclick=()=>setze({f:k},false); return b; }));
-const alleAngaben=()=>({Adresse:st.adresse,Kartenmitte:st.lat.toFixed(5)+', '+st.lon.toFixed(5),Ausschnitt:`${METER/1000} × ${METER/1000} km`,Schriftzug:[st.z1,st.z2].filter(Boolean).join(' / ')||'ohne',Motiv:MOTIVE[st.motiv].name,Kartenfarben:WELT[st.palette][0],Sound:soundName(),Rahmen:rahmenName(),'Haus markiert':st.haus?'ja':'nein'});
+const alleAngaben=()=>({Adresse:st.adresse,Koordinaten:st.lat.toFixed(5)+', '+st.lon.toFixed(5),Kartenstil:stil().name,Ausschnitt:`${stil().meter/1000} × ${stil().meter/1000} km`.replaceAll('.',','),Schriftzug:[st.z1,st.z2].filter(Boolean).join(' / ')||'ohne',...(st.stil==='game'?{Motiv:MOTIVE[st.motiv].name,Kartenfarben:WELT[st.palette][0]}:{}),Sound:soundName(),Rahmen:rahmenName(),'Adresse markiert':st.haus?'ja':'nein'});
 $('bestellen').onclick=()=>{ 
   // Für den Shop: ein Theme-Skript kann hier übernehmen (preventDefault) und die Angaben als Artikel-Eigenschaften in den Warenkorb legen
   const angaben=alleAngaben();
@@ -163,17 +171,17 @@ $('kopie').onclick=async()=>{ try{ await navigator.clipboard.writeText($('text')
 $('zu').onclick=()=>$('dlg').close();
 // Rendering per Mail (detail.entwurf geht an render/auftrag.sh): im Shop übernimmt ein Skript das Ereignis ffv:rendering (Server rendert, Mail-System verschickt). Die Demo speichert und sendet nichts.
 $('mailknopf').onclick=()=>{ $('mailform').hidden=false; $('mailfertig').hidden=true; $('maildlg').showModal(); };
-$('mailform').onsubmit=e=>{ e.preventDefault(); const detail={mail:$('mail').value.trim(),werbung:$('werbung').checked,angaben:alleAngaben(),entwurf:Object.fromEntries(['strasse','lat','lon','z1','z2','motiv','palette','haus','f','ton'].map(k=>[k,st[k]]))};
+$('mailform').onsubmit=e=>{ e.preventDefault(); const detail={mail:$('mail').value.trim(),werbung:$('werbung').checked,angaben:alleAngaben(),entwurf:Object.fromEntries(['stil','strasse','lat','lon','z1','z2','motiv','palette','haus','f','ton'].map(k=>[k,st[k]]))};
   const demo=document.querySelector('.ffv').dispatchEvent(new CustomEvent('ffv:rendering',{bubbles:true,cancelable:true,detail}));
   $('mailtext').textContent=demo?'So würde es weitergehen: Das Bild wird gerendert und kommt per Mail. In dieser Demo wurde nichts gespeichert und nichts verschickt.':'Danke! Dein Bild wird gerendert und kommt in Kürze per Mail.'; $('mail').value=''; $('werbung').checked=false; $('mailform').hidden=true; $('mailfertig').hidden=false; };
 for(const k of['mailzu','mailzu2']) $(k).onclick=()=>$('maildlg').close();
 
 // ---------- Beispiele ----------
-$('gal').replaceChildren(...BEISPIELE.map(({id,teil,...b})=>{ const t=document.createElement('button'),r=document.createElement('div'),c=document.createElement('img'),s=document.createElement('span'),k=document.createElement('small'); t.type='button'; r.className='rahmen'; r.dataset.f=b.f; c.src=`bsp/${id}.webp`; c.alt=''; c.width=c.height=800; c.loading='lazy'; c.draggable=false; r.append(c); s.textContent=b.ort[0]; k.textContent=b.strasse; s.append(k); t.append(r,s);
+$('gal').replaceChildren(...BEISPIELE.map(({id,teil,...b})=>{ const t=document.createElement('button'),r=document.createElement('div'),c=document.createElement('img'),s=document.createElement('span'),k=document.createElement('small'); t.type='button'; r.className='rahmen'; r.dataset.f=b.f; c.src=galerieBild(id,st.stil); c.dataset.id=id; c.alt=''; c.width=c.height=800; c.loading='lazy'; c.draggable=false; r.append(c); s.textContent=b.ort[0]; k.textContent=b.strasse; s.append(k); t.append(r,s);
   t.onclick=()=>{ setze({...b,feld:b.strasse}); info(''); document.querySelector('.ffv').scrollIntoView({behavior:sanft()}); }; return t; }));
 const sanft=()=>matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth', band=$('gal');
 const blaettern=r=>band.scrollBy({left:r*(band.clientWidth+32),behavior:sanft()}), enden=()=>{ $('zurueck').disabled=band.scrollLeft<8; $('weiter').disabled=band.scrollLeft>band.scrollWidth-band.clientWidth-8; };
 $('zurueck').onclick=()=>blaettern(-1); $('weiter').onclick=()=>blaettern(1); band.addEventListener('scroll',enden,{passive:true}); new ResizeObserver(enden).observe(band);
-async function start(d){ if(d&&d.adresse&&Array.isArray(d.ort)&&MOTIVE[d.motiv]&&FARBE[d.f]) st={...st,...d,palette:WELT[d.palette]?d.palette:'neon',...(d.sound==='eigen'||!Sound.PACKS[d.sound]?{sound:Sound.VORSCHLAG[d.motiv],selbst:false,datei:''}:{})}; if(st.ansicht!=='3d'||!Raum.geht()) st.ansicht='vorn'; regler(); klangZeigen(); ansicht(st.ansicht); await zeige(); }
+async function start(d){ if(d&&d.adresse&&Array.isArray(d.ort)&&MOTIVE[d.motiv]&&FARBE[d.f]) st={...st,...d,palette:WELT[d.palette]?d.palette:'neon',stil:STIL[d.stil]?d.stil:'game',...(d.sound==='eigen'||!Sound.PACKS[d.sound]?{sound:Sound.VORSCHLAG[d.motiv],selbst:false,datei:''}:{})}; if(st.ansicht!=='3d'||!Raum.geht()) st.ansicht='vorn'; regler(); klangZeigen(); ansicht(st.ansicht); await zeige(); }
 const hot=window.claude?.hot; hot?.snapshot?.(()=>st); hot?.ready?hot.ready(start):start(hot?.data);
 }

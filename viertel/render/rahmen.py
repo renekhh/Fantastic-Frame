@@ -5,6 +5,8 @@ from mathutils import Vector
 ordner,ziel=sys.argv[1:3]; W=int(sys.argv[3]) if len(sys.argv)>3 else 1200; N=int(sys.argv[4]) if len(sys.argv)>4 else 48; t0=time.time()
 e=json.load(open(ordner+'/entwurf.json')); P=226.4; Z0=2.74          # Bildfläche in mm, Oberkante der Grundplatte im Rahmen
 HMAX=48; STUFEN=[1.6,2,2.2,2.4,2.8,*(round(3.6+.8*i,1) for i in range(12)),*range(14,47,2)]   # Höhen wie in karte.js, Rahmenkante bei 4
+RETRO=e.get('stil')=='abenteuer'
+if RETRO: STUFEN=[round(.4*i,1) for i in range(2,34)]      # Retro-Adventure: 0,4-mm-Stufen wie in abenteuer.js
 bpy.ops.wm.read_factory_settings(use_empty=True); sz=bpy.context.scene
 lin=lambda h:[(lambda c:c/12.92 if c<=.04045 else ((c+.055)/1.055)**2.4)(int(h.lstrip('#')[i:i+2],16)/255) for i in(0,2,4)]+[1]
 def material(name,farbe=None,rauh=.5,glanz=.25):
@@ -25,7 +27,7 @@ H=cv2.imread(ordner+'/hoehe.png',0).astype(np.float32)/255*HMAX; S=H.shape[0]; p
 mm=lambda r: np.column_stack(((r[:,0]+.5)/S-.5,.5-(r[:,1]+.5)/S))*P
 for i,z in enumerate(STUFEN):
     u=STUFEN[i-1] if i else 0; maske=(H>(u+z)/2).astype(np.uint8); ringe,hier=cv2.findContours(maske,cv2.RETR_CCOMP,cv2.CHAIN_APPROX_NONE); fl={}
-    glatt=[cv2.approxPolyDP(r,.9,True)[:,0,:] for r in ringe]
+    glatt=[cv2.approxPolyDP(r,.5 if RETRO else .9,True)[:,0,:] for r in ringe]
     for k,(q,h) in enumerate(zip(glatt,hier[0] if hier is not None else [])):   # Umriss mit seinen Löchern
         if len(q)<3 or cv2.contourArea(ringe[k])<12: continue
         if h[3]<0: fl.setdefault(k,[None,[]])[0]=mm(q)
