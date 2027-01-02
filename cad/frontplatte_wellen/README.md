@@ -49,3 +49,11 @@ den gerade eingestellten Drucker (z. B. P3C). Die Teile sind trotzdem Filament 1
 geschoben und liegt auf dem viereckigen Linsenhalter auf (10,8 × 10,8 mm, Linse Ø 6,95 mm laut Datenblatt).
 Verdeckt den goldenen Halter und die Platine; nur die Linse bleibt sichtbar. 12,7 × 12,7 × 2,4 mm.
 Liegt flach mit der glatten Seite auf dem Druckbett. Die Kamera bleibt als Kamera erkennbar (gewollt, § 8 TDDDG).
+
+## Kamera-Blende (große Scheibe auf der LED-Auflage)
+`kamera_blende_schwarz.3mf` – in **Schwarz** drucken, liegt schon richtig herum (sichtbare Seite oben,
+damit sie glatt wird und nicht die Struktur des Druckbetts bekommt). Optional: „Glätten/Ironing – nur oberste Fläche“.
+- Ø 48 mm unten (passt zwischen die Zentrierkanten der 4 LED-Ring-Polster), Ø 44 mm oben, 3,5 mm dick.
+- Unten eine Tasche 13,4 × 13,4 mm für Linsenhalter + Kamera-Kappe, Loch Ø 7,6 mm für die Linse.
+- Oberseite bei Z +1,0 (Linse vorne bei +0,74) – deckt das ganze Loch der Frontplatte ab, seitlich sieht man keine Platine mehr.
+Maße aus `cad/halterungen/src/fanbox_teile.py` (Kamerakopf) und dem Datenblatt Camera Module 3 Wide. Schnitt: `blende_schnitt.png`.
