@@ -47,3 +47,4 @@ Die **Fantastic Frame Fanbox** ist ein Bilderrahmen. Bisher steckten darin ein L
 | **Fanbox-Hauptprogramm + Web-App (Etappe 2)** | [`software/fanbox/`](software/fanbox/README.md) |
 | **Kaminfeuer-Test** (LED-Ring flackert, ohne Kamera) | [`software/kaminfeuer/`](software/kaminfeuer/README.md) |
 | Die Prompts für alle Etappen | [`prompts/`](prompts/README.md) |
+| **City Frame Hamburg** – 3D-Stadtrelief-Konfigurator (Prototyp) | [`citymap/`](citymap/README.md) |
