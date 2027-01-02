@@ -99,49 +99,6 @@ nav button.on{color:var(--acc)}
   </div>
 </section>
 
-<section id="s-light">
-  <div class="card">
-    <h2>Aufnahme-Anzeige</h2>
-    <p class="hint">So leuchtet der Ring, solange die Kamera läuft. Beim Einstellen zeigt der Ring sie kurz zur Probe. Ausschalten geht nicht, nur dimmen (mindestens 15 %), damit jeder sieht, dass gefilmt wird.</p>
-    <label>Farbe</label>
-    <div class="farbrow"><input type="color" id="rFarbe" oninput="recSet({farbe:this.value})">
-      <div class="sw" id="rSw"></div></div>
-    <label>Art</label>
-    <div class="tiles" id="rTiles" style="grid-template-columns:repeat(2,1fr)"></div>
-    <div id="rPulsBox">
-      <label>Geschwindigkeit <span id="rtv"></span></label>
-      <input type="range" id="rTempo" min="0" max="100" oninput="recSet({tempo:this.value/100})">
-      <div class="scale"><span>langsam</span><span>schnell</span></div>
-    </div>
-    <label>Helligkeit <span id="rhv"></span></label>
-    <input type="range" id="rHell" min="15" max="100" oninput="recSet({helligkeit:this.value/100})">
-    <p class="hint" id="rSame" style="display:none">Tipp: Wähle eine andere Farbe als dein normales Licht, sonst sieht man nicht, wann gefilmt wird.</p>
-  </div>
-  <div class="card">
-    <h2>Licht ohne Aufnahme</h2>
-    <p class="hint" id="ledWarn" style="display:none;color:var(--rec)"></p>
-    <canvas id="ring" width="440" height="440"></canvas>
-    <label>Farbe</label>
-    <div class="farbrow"><input type="color" id="farbe" oninput="ledSet({farbe:this.value});renderSw()">
-      <div class="sw" id="sw"></div></div>
-    <label>Art</label>
-    <div class="tiles" id="tiles"></div>
-    <div id="pulsBox">
-      <label>Geschwindigkeit <span id="tv"></span></label>
-      <input type="range" id="tempo" min="0" max="100" oninput="ledSet({tempo:this.value/100},'tv',pulsTxt(this.value/100))">
-      <div class="scale"><span>langsam</span><span>schnell</span></div>
-    </div>
-    <label>Helligkeit <span id="hv"></span></label>
-    <input type="range" id="hell" min="0" max="100" oninput="ledSet({helligkeit:this.value/100},'hv',this.value+' %')">
-  </div>
-  <div class="card">
-    <h2>Lieblings-Einstellungen</h2>
-    <div class="chips" id="presets"></div>
-    <div class="row" style="margin-top:10px"><button onclick="savePreset()">＋ Aktuelle speichern</button></div>
-    <p class="hint">Gedrückt halten zum Löschen.</p>
-  </div>
-</section>
-
 <section id="s-events">
   <div class="card">
     <h2>Ereignisse</h2>
@@ -210,7 +167,6 @@ nav button.on{color:var(--acc)}
 
 <nav>
   <button class="on" data-s="live"><b>◉</b>Live</button>
-  <button data-s="light"><b>✺</b>Licht</button>
   <button data-s="events"><b>▦</b>Ereignisse</button>
   <button data-s="status"><b>⚙</b>Status</button>
 </nav>
@@ -228,9 +184,7 @@ nav button.on{color:var(--acc)}
 
 <script>
 const $=id=>document.getElementById(id);
-const NAMES={farbe:'Fest',atmen:'Pulsierend',aus:'Aus'};
-const SW=['#ff6a00','#ff2a1a','#ffd23f','#ffffff','#3ccf7a','#2f9bff','#7b5cff','#ff4fb3'];
-let led={},liveOn=false,sendT=null,pending={},st={};
+let liveOn=false,st={};
 const toast=t=>{const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(e._t);e._t=setTimeout(()=>e.style.display='none',2200)};
 const get=u=>fetch(u).then(r=>r.json());
 const post=(u,b)=>fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b||{})}).then(r=>r.json());
@@ -372,66 +326,6 @@ function toastUndo(text,undo,label,ms){
 function closeBox(){$('box').classList.remove('on');$('boxVid').pause()}
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeBox()});
 
-// --- light
-function renderTiles(){
-  $('tiles').innerHTML=Object.keys(NAMES).map(e=>`<button class="tile ${led.effekt===e?'sel':''}" onclick="ledSet({effekt:'${e}'});led.effekt='${e}';renderTiles()">${NAMES[e]}</button>`).join('');
-  $('pulsBox').style.display=led.effekt==='atmen'?'block':'none';
-}
-function renderSw(){
-  const cur=(led.farbe||'').toLowerCase();
-  $('sw').innerHTML=SW.map(c=>`<button class="${c===cur?'sel':''}" style="background:${c}" aria-label="Farbe ${c}" onclick="$('farbe').value='${c}';ledSet({farbe:'${c}'});renderSw()"></button>`).join('');
-}
-// --- recording indicator
-let rec={},recPend={},recT=null;
-function recSet(p){
-  Object.assign(rec,p);Object.assign(recPend,p);fillRec(rec,true);
-  if(!recT)recT=setTimeout(()=>{post('/api/led/aufnahme',{...recPend,vorschau:true}).then(r=>{if(r.fehler)toast(r.fehler)});recPend={};recT=null},120);
-}
-function fillRec(r,keepInputs){
-  rec=r;
-  if(!keepInputs){$('rFarbe').value=r.farbe;$('rTempo').value=Math.round(r.tempo*100);$('rHell').value=Math.round(r.helligkeit*100)}
-  $('rtv').textContent=pulsTxt(r.tempo);$('rhv').textContent=Math.round(r.helligkeit*100)+' %';
-  $('rTiles').innerHTML=[['fest','Fest'],['puls','Pulsierend']].map(([k,n])=>`<button class="tile ${r.art===k?'sel':''}" onclick="recSet({art:'${k}'})">${n}</button>`).join('');
-  $('rPulsBox').style.display=r.art==='puls'?'block':'none';
-  const cur=(r.farbe||'').toLowerCase();
-  $('rSw').innerHTML=SW.map(c=>`<button class="${c===cur?'sel':''}" style="background:${c}" aria-label="Farbe ${c}" onclick="$('rFarbe').value='${c}';recSet({farbe:'${c}'})"></button>`).join('');
-  $('rSame').style.display=(led.effekt!=='aus'&&(led.farbe||'').toLowerCase()===cur)?'block':'none';
-}
-// same formula as the Pi (led.py puls_sekunden)
-function pulsTxt(t){const s=10*Math.pow(0.6/10,t);return (s<2?s.toFixed(1):Math.round(s)).toString().replace('.',',')+' s pro Puls'}
-function ledSet(p,lblId,lbl){
-  Object.assign(pending,p);Object.assign(led,p);
-  if(lblId)$(lblId).textContent=lbl;
-  if(!sendT)sendT=setTimeout(()=>{post('/api/led',pending);pending={};sendT=null},60);  // ~16 updates/s max
-}
-function fillLed(s){
-  led=s;$('hell').value=Math.round(s.helligkeit*100);$('hv').textContent=Math.round(s.helligkeit*100)+' %';
-  $('tempo').value=Math.round(s.tempo*100);$('tv').textContent=pulsTxt(s.tempo);
-  $('farbe').value=s.farbe;
-  if(!NAMES[s.effekt])led.effekt='farbe';
-  renderTiles();renderSw();
-  if(s.aufnahme)fillRec(s.aufnahme);
-  if(s.presets)renderPresets(s.presets);
-}
-function renderPresets(p){
-  $('presets').innerHTML=Object.keys(p).map(n=>`<button class="chip" data-n="${n.replace(/"/g,'')}">${n}</button>`).join('');
-  $('presets').querySelectorAll('button').forEach(b=>{
-    let t;b.onpointerdown=()=>t=setTimeout(()=>{if(confirm('„'+b.dataset.n+'“ löschen?'))post('/api/led/presets',{name:b.dataset.n,loeschen:true}).then(renderPresets);t=null},700);
-    b.onpointerup=()=>{if(t){clearTimeout(t);const v=p[b.dataset.n];post('/api/led',v).then(()=>fillLed({...v,presets:p}))}};
-  });
-}
-function savePreset(){const n=prompt('Name für diese Einstellung:');if(n)post('/api/led/presets',{name:n}).then(p=>{renderPresets(p);toast('Gespeichert')})}
-
-// ring preview
-const cv=$('ring'),cx=cv.getContext('2d');
-function drawRing(cols){
-  cx.clearRect(0,0,440,440);
-  cols.forEach((c,i)=>{const a=2*Math.PI*i/cols.length-Math.PI/2,x=220+150*Math.cos(a),y=220+150*Math.sin(a);
-    const g=cx.createRadialGradient(x,y,0,x,y,46);g.addColorStop(0,c);g.addColorStop(1,'rgba(0,0,0,0)');
-    cx.fillStyle=g;cx.beginPath();cx.arc(x,y,46,0,7);cx.fill();cx.fillStyle=c;cx.beginPath();cx.arc(x,y,16,0,7);cx.fill()});
-  cx.fillStyle='#000';cx.beginPath();cx.arc(220,220,40,0,7);cx.fill();
-}
-
 // --- events
 function loadEvents(){
   get('/api/events').then(evs=>{
@@ -451,17 +345,11 @@ function fillStatus(s){
   st=s;
   $('title').textContent=s.geraet+(s.simulation?' (Simulation)':'');
   $('rec').classList.toggle('on',s.aufnahme);
-  const lw=[];
-  if(s.led_fremd&&s.led_fremd.length)lw.push('Ein anderes Programm steuert den LED-Ring mit (altes Kaminfeuer). Deshalb reagiert der Ring nicht richtig. Auf dem Pi eingeben: sudo systemctl disable --now kaminfeuer ; pkill -f kaminfeuer.py');
-  if(s.led_aufnahme_anzeige)lw.push('Die Kamera läuft gerade: Der Ring zeigt die Aufnahme-Anzeige. Deine Licht-Einstellung kommt zurück, sobald die Kamera aus ist.');
-  if(s.led_fehler)lw.push('LED-Ring Fehler: '+s.led_fehler);
-  if(s.led_thread===false)lw.push('Die LED-Steuerung ist stehen geblieben – bitte „pi neustart“.');
-  $('ledWarn').textContent=lw.join(' ');$('ledWarn').style.display=lw.length?'block':'none';
   $('armBtn').textContent=s.scharf?'🟢 Überwachung an':'⚪ Überwachung aus';
   $('armBtn').className=s.scharf?'acc':'';
   $('radarTxt').textContent='Radar: '+(!s.radar.verfuegbar?'nicht angeschlossen':s.radar.person?'Person erkannt':'frei');
   const rows=[['Aufnahme läuft',s.aufnahme?'ja ('+s.zuschauer+')':'nein'],['Überwachung',s.scharf?'an':'aus'],
-    ['LED-Ring',!s.led_ring?'nicht gefunden':s.led_fehler?'Fehler: '+s.led_fehler:(s.led_fremd||[]).length?'wird von altem Kaminfeuer gestört':'ok'],['Radar',s.radar.verfuegbar?'ok':'nicht gefunden'+(s.radar.fehler?' ('+s.radar.fehler+')':'')],
+    ['Aufnahme-LED',!s.led_ring?'nicht gefunden':s.led_fehler?'Fehler: '+s.led_fehler:(s.led_fremd||[]).length?'wird von altem Kaminfeuer gestört':'ok'],['Radar',s.radar.verfuegbar?'ok':'nicht gefunden'+(s.radar.fehler?' ('+s.radar.fehler+')':'')],
     ['Kamera',s.kamera_fehler?'Fehler: '+s.kamera_fehler:'ok'],['Push',s.push?'eingerichtet':'aus'],
     ['Temperatur',s.temperatur_c!=null?s.temperatur_c.toFixed(1)+' °C':'–'],['WLAN',s.wlan_dbm!=null?s.wlan_dbm+' dBm':'–'],
     ['Speicher frei',s.speicher_frei_gb+' GB'],['Läuft seit',s.laufzeit_min+' min'],['Version',s.version]];
@@ -576,11 +464,9 @@ function connect(){
   const es=new EventSource('/api/live');
   es.onopen=()=>$('conn').classList.add('on');
   es.onerror=()=>$('conn').classList.remove('on');
-  es.addEventListener('ring',e=>drawRing(JSON.parse(e.data)));
   es.addEventListener('status',e=>fillStatus(JSON.parse(e.data)));
   es.addEventListener('ereignis',e=>{const ev=JSON.parse(e.data);if(ev.fertig)toast('🎬 Video fertig');else if(ev.typ==='video');else if(ev.typ==='bewegung')toast('🚶 Bewegung erkannt');loadEvents()});
 }
-get('/api/led').then(fillLed);
 get('/api/status').then(s=>{fillStatus(s);
   $('ntfyTxt').innerHTML=s.push_kanal
     ?'1. App <b>„ntfy“</b> aus dem App Store laden.<br>2. In ntfy auf <b>+</b> tippen und diesen Kanal abonnieren (wirkt wie ein Passwort, nicht weitergeben):<br><b style="user-select:all;color:var(--acc)">'+s.push_kanal+'</b><br>3. Unten auf „Test-Nachricht senden“ tippen.'

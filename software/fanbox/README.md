@@ -35,7 +35,6 @@ Auf dem Mac geht das genauso mit Safari: Ablage → „Zum Dock hinzufügen“.
 | Bereich | Was du dort machst |
 |---|---|
 | **Live** | Livestream starten/stoppen, **🎬 Video 10 s** (feste Länge, auch bei ausgeschalteter Überwachung, ohne Push), **Foto** (wird ohne Nachfrage direkt unter Ereignisse gespeichert; kurzer Hinweis mit „Ansehen“), Überwachung an/aus (Knopf antippen schaltet um), Bewegung testen |
-| **Licht** | Effekt wählen, Helligkeit, Tempo, Farbe; Lieblings-Einstellungen speichern (lange drücken = löschen); Vorschau des Rings |
 | **Ereignisse** | alle Bewegungs-, Knopf- und Zeitraffer-Fotos; antippen öffnet sie groß in der App; **× oben rechts** verschiebt ein Foto ohne Rückfrage in den **Papierkorb** (mit „Rückgängig“). Im Papierkorb: ↺ = wiederherstellen, „Endgültig leeren“ |
 | **Status** | Temperatur, WLAN, Speicher; **Radar-Reichweite (0,75–6 m) und Nachlaufzeit**; Push einrichten und testen; Zeitraffer; Herunterfahren |
 
@@ -141,4 +140,4 @@ Alle Antworten sind JSON. Ist ein `token` gesetzt: Header `X-Token: …` oder `?
 - **iOS-Kurzbefehle/Siri**, sichere Updates mit Rollback, Live-Entfernung und Empfindlichkeit je Zone per Radar-UART
 - Push als **Web-Push** ohne ntfy: braucht HTTPS, kommt mit Etappe 3
 
-Hinweis: Statt WebSocket (wie im Prompt vorgesehen) nutzt die App **Server-Sent Events**. Das ist ohne zusätzliche Bibliotheken auf dem Pi möglich, reicht für Live-Vorschau und Status, und Licht-Änderungen gehen per kurzem POST (< 100 ms).
+Hinweis: Statt WebSocket (wie im Prompt vorgesehen) nutzt die App **Server-Sent Events**. Das ist ohne zusätzliche Bibliotheken auf dem Pi möglich, reicht für Live-Vorschau und Status, und Licht-Änderungen gehen per kurzem POST (< 100 ms). Der Reiter „Licht“ ist aus der Oberfläche entfernt; die Aufnahme-LED läuft mit den gespeicherten Einstellungen weiter, die API `/api/led…` gibt es noch.
