@@ -1,5 +1,9 @@
 """Baut aus einer Schichtenkarte (miami_*.json) eine 3MF für Bambu Studio: 7 Farben, je Farbe ein Bauteil mit fester Filamentnummer.
 Aufruf: python3 druck_3mf.py karte.json ziel.3mf [farben.json für render_filament.py]
+TEIL=alles      ganze Karte in einem Durchgang, ohne Pause: 7 Farben, Sonne im Logo einfarbig pink (Standard)
+TEIL=ohne_logo  Karte mit 0,6 mm tiefer Vertiefung für das Logo, ohne Pause
+TEIL=logo       Logo mit Farbverlauf als eigener Druck, passt in die Vertiefung
+WERKZEUGE=5     alte Fassung für 5 PrintTools mit zwei Pausen zum Spulenwechsel
 Alle Höhen liegen auf dem 0,2-mm-Raster, die Farben überlappen sich nicht."""
 import sys, os, json, zipfile, numpy as np
 from shapely.geometry import Polygon, box
@@ -13,9 +17,10 @@ FARBE=dict(tuerkis=('PLA Basic Turquoise','00B1B7'),weiss=('PLA Matte Ivory Whit
            pink=('PLA Basic Hot Pink','F5547C'),sand=('PLA Matte Desert Tan','E8DBB7'),violett=('PLA Basic Purple','5E43B7'),orange=('PLA Matte Mandarin Orange','F99963'))
 # Werkzeugplätze: je Platz die Farben in Druckreihenfolge. Getauscht wird nur Basic gegen Basic und Matte gegen Matte.
 # PAUSEN = Höhe über dem Sockel, vor der die Maschine zum Spulenwechsel anhält
-WZ=int(os.environ.get('WERKZEUGE','5'))
+WZ=int(os.environ.get('WERKZEUGE','7')); TEIL=os.environ.get('TEIL','alles'); TASCHE=.6
 if WZ==5: PLATZ=[['tuerkis','gruen','violett'],['weiss'],['indigo'],['sand','grau','orange'],['pink']]; PAUSEN=[1.2,3.0]
-else:     PLATZ=[['tuerkis'],['weiss'],['indigo'],['grau','orange'],['gruen','violett'],['pink'],['sand']]; PAUSEN=[3.0]
+elif TEIL=='logo': PLATZ=[['tuerkis'],['weiss'],['indigo'],['orange'],['violett'],['pink'],['sand']]; PAUSEN=[]; BASIS=TASCHE
+else:     PLATZ=[['tuerkis'],['weiss'],['indigo'],['grau'],['gruen'],['pink'],['sand']]; PAUSEN=[]
 FIL=[(p[0],*FARBE[p[0]]) for p in PLATZ]
 ZU=dict(flach2='tuerkis',flach1='tuerkis',sand='sand',sockel='indigo',park='gruen',block='grau',block2='grau',pink='pink',strasse='weiss',tinte='indigo',creme='weiss',schaum='weiss',weiss='weiss',violett='violett',pink_='pink',orange='orange')
 platte=box(-R,-R,R,R); r2=lambda h:min(4.0,round(round(h/H+1e-6)*H,2))   # höchstens 4,0: bündig mit der Rahmenkante
@@ -29,13 +34,22 @@ for n,g,a,b in L:
     if n in('flach1','flach2'): schaum.append(('schaum',oeffnen(g.difference(g.buffer(-.85)).difference(land).intersection(innen),.25),r2(b-H),b))
 A=[]
 for k,Ls in m['art'].items():
+    if (TEIL=='logo')!=(k=='logo') and TEIL!='alles': continue
     o=m['landmarks'][k]; o=(o['x'],o['y']) if isinstance(o,dict) else tuple(o[:2])
     for l in list(Ls):      # Sonne: Verlauf in drei Streifen wie im GTA-VI-Logo
         if l['m']!='sonne': continue
         g=flaeche(l['p'],o); x0,y0,x1,y1=g.bounds; h=y1-y0
-        for u,v,f in((.76,1,'violett'),(.52,.76,'pink_'),(0,.52,'orange')): A.append((f,oeffnen(g.intersection(box(x0,y0+u*h,x1,y0+v*h)),.17),r2(l['z0']),r2(l['z0'])+.4))   # zwei Schichten, damit sie deckt
+        for u,v,f in ((0,1,'pink_'),) if WZ==7 and TEIL=='alles' else ((.76,1,'violett'),(.52,.76,'pink_'),(0,.52,'orange')): A.append((f,oeffnen(g.intersection(box(x0,y0+u*h,x1,y0+v*h)),.17),r2(l['z0']),r2(l['z0'])+.4))   # zwei Schichten, damit sie deckt
     A+=[(l['m'],oeffnen(flaeche(l['p'],o),.17),r2(l['z0']),r2(l['z1'])) for l in Ls if l['m'] not in('sonne','sonne2')]
-hoehen=sorted({0,*(round(v,2) for _,_,a,b in L+A+schaum for v in(a,b))}); teile={f:[] for f in FARBE}; teile['tuerkis'].append((platte,0,BASIS))
+hoehen=sorted({0,*(round(v,2) for _,_,a,b in L+A+schaum for v in(a,b))}); teile={f:[] for f in FARBE}; 
+o=m['landmarks']['logo']; fuss=oeffnen(unary_union([flaeche(l['p'],o) for l in m['art']['logo'] if l['z0']==0]),.17)
+fuss=unary_union([Polygon(p.exterior) for p in getattr(fuss,'geoms',[fuss]) if p.area>5])
+if TEIL=='logo': L=[]; schaum=[]; teile['indigo'].append((fuss.buffer(-.15),0,BASIS))
+elif TEIL=='ohne_logo':
+    loch=fuss.buffer(.05); print('Kartenteile in der Vertiefung: %.2f mm²'%sum(g.intersection(loch).area for _,g,_,_ in L+schaum))
+    L=[(n,g.difference(loch),a,b) for n,g,a,b in L]; schaum=[(n,g.difference(loch),a,b) for n,g,a,b in schaum]
+    teile['tuerkis']+=[(platte,0,BASIS-TASCHE),(platte.difference(loch),BASIS-TASCHE,BASIS)]
+else: teile['tuerkis'].append((platte,0,BASIS))
 for a,b in zip(hoehen,hoehen[1:]):
     z=(a+b)/2; da=lambda E:[e for e in E if e[2]<z<e[3]]
     # Vorrang: Bildteile (niedrigster zuerst: Kontur unter Schrift), Schaum, dunkler Sockel, sonst das höchste Element
@@ -60,7 +74,8 @@ for p in PLATZ:
     for i,(u,v) in enumerate(zip(p,p[1:])):
         w=PAUSEN[i+len(PAUSEN)-len(p)+1]; assert zeit[u][1]<=w+1e-6 and zeit[v][0]>=w-1e-6,(u,zeit[u],v,zeit[v],w)
 nr={f:i+1 for i,p in enumerate(PLATZ) for f in p}
-K=[((f,*FARBE[f]),koerper(teile[f])) for f in FARBE]
+K=[((f,*FARBE[f]),koerper(teile[f])) for f in FARBE if teile[f]]
+if TEIL=='logo': K=[(f,k.translate((-o[0],-o[1],0))) for f,k in K]
 teil_xml=[]; comp=[]; cfg=[]; summe=0
 MX,MY=128,142      # Mitte auf der 256er-Platte: nach hinten gerückt, vorn bleibt Platz für den Reinigungsturm
 for i,((k,name,hx),s) in enumerate(K,1):
